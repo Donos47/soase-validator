@@ -249,7 +249,7 @@ class _ScreenWalker:
             return
         kind = definition.validation or ""
         if kind in REFERENCE_KINDS:
-            self._reference(node, kind)
+            self._reference(node, kind, definition.unresolved != "ignore")
             return
         check = PRIMITIVE_CHECKS.get(kind)
         if check is None:
@@ -260,12 +260,14 @@ class _ScreenWalker:
             return
         self._report(span, node.key, result)
 
-    def _reference(self, node: Node, kind: str) -> None:
+    def _reference(self, node: Node, kind: str, report_unresolved: bool = True) -> None:
         """Check a reference field's value against the Chain.
 
         Args:
             node: The file node.
             kind: The reference kind, the field's validation type.
+            report_unresolved: False for a field declared with
+                ``unresolved: ignore``; the shape check still applies.
 
         Returns:
             None.
@@ -277,7 +279,9 @@ class _ScreenWalker:
         if not isinstance(node.value, StringValue):
             self.emit(span, V050, f"{node.key}: expected a quoted {kind} name")
             return
-        if is_unresolved_reference(node, kind, self.file, self.lookup, self.roots):
+        if report_unresolved and is_unresolved_reference(
+            node, kind, self.file, self.lookup, self.roots
+        ):
             self.emit(span, R010, f"Unresolved {kind} reference '{node.value.text}'")
 
     def _report(self, span: Span, key: str, result: PrimitiveResult) -> None:

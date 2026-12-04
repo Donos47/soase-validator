@@ -6,6 +6,7 @@ import json
 from importlib import resources
 
 from soase_validator.engine.primitives import validate_constraint
+from soase_validator.engine.references import REFERENCE_KINDS
 from soase_validator.engine.registry import (
     BlockDef,
     ConditionFieldDef,
@@ -122,7 +123,7 @@ _NODE_KINDS: dict[str, type] = {
 }
 
 #: Node attributes compared only when the `verify` entry names them.
-_VERIFY_ATTRS = ("validation", "type", "count_key", "version", "values_from")
+_VERIFY_ATTRS = ("validation", "type", "count_key", "version", "values_from", "unresolved")
 
 
 def _verify_scope(reg: Registry, check: dict) -> tuple[Node, ...]:
@@ -231,6 +232,85 @@ def test_every_audit_correction_is_present_in_the_bundled_json() -> None:
         assert entry.get("verify"), entry["structure"]
         for check in entry["verify"]:
             _run_verify(reg, check)
+
+
+def _fields_by_name(reg: Registry, extension: str) -> dict[str, list[FieldDef]]:
+    """Collect the fields of every structure of one extension, by key name.
+
+    Args:
+        reg: Loaded Definitions.
+        extension: Lowercase extension with its dot.
+
+    Returns:
+        The field nodes of the root structure and the per-screen structures.
+    """
+    found: dict[str, list[FieldDef]] = {}
+    for sname in reg.structure_names:
+        structure = reg.structure(sname)
+        assert structure is not None
+        if structure.extension != extension:
+            continue
+        for node in _walk(structure.children):
+            if isinstance(node, FieldDef):
+                found.setdefault(node.name, []).append(node)
+    return found
+
+
+def test_declared_reference_keys_of_handwritten_definitions_match_provenance() -> None:
+    """Each handwritten Definition declares exactly the recorded reference keys.
+
+    ``reference_keys`` maps a reference kind to key names. Every field of such
+    a name carries that kind and reports unresolved values, and no other field
+    of the extension carries a reference kind.
+    """
+    reg = load_registry()
+    extensions = {"window.json": ".window", "player_themes.json": ".playerthemes"}
+    checked = 0
+    for entry in _read("PROVENANCE.json")["handwritten_definitions"]:
+        recorded = entry.get("reference_keys")
+        if recorded is None:
+            continue
+        fields = _fields_by_name(reg, extensions[entry["file"]])
+        listed = {key: kind for kind, keys in recorded.items() for key in keys}
+        assert len(listed) == sum(len(keys) for keys in recorded.values())
+        for key, kind in listed.items():
+            assert fields[key], key
+            assert {f.validation for f in fields[key] if f.validation in REFERENCE_KINDS} == {
+                kind
+            }, key
+            assert all(f.validation == kind and f.unresolved is None for f in fields[key]), key
+        declared = {
+            name
+            for name, group in fields.items()
+            if any(f.validation in REFERENCE_KINDS for f in group)
+        }
+        assert declared == set(listed), entry["file"]
+        checked += 1
+    assert checked == 2
+
+
+def test_popup_only_fields_are_the_recorded_ones() -> None:
+    """Only the fields recorded as popup-only carry ``unresolved: ignore``."""
+    reg = load_registry()
+    ignored: set[tuple[str, str]] = set()
+    for sname in reg.structure_names:
+        structure = reg.structure(sname)
+        assert structure is not None
+        for node in _walk(structure.children):
+            if isinstance(node, FieldDef) and node.unresolved is not None:
+                assert node.unresolved == "ignore"
+                assert node.validation in REFERENCE_KINDS, (sname, node.name)
+                ignored.add((sname, node.name))
+    assert ignored == {
+        ("Galaxy", "browsePictureName"),
+        ("Galaxy", "browseName"),
+        ("Galaxy", "browseDescription"),
+        ("EmitterContentsPoint", "textureAnimationName"),
+        ("EmitterContentsRing", "textureAnimationName"),
+        ("EmitterContentsSphere", "textureAnimationName"),
+        ("Sounddata", "alternateGroup"),
+        ("SoundEffect", "alternateGroup"),
+    }
 
 
 def test_bundled_constraints_are_valid_and_only_on_position() -> None:

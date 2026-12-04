@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from lsprotocol import types
 from mcp.client import Client
+from tests.test_reference_declarations import _screen_with
 from tests.test_research import _OFF_TIER_2
 from tests.test_research import _subject as _research_subject
 
@@ -18,6 +19,7 @@ from soase_validator.engine import diagnostics as dg
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.layercache import LayerCache
 from soase_validator.engine.model import Diagnostic, Severity
+from soase_validator.engine.references import REFERENCE_KINDS
 from soase_validator.engine.registry import BlockDef, FieldDef, Node, load_registry
 from soase_validator.lsp.server import to_lsp_diagnostic
 from soase_validator.mcp_server.app import create_server
@@ -73,6 +75,8 @@ def _value(field: FieldDef) -> str:
     if field.validation == "Position":
         count = int((field.constraint or "count=2").removeprefix("count="))
         return "[" + ", ".join(["1"] * count) + "]"
+    if field.validation in REFERENCE_KINDS:
+        return '""'
     return _VALUES[field.validation or ""]
 
 
@@ -177,6 +181,7 @@ def test_player_themes_diagnostics_are_identical_in_all_front_ends(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     project = _project(tmp_path)
+    _write(project, "Textures/tex.dds", "")
     accepted = _write(project, "a.playerThemes", _THEMES_GOOD)
     flawed_text = _THEMES_GOOD.replace("themeCount 3\n", "") + "bogusKey 1\n"
     flawed = _write(project, "b.playerThemes", flawed_text)
@@ -212,3 +217,18 @@ def test_research_mismatch_diagnostic_is_identical_in_all_front_ends(
     assert dg.V100 in codes
     found = [d for d in _engine(tmp_path).validate_file(file) if d.code == dg.V100]
     assert [d.severity for d in found] == [Severity.INFO]
+
+
+def test_unresolved_window_brush_is_identical_in_all_front_ends(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    screen, template = _screen_with(load_registry(), "Brush")
+    project = _project(tmp_path)
+    file = _write(project, f"{screen}.window", template.replace("{value}", "GoneBrush"))
+
+    codes = _assert_parity(file, tmp_path, capsys)
+
+    assert codes == [dg.R010]
+    (found,) = _engine(tmp_path).validate_file(file)
+    assert found.severity is Severity.ERROR
+    assert found.message == "Unresolved Brush reference 'GoneBrush'"

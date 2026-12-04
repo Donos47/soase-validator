@@ -204,6 +204,8 @@ def test_facade_validates_player_themes_files(tmp_path: Path) -> None:
         layer_cache=LayerCache(use_disk=False),
     )
     (tmp_path / "soase.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "Textures").mkdir()
+    (tmp_path / "Textures" / "tex.dds").write_bytes(b"")
     good = tmp_path / "PlayerTech.playerThemes"
     good.write_text(_GOOD, encoding="utf-8", newline="\n")
     lower = tmp_path / "Other.playerthemes"

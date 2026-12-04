@@ -18,17 +18,20 @@
         {
           "node": "field",
           "name": "browsePictureName",
-          "validation": "Any"
+          "validation": "Texture",
+          "unresolved": "ignore"
         },
         {
           "node": "field",
           "name": "browseName",
-          "validation": "Any"
+          "validation": "StringInfo",
+          "unresolved": "ignore"
         },
         {
           "node": "field",
           "name": "browseDescription",
-          "validation": "Any"
+          "validation": "StringInfo",
+          "unresolved": "ignore"
         },
         {
           "node": "field",
@@ -1296,7 +1299,7 @@
         {
           "node": "field",
           "name": "homePlanetType",
-          "validation": "Any"
+          "validation": "GalaxyDesign"
         },
         {
           "node": "structure_reference",

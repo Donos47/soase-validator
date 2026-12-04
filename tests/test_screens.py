@@ -15,6 +15,7 @@ from soase_validator.engine.layercache import LayerCache
 from soase_validator.engine.model import Diagnostic, Severity
 from soase_validator.engine.parser import parse
 from soase_validator.engine.primitives import NumericPrefs, check_string
+from soase_validator.engine.references import REFERENCE_KINDS
 from soase_validator.engine.registry import (
     BlockDef,
     FieldDef,
@@ -245,6 +246,8 @@ def _sample(field: FieldDef) -> str:
     if field.validation == "Position":
         count = int((field.constraint or "count=2").removeprefix("count="))
         return "[" + ", ".join(["1"] * count) + "]"
+    if field.validation in REFERENCE_KINDS:
+        return '""'
     return _SAMPLES[field.validation or ""]
 
 
@@ -289,7 +292,7 @@ def test_bundled_window_definitions_match_their_provenance() -> None:
 
 
 def test_bundled_window_definitions_use_known_value_types() -> None:
-    known = {*_SAMPLES, "Position"}
+    known = {*_SAMPLES, "Position", *REFERENCE_KINDS}
     for structure in _screens(load_registry()):
         assert {f.validation for f in _fields(structure.children)} <= known, structure.name
 

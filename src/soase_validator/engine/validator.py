@@ -80,6 +80,8 @@ Walk rules
   plus every quoted value found at that path anywhere in the file, so a
   planet ``owner`` may name a player declared after the planets. Matching
   is case-sensitive. A file with no such values accepts only ``values``.
+* Popup-only references: a reference field with ``unresolved: ignore`` keeps
+  its shape check, but an unresolved name is not reported.
 * File-local names: a reference name that the validated file itself declares
   at a key path listed in ``FILE_LOCAL_NAME_SOURCES`` for its kind and the
   file's extension resolves without asking the lookup. Matching is
@@ -214,6 +216,7 @@ class _Rule:
     validation: str | None
     values: tuple[str, ...] | None
     constraint: str | None
+    unresolved: str | None = None
 
 
 def definition_warnings(registry: Registry) -> tuple[LoadWarning, ...]:
@@ -817,7 +820,13 @@ class _Walker:
         values = definition.values
         if definition.values_from is not None:
             values = (*(values or ()), *self._declared_values(definition.values_from))
-        return _Rule(definition.type, definition.validation, values, definition.constraint)
+        return _Rule(
+            definition.type,
+            definition.validation,
+            values,
+            definition.constraint,
+            definition.unresolved,
+        )
 
     def _declared_values(self, path: str) -> tuple[str, ...]:
         """Collect the string values a key path names anywhere in the file.
@@ -1096,7 +1105,7 @@ class _Walker:
                 result = PrimitiveResult(True)
             self._report(node, result)
         elif validation in REFERENCE_KINDS or validation in UNRESOLVED_NAME_TYPES:
-            self._check_name(node, validation or "")
+            self._check_name(node, validation or "", rule.unresolved != "ignore")
 
     def _report(self, node: Node, result: PrimitiveResult) -> None:
         """Record a failed primitive result as ``SOASE-V050``.
@@ -1147,12 +1156,14 @@ class _Walker:
                 f"{node.key}: {shown!r} is not a valid value for {self.version.value}",
             )
 
-    def _check_name(self, node: Node, kind: str) -> None:
+    def _check_name(self, node: Node, kind: str, report_unresolved: bool = True) -> None:
         """Validate a quoted reference name and resolve it.
 
         Args:
             node: The file node.
             kind: The validation type.
+            report_unresolved: False for a field declared with
+                ``unresolved: ignore``; the shape check still applies.
 
         Returns:
             None.
@@ -1163,7 +1174,9 @@ class _Walker:
         if not isinstance(node.value, StringValue):
             self.emit(_value_span(node), V050, f"{node.key}: expected a quoted {kind} name")
             return
-        if is_unresolved_reference(node, kind, self.ctx.file, self.ctx.lookup, self._roots):
+        if report_unresolved and is_unresolved_reference(
+            node, kind, self.ctx.file, self.ctx.lookup, self._roots
+        ):
             self.emit(
                 _value_span(node),
                 R010,
