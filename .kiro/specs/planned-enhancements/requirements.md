@@ -28,7 +28,7 @@ The README's diagnostic code review item is out of scope. The maintainer is doin
 
 1. THE Extension SHALL register each New File Type under the Language Identifier `soase` and color it with the existing Grammar, extended only where the surveyed shapes require it.
 2. THE Engine SHALL validate each New File Type against a bundled Definition.
-3. THE Definition for each New File Type SHALL be constructed from the Reference Root, and from Known-Good Mods where the Reference Root does not show a shape. THE `.window` Definition SHALL be a closed key set per screen file, and THE `.playerthemes` Definition SHALL be a closed key set.
+3. THE Definition for each New File Type SHALL be constructed from the Reference Root, and from Known-Good Mods where the Reference Root does not show a shape. THE `.window` Definitions SHALL be one closed key set per screen file, keyed by the file name: a key is valid only at its header path within that screen, a key that is missing from the file SHALL be reported as a warning, and a key that is unknown or at a different header path SHALL be reported as an error. A `.window` file whose name matches no screen Definition SHALL be reported as an error. THE `.playerthemes` Definition SHALL be a closed key set with the same missing and unknown key severities.
 4. THE `PROVENANCE.json` entry for each Definition SHALL record the evidence used: file kind, keys, observed shapes and counts, and whether it came from the Reference Root or a Known-Good Mod.
 5. THE feature SHALL NOT copy base game or mod files into the repository, tests, fixtures or docs.
 6. IF the evidence for a key, shape or range is missing or contradictory, THEN THE feature SHALL stop and report instead of choosing a default.

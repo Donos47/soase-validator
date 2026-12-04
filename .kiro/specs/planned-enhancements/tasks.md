@@ -48,7 +48,7 @@ Conventions for every task:
     - _Requirements: 1.1, 2.1, 3.1_
 
 - [ ] 3. Definitions for `.window` and `.playerthemes`
-  - [~] 3.1 Write `window.json`
+  - [x] 3.1 Write `window.json`
     - Hand-write the Definition from the survey with root structure `extension` `.window`; add the `PROVENANCE.json` entry (source, file kind, keys, shapes, counts, `verify` list)
     - Tests: loads with no `SOASE-D001`, real-shaped accepted examples, one rejected shape per rule
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6_
