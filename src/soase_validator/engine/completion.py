@@ -46,6 +46,7 @@ from soase_validator.engine.parser import (
     parse,
 )
 from soase_validator.engine.registry import (
+    BlockDef,
     ConditionFieldDef,
     ConditionReferenceDef,
     EnumDef,
@@ -322,7 +323,10 @@ class _View:
             )
             struct = self.entity_structure(text) if text else None
         else:
-            struct = self.registry.structure_for_extension(ext)
+            if self.registry.has_screens(ext):
+                struct = self.registry.structure_for_screen(ext, self.ctx.file.stem)
+            else:
+                struct = self.registry.structure_for_extension(ext)
             if struct is not None and not self.allowed(struct.version):
                 struct = None
         return (struct.children, struct.name) if struct is not None else None
@@ -371,6 +375,8 @@ class _View:
             if definition.name != node.key:
                 continue
             target: str | None = None
+            if isinstance(definition, BlockDef):
+                return definition.children, definition.name
             if isinstance(definition, IterativeFieldDef):
                 if definition.children:
                     return definition.children, definition.name
@@ -498,6 +504,8 @@ def _validation_type(definition: DefNode, key: str) -> str:
             if key == definition.count_key:
                 return f"Count of {definition.name}"
             return definition.validation or definition.type or "Block"
+        case BlockDef():
+            return "Block"
         case StructureReferenceDef():
             return f"Block ({definition.structure})"
         case ConditionReferenceDef():
