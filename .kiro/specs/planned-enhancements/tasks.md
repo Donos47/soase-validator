@@ -37,7 +37,7 @@ Conventions for every task:
     - Add Grammar unit tests with synthetic, real-shaped lines for each new type, including a manifest
     - Extend the Grammar and its unit tests only for shapes the survey shows are uncolored
     - _Requirements: 1.1, 2.1, 3.1_
-  - [~] 2.3 Verify binary `.mesh` handling
+  - [x] 2.3 Verify binary `.mesh` handling
     - Confirm in VS Code that a binary `.mesh` is not opened as text; if it is, stop and report
     - _Requirements: 3.3_
   - [~] 2.4 Update README and the Extension README, rebuild the VSIX
@@ -55,7 +55,7 @@ Conventions for every task:
   - [x] 3.2 Write `player_themes.json`
     - As 3.1 for `.playerthemes`
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6_
-  - [~] 3.3 Check front-end parity
+  - [x] 3.3 Check front-end parity
     - Add a test that the CLI, MCP `validate_file` and the LSP conversion return identical Diagnostics for both types
     - Add a test that `.mesh` gets no Definition-based Diagnostics
     - _Requirements: 1.7, 3.2_
