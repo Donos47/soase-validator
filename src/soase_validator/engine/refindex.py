@@ -333,7 +333,7 @@ LOCALIZATIONS_DIRECTORY = "localizations"
 FALLBACK_LANGUAGE = "en"
 
 FILE_REFERENCE_RULES: Mapping[RefKind, FileReferenceRule] = {
-    RefKind.SOUND_FILE: FileReferenceRule("Sound", (".ogg",), localized=True),
+    RefKind.SOUND_FILE: FileReferenceRule("Sound", (".ogg", ".mp3", ".wav"), localized=True),
     RefKind.MESH: FileReferenceRule("Mesh", (".mesh",), frozenset({".particle"})),
     RefKind.PARTICLE: FileReferenceRule("Particle", (".particle",)),
     RefKind.TEXTURE: FileReferenceRule(
