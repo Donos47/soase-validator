@@ -24,7 +24,7 @@ Each Game Version satisfies a fixed set of tokens.
 
 A bare "Rebellion" means Rebellion 1.98.
 
-A file's `SinsArchiveVersion` selects the capability set used for it: the level itself when it is older than the project, and the project's version otherwise. Files without that header (the `TXT` format) use the project's version. A file labelled 194 in a Rebellion 1.98 project uses the Rebellion 1.98 set.
+A file's `SinsArchiveVersion` selects the capability set used for it: the level itself when it is older than the project, and the project's version otherwise. A file with a `TXT` header has no `SinsArchiveVersion` and uses the Rebellion 185 set when the project is newer than 185; `.galaxy` files are the exception and keep the project's version, because `TXT` galaxy files of the Rebellion 1.98 Reference Root hold keys of newer sets. A project at or below Rebellion 185 keeps its own version for every `TXT` file. A `TXT2` file without a usable `SinsArchiveVersion` uses the project's version. A file labelled 194 in a Rebellion 1.98 project uses the Rebellion 1.98 set.
 
 ## Verification against Rebellion 1.98
 

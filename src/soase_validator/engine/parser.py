@@ -27,6 +27,8 @@ from soase_validator.engine.model import Diagnostic, Severity, Span
 from soase_validator.engine.versions import GameVersion, archive_level, is_newer_than
 
 HEADERS = ("TXT", "TXT2")
+#: First line of a binary-format file. Such a file is not parsed.
+BINARY_HEADERS = ("BIN", "BIN2")
 VERSION_KEY = "SinsArchiveVersion"
 
 _NUMBER_RE = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
@@ -148,7 +150,8 @@ class ParsedFile:
     """Result of parsing a file.
 
     Attributes:
-        header: ``"TXT"``, ``"TXT2"`` or None when missing.
+        header: ``"TXT"``, ``"TXT2"``, ``"BIN"`` or ``"BIN2"`` (a binary-format file, which has
+            no nodes and no Diagnostics) or None when missing.
         nodes: Top-level nodes.
         diagnostics: Parser Diagnostics (P-family).
         complete: False when recovery was needed.
@@ -298,7 +301,9 @@ def parse(
             None, the check is skipped.
 
     Returns:
-        The ``ParsedFile``. Never raises for malformed input.
+        The ``ParsedFile``. Never raises for malformed input. Text whose first
+        line is ``BIN`` or ``BIN2`` is a binary-format file: it yields no nodes and no
+        Diagnostics.
 
     Raises:
         None.
@@ -313,6 +318,8 @@ def parse(
 
     first = next((i for i, ln in enumerate(lines) if ln.strip()), None)
     start = 0
+    if first is not None and lines[first].strip() in BINARY_HEADERS:
+        return ParsedFile(lines[first].strip(), [], [], True)
     if first is not None and lines[first].strip() in HEADERS:
         header = lines[first].strip()
         start = first + 1

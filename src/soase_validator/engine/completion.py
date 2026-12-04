@@ -66,7 +66,12 @@ from soase_validator.engine.validator import (
     ENTITY_TYPE_KEY,
     REFERENCE_KINDS,
 )
-from soase_validator.engine.versions import GameVersion, effective_version, gate_allows
+from soase_validator.engine.versions import (
+    GameVersion,
+    effective_version,
+    gate_allows,
+    text_header_version,
+)
 
 KIND_KEY = "key"
 KIND_ENUM = "enum"
@@ -213,18 +218,21 @@ def _split_line(text: str, pos: Position) -> _Line | None:
     return _Line(False, key, rest, indent, single)
 
 
-def _file_version(parsed: ParsedFile, project: GameVersion) -> GameVersion:
+def _file_version(parsed: ParsedFile, project: GameVersion, file: Path) -> GameVersion:
     """Choose the version whose rules apply to the file.
 
     Args:
         parsed: The parsed file.
         project: The Project's Game Version.
+        file: The file; its extension decides the version of a ``TXT`` file.
 
     Returns:
         The version for the file's ``SinsArchiveVersion`` level, capped at
-        the Project's version; the Project's version for a ``TXT`` file or
-        an unusable level.
+        the Project's version; for a ``TXT`` file the version from
+        ``text_header_version``; the Project's version for an unusable level.
     """
+    if parsed.header == "TXT":
+        return text_header_version(project, file.suffix)
     if parsed.header != "TXT2":
         return project
     node = next((n for n in parsed.nodes if n.key == ARCHIVE_VERSION_KEY), None)
@@ -246,7 +254,7 @@ class _View:
         self.ctx = ctx
         self.registry = ctx.registry
         self.roots: Sequence[Node] = parsed.nodes
-        self.version = _file_version(parsed, ctx.version)
+        self.version = _file_version(parsed, ctx.version, ctx.file)
         self._declared: dict[str, tuple[str, ...]] = {}
         step = self.root()
         if step is not None:

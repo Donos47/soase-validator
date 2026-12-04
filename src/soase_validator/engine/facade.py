@@ -90,7 +90,7 @@ from soase_validator.engine.model import (
     Severity,
     Span,
 )
-from soase_validator.engine.parser import parse, read_text_file
+from soase_validator.engine.parser import BINARY_HEADERS, parse, read_text_file
 from soase_validator.engine.refindex import Entry, LayerIndex, RealFileSystem, RefKind, update_file
 from soase_validator.engine.registry import (
     LoadWarning,
@@ -847,20 +847,21 @@ class Engine:
         if _has_rules(registry, path.suffix):
             source = read_text_file(path) if text is None else text
             parsed = parse(source, path, settings.game_version)
-            out.extend(parsed.diagnostics)
-            lookup = RecordingLookup(state.chain_index)
-            context = ValidationContext(
-                registry, settings.game_version, path, settings.numeric, lookup
-            )
-            out.extend(validate(parsed, context))
-            with self._lock:
-                state.tracker.record(_absolute(path), lookup.references)
-            out.extend(_chain_problems(state.chain, path))
-            out.extend(
-                limited_checks_notice(
-                    state.chain, path, suppressed=settings.suppress_limited_notice
+            if parsed.header not in BINARY_HEADERS:
+                out.extend(parsed.diagnostics)
+                lookup = RecordingLookup(state.chain_index)
+                context = ValidationContext(
+                    registry, settings.game_version, path, settings.numeric, lookup
                 )
-            )
+                out.extend(validate(parsed, context))
+                with self._lock:
+                    state.tracker.record(_absolute(path), lookup.references)
+                out.extend(_chain_problems(state.chain, path))
+                out.extend(
+                    limited_checks_notice(
+                        state.chain, path, suppressed=settings.suppress_limited_notice
+                    )
+                )
         elif path.suffix.casefold() == MANIFEST_EXTENSION:
             out.extend(
                 limited_checks_notice(

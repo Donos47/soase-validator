@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.layercache import LayerCache
 
@@ -37,3 +39,22 @@ def test_binary_mesh_outside_mod_roots_gives_only_the_outside_warning(tmp_path: 
     found = _engine(tmp_path).validate_file(mesh)
 
     assert [item.code for item in found] == ["SOASE-C050"]
+
+
+BINARY_PARTICLES = {
+    "BIN": b"BIN\r\n\x01\x00\x00\x00" + bytes(range(256)),
+    "BIN2": b"BIN2\r\n\xc2\x00\x00\x00\x00\x00\x00\xa0@\x06\x00\x00\x00" + bytes(range(256)),
+}
+
+
+@pytest.mark.parametrize("header", sorted(BINARY_PARTICLES))
+def test_binary_format_particle_in_a_project_gives_no_diagnostics(
+    tmp_path: Path, header: str
+) -> None:
+    """A text-extension file in the binary format is ignored, not reported."""
+    project = tmp_path / "project"
+    (project / "Particle").mkdir(parents=True)
+    (project / "soase.json").write_text("{}", encoding="utf-8")
+    particle = project / "Particle" / "Synthetic.particle"
+    particle.write_bytes(BINARY_PARTICLES[header])
+    assert _engine(tmp_path).validate_file(particle) == []

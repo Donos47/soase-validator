@@ -39,6 +39,12 @@
     },
     {
       "code": "SOASE-R010",
+      "file_kind": ".galaxy",
+      "shape": "GalaxyDesign",
+      "count": 58
+    },
+    {
+      "code": "SOASE-R010",
       "file_kind": ".particle",
       "shape": "Mesh",
       "count": 1
@@ -54,12 +60,6 @@
       "file_kind": ".entity",
       "shape": "Weapon",
       "count": 1
-    },
-    {
-      "code": "SOASE-V050",
-      "file_kind": ".galaxy",
-      "shape": "owner",
-      "count": 58
     }
   ]
 }

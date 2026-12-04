@@ -16,6 +16,7 @@ from soase_validator.engine.versions import (
     is_newer_than,
     parse_game_version,
     parse_version_data,
+    text_header_version,
 )
 
 V = GameVersion
@@ -92,3 +93,12 @@ def test_introduced_in_finds_oldest_rebellion_level():
     assert introduced_in("Rebellion194") is V.REBELLION_194
     assert introduced_in("Rebellion193, Rebellion194") is V.REBELLION_193
     assert introduced_in("NotRebellion") is None
+
+
+def test_text_header_version_is_185_except_for_galaxy_files():
+    assert text_header_version(V.REBELLION_198, ".entity") is V.REBELLION_185
+    assert text_header_version(V.REBELLION_193, ".ENTITY") is V.REBELLION_185
+    assert text_header_version(V.REBELLION_198, ".galaxy") is V.REBELLION_198
+    assert text_header_version(V.REBELLION_198, ".GALAXY") is V.REBELLION_198
+    assert text_header_version(V.REBELLION_185, ".entity") is V.REBELLION_185
+    assert text_header_version(V.DIPLOMACY, ".entity") is V.DIPLOMACY
