@@ -131,6 +131,20 @@ def research_apply(plan: ResearchPlan) -> list[BackupRecord]: ...
 - `research_apply` writes with `<name>.old` backups and atomic replacement, using the same helpers as `manifest_apply`. Those helpers move to a shared private module only if reuse needs it, with no behavior change to `manifest_apply`.
 - `Engine.research_plan` and `Engine.research_apply` wrap them with the usual exception handling.
 
+### Research mismatch Diagnostic
+
+- A new information-severity code in the validator family (`SOASE-V` plus the next free number) is added to `CODE_CATALOGUE` in `engine/diagnostics.py` and to the README Diagnostic codes table.
+- The comparison lives in `engine/research.py` as one pure function that takes a parsed research subject and `ResearchPrefs` and returns the differing keys with current and configured values. `research_plan` builds its edits from it, and the validator calls it to build the Diagnostic, so the two cannot disagree.
+- `validate_file` reports it for a Project Layer `.entity` whose root structure is `ResearchSubject`. It is anchored to the `Tier` line, one Diagnostic per subject, and names each differing key with its current and configured values.
+- It is skipped for Reference Root and parent Layer files, for a tier with no configured value, and when the resolved settings contain a research `ConfigProblem`. `disabledCodes` already removes it.
+- `validate_directory` reports it through the same path. No new CLI command, MCP tool or setting is added.
+
+### Popups and links for every file reference
+
+- An audit (task 13.1) lists every key of every bundled Definition whose value names a file and is not declared as a reference of the matching kind. `textureName` in `.playerThemes` is one: it is typed `String`, so it gets no popup. The `.window` screen Definitions type their brush and similar names as `String` too.
+- Those keys are declared as references of the kind the audit settles, using the validation types the Engine already resolves (`REFERENCE_KINDS` in `refindex.py`). The unresolved-reference report applies only to keys whose surveyed values all resolve (Requirement 6.5).
+- `completion.py` walks Definition nodes without handling `block` nodes, which is why a value inside a block produces no popup today. The change teaches its Definition walk (`_find_definition`, `_target`, `_View.block_at` and the key and value completion paths) to enter `block` nodes, sharing one descent with `screens.py` where that avoids duplication.
+- Hover and go-to-definition then use the existing reference resolution (`_resolve_value`) and the link helper unchanged.
 ### CLI and MCP
 
 - CLI: `soase-validator research standardize <path> [--write]`. Output lists each changed file and value and ends with the dry-run hint, as `manifest sync` does.
@@ -211,6 +225,12 @@ Field names, numeric types and whether values keep their file formatting (for ex
 *For any* Project, a plan without `--write` leaves every file's bytes unchanged and creates no backup.
 
 **Validates: Requirements 5.6**
+
+### Property 7: The Diagnostic and the Standardize Command agree
+
+*For any* Project and valid research settings, a research subject receives the mismatch Diagnostic if and only if `research_plan` plans at least one edit for it, and after `research_apply` no subject receives it.
+
+**Validates: Requirements 5.10, 5.14**
 
 ## Error Handling
 

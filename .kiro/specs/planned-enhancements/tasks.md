@@ -158,6 +158,39 @@ Conventions for every task:
     - Replace the Unreleased marker on the 0.3.0 changelog entry with today's date in both `README.md` and `vscode-extension/README.md`, keeping the two changelogs identical
     - Rebuild `dist/soase-validator-0.3.0.vsix` with `npm run package`, since the Extension README is packaged
     - _Requirements: 5.9_
+- [ ] 12. Research cost mismatch indicator
+  - [ ] 12.1 Report research cost mismatches as an information Diagnostic
+    - Add a new validator-family code (next free `SOASE-V` number; information severity) to the Diagnostic catalogue, with its summary
+    - In `validate_file` and `validate_directory`, report one Diagnostic per Project Layer research subject whose Research Cost Block values differ from the effective setting for its tier, anchored to the `Tier` line and naming each differing key with its current and configured values
+    - Use the same comparison as `research_plan` (shared function, not a second implementation) so the Diagnostic and the Standardize Command cannot disagree
+    - Report nothing for Reference Root or parent Layer files, for a tier with no configured value, or when a research setting is invalid; respect `disabledCodes`
+    - Tests: matching subject gives nothing, one and several differing values, tier with no configured value, invalid setting, parent Layer file, disabled code, and no Diagnostic after `research_plan` edits are applied
+    - Check front-end parity (CLI, MCP `validate_file` and the LSP conversion) in `tests/test_front_end_parity.py`
+    - Add the code to the README Diagnostic codes table and the `tests/test_engine_model.py` catalogue test
+    - _Requirements: 5.10, 5.11, 5.12, 5.13, 5.14_
+- [ ] 13. Popups and links for every file reference
+  - [ ] 13.1 Audit file-naming values across the bundled Definitions
+    - List every key of every bundled Definition and screen Definition (including `.window` and `.playerThemes`) whose value names a file, and check each against its Reference Root values and the Known-Good Mods: which reference kind it names (brush, texture, sound, mesh, particle, entity, string table) and whether it already is declared as a reference
+    - For each key not yet declared as a reference, check whether every value resolves with the Engine's resolution for that kind (the Texture rule allows sibling extensions) and count resolved and unresolved values per key
+    - Record the audit in `reference/file-references-audit.md`, and report which keys can get the unresolved-reference report (Requirement 6.5) and which cannot; stop and report any key whose kind the Engine does not resolve (Requirement 6.3)
+    - _Requirements: 6.3, 6.5_
+  - [ ] 13.2 Teach hover, go-to-definition and completion to enter `block` nodes
+    - Make the Definition walk in `completion.py` handle `block` nodes (the shape of `.playerThemes` and the per-screen `.window` Definitions), sharing one block descent with `screens.py` where that avoids duplication
+    - Tests: hover and go-to-definition on a value inside a block, a value outside blocks unaffected, an unresolved name gives no popup, entity files unaffected
+    - _Requirements: 6.1, 6.2, 6.4_
+  - [ ] 13.3 Declare the audited keys as references
+    - In `definitions/player_themes.json` and `definitions/window.json`, and in any other Definition where 13.1 found a file-naming key typed as a plain string, declare the keys as references of the matching kind and record each change in `PROVENANCE.json`
+    - Apply the unresolved-reference report only to keys 13.1 clears (Requirement 6.5); the others get popups and links only
+    - Tests per Definition touched: a popup with link for a resolved value, go-to-definition, no popup for an unresolved name, unchanged results for files that resolve, and `tests/test_bundled_definitions.py` and the golden baseline still pass
+    - Check front-end parity (CLI, MCP and LSP) for a changed validation result
+    - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6_
+
+- [ ] 14. Release 0.3.1
+  - [ ] 14.1 Document and release 0.3.1
+    - Describe the research mismatch Diagnostic and how to disable it, and the popups and links for every file reference, in the root `README.md` and in `vscode-extension/README.md`
+    - Add a `0.3.1` changelog entry to both READMEs (identical content): the new information Diagnostic under Added and the popups and links for file references under Fixed, dated with today's date
+    - Bump the Python package and the Extension to 0.3.1 together: `pyproject.toml`, `SERVER_VERSION` in `src/soase_validator/lsp/server.py`, `uv.lock`, `vscode-extension/package.json` and `package-lock.json`, then build `dist/soase-validator-0.3.1.vsix` with `npm run package` and run the full Python and extension checks
+    - _Requirements: 5.9, 5.12_
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. All property-based tests (2.5, 6.3, 8.7, 8.8) are optional; the unit tests inside the core tasks are not.
@@ -184,7 +217,12 @@ Conventions for every task:
     { "id": 10, "tasks": ["10.1"] },
     { "id": 11, "tasks": ["11.1"] },
     { "id": 12, "tasks": ["11.2"] },
-    { "id": 13, "tasks": ["11.3"] }
+    { "id": 13, "tasks": ["11.3"] },
+    { "id": 14, "tasks": ["12.1"] },
+    { "id": 15, "tasks": ["13.1"] },
+    { "id": 16, "tasks": ["13.2"] },
+    { "id": 17, "tasks": ["13.3"] },
+    { "id": 18, "tasks": ["14.1"] }
   ]
 }
 ```
