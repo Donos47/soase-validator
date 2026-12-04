@@ -169,7 +169,8 @@ _LOG = logging.getLogger(__name__)
 #: The kind passed to ``resolve`` is the validation type itself. These map
 #: one to one onto the Reference Index kinds in design.md (entities, brushes,
 #: string IDs, sounds, sound files, meshes, particles, textures, explosions, galaxy
-#: designs, galaxy templates, orbit body types).
+#: designs, galaxy templates, orbit body types, fonts, pipeline effects, texture
+#: animations).
 REFERENCE_KINDS = frozenset(
     {
         "Entity",
@@ -184,6 +185,9 @@ REFERENCE_KINDS = frozenset(
         "GalaxyDesign",
         "GalaxyTemplate",
         "GalaxyOrbitBodyType",
+        "Font",
+        "PipelineEffect",
+        "TextureAnimation",
     }
 )
 
@@ -1317,7 +1321,7 @@ class _Walker:
             # An empty name means "none" and is never resolved.
             return
         if (
-            kind == "Texture"
+            kind in {"Texture", "TextureAnimation"}
             and is_absolute_reference(node.value.text)
             and file_name_of(node.value.text) == node.value.text
         ):
