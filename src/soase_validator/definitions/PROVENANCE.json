@@ -777,6 +777,36 @@
           "count": 1
         }
       ]
+    },
+    {
+      "structure": "Buff:entityModifier",
+      "field": "buffEntityModifierType",
+      "change": "added the member EnergyDamageAsDamageTarget (gated Rebellion), beside its siblings EnergyDamageAsDamageDealer and PhysicalDamageAsDamageTarget",
+      "game_version": "Rebellion 1.98",
+      "evidence": ".entity: absent from the original Definitions and from the Rebellion 1.98 Reference Root. Used in 13 entityModifier blocks of two community mods (Interregnum 3, a second mod 10), each as buffEntityModifierType followed by value with Level:0 to Level:3, the shape of the sibling modifiers. Added by maintainer decision as a valid but undocumented value.",
+      "verify": [
+        {
+          "enum": "buffEntityModifierType",
+          "members_include": [
+            "EnergyDamageAsDamageTarget"
+          ]
+        }
+      ]
+    },
+    {
+      "structure": "ResearchSubject:researchModifier",
+      "field": "linkedPlanetUpgradeType",
+      "change": "added the member Smuggler (gated Rebellion), beside Social and Industry",
+      "game_version": "Rebellion 1.98",
+      "evidence": ".entity: absent from the original Definitions and from the Rebellion 1.98 Reference Root, whose values are ArtifactLevel, CivilianModules, Infrastructure and Invalid. One research subject of a community mod (Interregnum, also present in a derived minimod repository) writes it in a PlanetUpgradeCostAdjustment researchModifier. Added by maintainer decision as a valid but undocumented value; there is a single independent source.",
+      "verify": [
+        {
+          "enum": "linkedPlanetUpgradeType",
+          "members_include": [
+            "Smuggler"
+          ]
+        }
+      ]
     }
   ],
   "handwritten_definitions": [
@@ -790,7 +820,13 @@
         {
           "screen": "steammainmenuscreen",
           "evidence": "SteamMainMenuScreen.window is absent from the Reference Root. Three Known-Good or community mods ship it beside a MainMenuScreen.window: two have the MainMenuScreen key set plus hasUpdateButton (after titleOverlay) and omit privacyPolicyButton, privacyPolicyCommandLine, gdprDialog and textEntryDef; one has exactly the MainMenuScreen key set. The Definition is the MainMenuScreen Definition with hasUpdateButton added and those five keys optional (no warning when omitted). What the game does with the file is not established; added by maintainer decision.",
-          "optional_keys": ["hasUpdateButton", "privacyPolicyButton", "privacyPolicyCommandLine", "gdprDialog", "textEntryDef"]
+          "optional_keys": [
+            "hasUpdateButton",
+            "privacyPolicyButton",
+            "privacyPolicyCommandLine",
+            "gdprDialog",
+            "textEntryDef"
+          ]
         }
       ],
       "cross_check": "reference/zombiesrus5-xml-definitions has no `.window` Definition, and the plugin jar findings have none, so there is nothing to start from or compare with.",

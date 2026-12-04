@@ -617,3 +617,35 @@ def test_restore_anti_matter_perc_takes_instant_trigger_delay_and_amount() -> No
     without_amount = action[:3]
     codes = {code for code, _ in _run("Example.entity", _buff_with_action(without_amount))}
     assert dg.V040 in codes
+
+
+def _buff_with_modifier(modifier: list[str]) -> list[str]:
+    lines = _buff_with_action(
+        [
+            'buffInstantActionType "RestoreHullPointsPerc"',
+            'instantActionTriggerType "OnDelay"',
+            "delayTime 0.000000",
+            "hullPerc",
+            *(f"\tLevel:{i} 0.500000" for i in range(4)),
+        ]
+    )
+    lines = [line.replace("numEntityModifiers 0", "numEntityModifiers 1") for line in lines]
+    at = lines.index("numEntityBoolModifiers 0")
+    return [*lines[:at], "entityModifier", *(f"\t{m}" for m in modifier), *lines[at:]]
+
+
+def test_energy_damage_as_damage_target_is_a_buff_entity_modifier_type() -> None:
+    levels = [f"\tLevel:{i} 0.100000" for i in range(4)]
+    good = ['buffEntityModifierType "EnergyDamageAsDamageTarget"', "value", *levels]
+    found = _run("Example.entity", _buff_with_modifier(good))
+    assert [code for code, _ in found if code in (dg.V050, dg.V020)] == []
+    bad = ['buffEntityModifierType "EnergyDamageAsDamageNowhere"', "value", *levels]
+    codes = {code for code, _ in _run("Example.entity", _buff_with_modifier(bad))}
+    assert dg.V050 in codes
+
+
+def test_smuggler_is_a_linked_planet_upgrade_type() -> None:
+    registry = load_registry()
+    members = {m.name: m for m in registry.enum("linkedPlanetUpgradeType").values}
+    assert members["Smuggler"].version == "Rebellion"
+    assert "Industry" in members
