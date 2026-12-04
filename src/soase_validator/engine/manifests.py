@@ -29,7 +29,7 @@ from pathlib import Path, PurePath
 
 from soase_validator.engine.config import ManifestPrefs
 from soase_validator.engine.diagnostics import M010, M020, M030, M040
-from soase_validator.engine.model import Diagnostic, Position, Range, Severity
+from soase_validator.engine.model import Diagnostic, HoverResult, Position, Range, Severity
 from soase_validator.engine.parser import Node, StringValue, parse
 from soase_validator.engine.refindex import (
     FILE_REFERENCE_RULES,
@@ -797,6 +797,22 @@ def _resolves(indexes: Sequence[LayerIndex], rule: ManifestRule, name: str) -> b
         True when a file the rule governs, or for a subset rule the mesh
         file, exists in some Layer.
     """
+    return bool(_providers(indexes, rule, name))
+
+
+def _providers(
+    indexes: Sequence[LayerIndex], rule: ManifestRule, name: str
+) -> list[tuple[LayerIndex, Path]]:
+    """Find the Layers that hold the file a listed name points to.
+
+    Args:
+        indexes: Layer indexes, lowest first.
+        rule: The rule for the manifest type.
+        name: The listed name.
+
+    Returns:
+        ``(index, file path)`` per providing Layer, lowest Layer first.
+    """
     if rule.identified_by is not None:
         directory: str | None = FILE_REFERENCE_RULES[RefKind.MESH].directory.casefold()
         candidates = [name.casefold()]
@@ -804,14 +820,93 @@ def _resolves(indexes: Sequence[LayerIndex], rule: ManifestRule, name: str) -> b
         directory = rule.directory.casefold() if rule.directory else None
         suffixes = [""] if rule.includes_extension else [e.casefold() for e in rule.extensions]
         candidates = [name.casefold() + suffix for suffix in suffixes]
+    found: list[tuple[LayerIndex, Path]] = []
     for index in indexes:
         for candidate in candidates:
             if directory is not None:
-                if f"{directory}/{candidate}" in index.files:
-                    return True
-            elif any(key.rsplit("/", 1)[-1] == candidate for key in index.files):
-                return True
-    return False
+                path = index.files.get(f"{directory}/{candidate}")
+            else:
+                path = next(
+                    (p for key, p in index.files.items() if key.rsplit("/", 1)[-1] == candidate),
+                    None,
+                )
+            if path is not None:
+                found.append((index, path))
+                break
+    return found
+
+
+def manifest_hover(
+    manifest: str,
+    text: str,
+    position: Position,
+    indexes: Sequence[LayerIndex],
+    complete: bool = True,
+) -> HoverResult | None:
+    """Describe the file that the manifest entry under a position points to.
+
+    Args:
+        manifest: File name of the manifest, for example ``entity.manifest``.
+        text: The manifest text.
+        position: Zero-based position.
+        indexes: Layer indexes, lowest first; empty when there is no Chain.
+        complete: False when a declared Layer is missing or unusable.
+
+    Returns:
+        The popup for the entry whose quoted name contains the position, or
+        None when the manifest type has no rule, there is no Chain, the
+        position is not on a name, or the name is unresolved on an
+        incomplete Chain.
+    """
+    rule = rule_for(manifest)
+    if rule is None or not indexes:
+        return None
+    for entry in parse_manifest(text, rule).entries:
+        if entry.line != position.line:
+            continue
+        start = entry.raw.find('"')
+        end = entry.raw.rfind('"') + 1
+        if start < 0 or not start <= position.col <= end:
+            return None
+        found = _providers(indexes, rule, entry.name)
+        span = Range(Position(entry.line, start), Position(entry.line, end))
+        if not found:
+            if not complete:
+                return None
+            return HoverResult(_unresolved_text(entry.name), span)
+        top = found[-1][0].layer.name
+        below = found[-2][0].layer.name if len(found) > 1 else None
+        return HoverResult(_provided_text(entry.name, top, below), span)
+    return None
+
+
+def _provided_text(name: str, layer: str, overrides: str | None) -> str:
+    """Build the popup text for a name that a Layer provides.
+
+    Args:
+        name: The listed name.
+        layer: Name of the highest providing Layer.
+        overrides: Name of the next lower providing Layer, if any.
+
+    Returns:
+        The popup text.
+    """
+    body = f"File `{name}` is provided by Layer `{layer}`."
+    if overrides is not None:
+        body += f" It overrides the same name in Layer `{overrides}`."
+    return body
+
+
+def _unresolved_text(name: str) -> str:
+    """Build the popup text for a name that no Layer provides.
+
+    Args:
+        name: The listed name.
+
+    Returns:
+        The popup text.
+    """
+    return f"No Layer provides `{name}`."
 
 
 def _exempt(patterns: Iterable[str], *names: str) -> bool:
@@ -1125,6 +1220,7 @@ __all__ = [
     "listed_name",
     "load_manifest_rules",
     "manifest_check",
+    "manifest_hover",
     "name_line",
     "parse_manifest",
     "plan_manifests",

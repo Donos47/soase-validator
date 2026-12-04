@@ -33,6 +33,7 @@ from typing import Any
 
 from soase_validator.engine import completion, config
 from soase_validator.engine import manifest_apply as manifest_writer
+from soase_validator.engine import research as research_module
 from soase_validator.engine.chain import (
     Chain,
     ChainProblem,
@@ -72,6 +73,7 @@ from soase_validator.engine.manifests import (
     governing_manifest,
     listed_name,
     manifest_check,
+    manifest_hover,
     plan_manifests,
     plan_sync,
     rule_for,
@@ -94,6 +96,7 @@ from soase_validator.engine.registry import (
     load_registry,
     structure_to_json,
 )
+from soase_validator.engine.research import ResearchPlan
 from soase_validator.engine.validator import (
     ENTITY_EXTENSION,
     ValidationContext,
@@ -547,6 +550,15 @@ class Engine:
             unexpected error.
         """
         try:
+            if path.suffix.casefold() == ".manifest":
+                state = self._state_for(self.resolve_settings(path))
+                return manifest_hover(
+                    path.name,
+                    text,
+                    position,
+                    state.chain_index.indexes,
+                    state.chain_index.complete,
+                )
             return completion.hover(text, position, self._assist(path))
         except Exception:
             _LOG.exception("internal error while hovering in %s", path)
@@ -735,6 +747,43 @@ class Engine:
             OSError: If a backup or write fails.
         """
         records = manifest_writer.manifest_apply(plan)
+        for record in records:
+            self.on_file_saved(record.manifest_path)
+        return records
+
+    def research_plan(self, project: Path) -> ResearchPlan:
+        """Plan the standardization of research subject costs.
+
+        Args:
+            project: A directory or file of the Project.
+
+        Returns:
+            The plan over the Project Layer with the effective research
+            settings; nothing is written. After an unexpected error, no
+            edits and one ``SOASE-X001`` problem.
+        """
+        try:
+            settings = self.resolve_settings(project)
+            state = self._state_for(settings)
+            return research_module.research_plan(project, settings.research, state.chain)
+        except Exception as error:
+            _LOG.exception("internal error while planning research costs for %s", project)
+            return ResearchPlan(problems=(f"{X001}: internal error: {error}",))
+
+    def research_apply(self, plan: ResearchPlan) -> list[BackupRecord]:
+        """Write the edits of a research plan and refresh the Reference Index.
+
+        Args:
+            plan: A plan from :meth:`research_plan`.
+
+        Returns:
+            One backup record per written file.
+
+        Raises:
+            ValueError: If a file changed on disk since it was planned.
+            OSError: If a backup or write fails.
+        """
+        records = research_module.research_apply(plan)
         for record in records:
             self.on_file_saved(record.manifest_path)
         return records
