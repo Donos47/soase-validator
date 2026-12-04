@@ -33,7 +33,7 @@ Conventions for every task:
     - Add `.window`, `.playerthemes`, `.manifest` and `.mesh` to the `soase` language in `vscode-extension/package.json`; leave activation events and the Grammar binding as they are
     - Bump the Extension minor version in `package.json` and `package-lock.json` with `npm version --no-git-tag-version minor`; read both files and `git status` first and keep existing changes
     - _Requirements: 1.1, 2.1, 3.1_
-  - [~] 2.2 Check the Grammar against the surveyed shapes
+  - [x] 2.2 Check the Grammar against the surveyed shapes
     - Add Grammar unit tests with synthetic, real-shaped lines for each new type, including a manifest
     - Extend the Grammar and its unit tests only for shapes the survey shows are uncolored
     - _Requirements: 1.1, 2.1, 3.1_
@@ -52,7 +52,7 @@ Conventions for every task:
     - Hand-write the Definition from the survey with root structure `extension` `.window`; add the `PROVENANCE.json` entry (source, file kind, keys, shapes, counts, `verify` list)
     - Tests: loads with no `SOASE-D001`, real-shaped accepted examples, one rejected shape per rule
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6_
-  - [~] 3.2 Write `player_themes.json`
+  - [x] 3.2 Write `player_themes.json`
     - As 3.1 for `.playerthemes`
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6_
   - [~] 3.3 Check front-end parity
@@ -84,7 +84,7 @@ eference/manifest-hover-findings.md`n    - _Requirements: 2.2, 2.6_
     - _Requirements: 2.4_
 
 - [ ] 6. Clickable links
-  - [~] 6.1 Add the link helper and use it in both popups
+  - [x] 6.1 Add the link helper and use it in both popups
     - Entity-reference popup and manifest popup build `[name](file-uri)`; plain text when the file is unresolved
     - Tests: link equals the go-to-definition target; no path in prose; plain text when unresolved
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
@@ -109,10 +109,10 @@ eference/manifest-hover-findings.md`n    - _Requirements: 2.2, 2.6_
     - `engine/research.py` with `research_plan` and `research_apply`, Engine wrappers, Project Layer only, backups and atomic writes
     - Tests: real-shaped subject files, no change when already standard, dry run writes nothing, parent Layer files untouched
     - _Requirements: 5.4, 5.5, 5.6_
-  - [~] 8.4 Add the CLI command
+  - [x] 8.4 Add the CLI command
     - `research standardize <path> [--write]`, exit non-zero and no writes on invalid settings
     - _Requirements: 5.4, 5.6, 5.7_
-  - [~] 8.5 Add the MCP tool
+  - [x] 8.5 Add the MCP tool
     - `research_standardize(path, write=False)`, calling the same Engine functions as the CLI
     - _Requirements: 5.8_
   - [~] 8.6 Document and bump the version
