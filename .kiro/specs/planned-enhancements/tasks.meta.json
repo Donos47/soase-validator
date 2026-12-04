@@ -121,6 +121,16 @@
         "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
         "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
         "timestamp": 1796399154259
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796404552869
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796404766231
       }
     ],
     "3.1 Write `window.json`": [
@@ -199,6 +209,16 @@
         "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
         "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
         "timestamp": 1796399154530
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796404552977
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796404766403
       }
     ],
     "4. Checkpoint: run the full Python and extension test suites and report": [
@@ -461,6 +481,20 @@
         "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
         "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
         "timestamp": 1796400180196
+      }
+    ],
+    "2. Extension registration and highlighting": [
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796404766316
+      }
+    ],
+    "3. Definitions for `.window` and `.playerthemes`": [
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796404766497
       }
     ]
   }

@@ -28,7 +28,7 @@ Conventions for every task:
     - Stop and report any key, shape or range the sources do not settle
     - _Requirements: 1.3, 1.6_
 
-- [ ] 2. Extension registration and highlighting
+- [x] 2. Extension registration and highlighting
   - [x] 2.1 Register the new types
     - Add `.window`, `.playerthemes`, `.manifest` and `.mesh` to the `soase` language in `vscode-extension/package.json`; leave activation events and the Grammar binding as they are
     - Bump the Extension minor version in `package.json` and `package-lock.json` with `npm version --no-git-tag-version minor`; read both files and `git status` first and keep existing changes
@@ -40,14 +40,14 @@ Conventions for every task:
   - [x] 2.3 Verify binary `.mesh` handling
     - Confirm in VS Code that a binary `.mesh` is not opened as text; if it is, stop and report
     - _Requirements: 3.3_
-  - [~] 2.4 Update README and the Extension README, rebuild the VSIX
+  - [x] 2.4 Update README and the Extension README, rebuild the VSIX
     - Run `npm run package`, `npm audit` and the VSIX contents check
     - _Requirements: 1.1, 2.1, 3.1_
   - [ ]* 2.5 Write Grammar property tests for any extended shape
     - Only when 2.2 extended the Grammar; follow the existing Grammar property test file and its conventions
     - _Requirements: 1.1, 2.1, 3.1_
 
-- [ ] 3. Definitions for `.window` and `.playerthemes`
+- [x] 3. Definitions for `.window` and `.playerthemes`
   - [x] 3.1 Write `window.json`
     - Hand-write the Definition from the survey with root structure `extension` `.window`; add the `PROVENANCE.json` entry (source, file kind, keys, shapes, counts, `verify` list)
     - Tests: loads with no `SOASE-D001`, real-shaped accepted examples, one rejected shape per rule
@@ -59,7 +59,7 @@ Conventions for every task:
     - Add a test that the CLI, MCP `validate_file` and the LSP conversion return identical Diagnostics for both types
     - Add a test that `.mesh` gets no Definition-based Diagnostics
     - _Requirements: 1.7, 3.2_
-  - [~] 3.4 Bump the package version
+  - [x] 3.4 Bump the package version
     - Minor bump in `pyproject.toml`, `SERVER_VERSION` in `lsp/server.py` and `uv lock`
     - _Requirements: 1.2_
 
