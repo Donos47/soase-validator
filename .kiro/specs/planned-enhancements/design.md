@@ -133,7 +133,7 @@ def research_apply(plan: ResearchPlan) -> list[BackupRecord]: ...
 
 ```python
 @dataclass(frozen=True, slots=True)
-class ResearchCostBlock:
+class ResearchTierCost:
     base_upgrade_time: float
     per_level_upgrade_time: float
     base_cost: ResourceCost
@@ -147,7 +147,7 @@ class ResourceCost:
 
 @dataclass(frozen=True, slots=True)
 class ResearchPrefs:
-    tiers: Mapping[int, ResearchCostBlock]
+    tiers: Mapping[int, ResearchTierCost]
 
 @dataclass(frozen=True, slots=True)
 class ResearchEdit:
