@@ -152,8 +152,9 @@ class ResearchPrefs:
 @dataclass(frozen=True, slots=True)
 class ResearchEdit:
     file: Path
-    line: int
-    old: str
+    line: int  # zero-based
+    key: str   # for example "BaseCost.metal", used to report the value
+    old: str   # whole line without its line ending
     new: str
 
 @dataclass(frozen=True, slots=True)

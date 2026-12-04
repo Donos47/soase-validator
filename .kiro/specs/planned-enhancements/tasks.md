@@ -29,7 +29,7 @@ Conventions for every task:
     - _Requirements: 1.3, 1.6_
 
 - [ ] 2. Extension registration and highlighting
-  - [~] 2.1 Register the new types
+  - [x] 2.1 Register the new types
     - Add `.window`, `.playerthemes`, `.manifest` and `.mesh` to the `soase` language in `vscode-extension/package.json`; leave activation events and the Grammar binding as they are
     - Bump the Extension minor version in `package.json` and `package-lock.json` with `npm version --no-git-tag-version minor`; read both files and `git status` first and keep existing changes
     - _Requirements: 1.1, 2.1, 3.1_
@@ -75,7 +75,7 @@ Conventions for every task:
     - Tests: incomplete Chain gives no M020 and one C030 for a manifest; a complete Chain is unchanged; manifest sync output is unchanged
     - Findings and line references are in 
 eference/manifest-hover-findings.md`n    - _Requirements: 2.2, 2.6_
-  - [~] 5.2 Implement `manifest_hover`
+  - [x] 5.2 Implement `manifest_hover`
     - Add the function in `engine/manifests.py` using file-existence resolution across Layers for every manifest type with a rule, and the dispatch in `Engine.hover` for `.manifest`
     - Tests: resolved name, name overridden in a higher Layer, unresolved name, no chain, one manifest of each type
     - _Requirements: 2.4, 2.5_
@@ -105,7 +105,7 @@ eference/manifest-hover-findings.md`n    - _Requirements: 2.2, 2.6_
     - `ResearchPrefs` and `ResearchTierCost` in `config.py`, parsed under `research.tiers`, defaults from the survey, `ConfigProblem` on invalid values, shown by `config show`
     - Tests: defaults, partial override, invalid value, precedence
     - _Requirements: 5.1, 5.3, 5.7_
-  - [~] 8.3 Implement the plan and apply functions
+  - [x] 8.3 Implement the plan and apply functions
     - `engine/research.py` with `research_plan` and `research_apply`, Engine wrappers, Project Layer only, backups and atomic writes
     - Tests: real-shaped subject files, no change when already standard, dry run writes nothing, parent Layer files untouched
     - _Requirements: 5.4, 5.5, 5.6_
