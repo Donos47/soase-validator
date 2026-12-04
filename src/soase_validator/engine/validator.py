@@ -153,7 +153,7 @@ from soase_validator.engine.registry import (
     StructureReferenceDef,
 )
 from soase_validator.engine.registry import Node as DefNode
-from soase_validator.engine.screens import validate_screen
+from soase_validator.engine.screens import validate_blocks, validate_screen
 from soase_validator.engine.structure import Expander, StructureCursor, place, text_of
 from soase_validator.engine.versions import (
     GameVersion,
@@ -1350,7 +1350,9 @@ def validate(parsed: ParsedFile, ctx: ValidationContext) -> list[Diagnostic]:
         Parser Diagnostics stay in ``parsed.diagnostics``. A file with an
         extension that has no Definition yields an empty list. A file whose
         extension has per-file screen Definitions is validated by
-        :func:`soase_validator.engine.screens.validate_screen`.
+        :func:`soase_validator.engine.screens.validate_screen`. A file whose
+        extension has one root structure with ``block`` nodes is validated by
+        :func:`soase_validator.engine.screens.validate_blocks`.
 
     Raises:
         None. Malformed input becomes Diagnostics; a malformed Definition
@@ -1358,6 +1360,9 @@ def validate(parsed: ParsedFile, ctx: ValidationContext) -> list[Diagnostic]:
     """
     if ctx.registry.has_screens(ctx.file.suffix):
         return validate_screen(parsed, ctx.registry, ctx.file, ctx.numeric)
+    root = ctx.registry.structure_for_extension(ctx.file.suffix)
+    if root is not None and any(isinstance(node, BlockDef) for node in root.children):
+        return validate_blocks(parsed, root, ctx.file, ctx.numeric)
     return _Walker(ctx).run(parsed)
 
 

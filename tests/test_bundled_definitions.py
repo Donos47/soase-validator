@@ -19,6 +19,8 @@ from soase_validator.engine.registry import (
     load_registry_from_texts,
 )
 
+HANDWRITTEN_STRUCTURES = frozenset({"PlayerThemes"})
+
 NODE_TYPES = (
     BlockDef,
     FieldDef,
@@ -261,7 +263,7 @@ def test_position_counts_follow_the_survey() -> None:
     for sname in reg.structure_names:
         structure = reg.structure(sname)
         assert structure is not None
-        if structure.screen:
+        if structure.screen or structure.name in HANDWRITTEN_STRUCTURES:
             continue
         position_fields.extend(
             (sname, f)

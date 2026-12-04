@@ -5,7 +5,11 @@ A ``.window`` file describes one screen. Its Definition is a structure with a
 insensitive, extension removed). The structure lists every key together with
 its header path, so a key is valid only at the path the Definition gives.
 
-``validate_screen`` is a pure function. It does no I/O and never raises for
+A structure without ``screen`` whose children include ``block`` nodes is the
+single Definition of its extension (``.playerthemes``); ``validate_blocks``
+walks it with the same rules.
+
+``validate_screen`` and ``validate_blocks`` are pure functions. They do no I/O and never raise for
 malformed input. Parser Diagnostics stay in ``ParsedFile.diagnostics``.
 
 Codes produced
@@ -41,7 +45,7 @@ from soase_validator.engine.diagnostics import CODE_CATALOGUE, V020, V040, V050,
 from soase_validator.engine.model import Diagnostic, Severity, Span
 from soase_validator.engine.parser import Node, ParsedFile
 from soase_validator.engine.primitives import PRIMITIVE_CHECKS, NumericPrefs, PrimitiveResult
-from soase_validator.engine.registry import BlockDef, FieldDef, Registry
+from soase_validator.engine.registry import BlockDef, FieldDef, Registry, StructureDef
 from soase_validator.engine.registry import Node as DefNode
 
 ARCHIVE_VERSION_KEY = "SinsArchiveVersion"
@@ -88,11 +92,11 @@ def _describe(path: tuple[str, ...]) -> str:
 class _ScreenWalker:
     """Single-use state for one ``validate_screen`` call."""
 
-    def __init__(self, screen: str, file: Path, numeric: NumericPrefs) -> None:
+    def __init__(self, subject: str, file: Path, numeric: NumericPrefs) -> None:
         """Create a walker.
 
         Args:
-            screen: Name of the screen Definition, for messages.
+            subject: Words naming the Definition in messages.
             file: File being validated, stamped on every Diagnostic.
             numeric: Numeric strictness preferences.
 
@@ -102,7 +106,7 @@ class _ScreenWalker:
         Raises:
             None.
         """
-        self.screen = screen
+        self.subject = subject
         self.file = file
         self.numeric = numeric
         self.diags: list[Diagnostic] = []
@@ -172,8 +176,7 @@ class _ScreenWalker:
                 self.emit(
                     where,
                     V040,
-                    f"Required key '{name}' is missing at {_describe(path)} in screen "
-                    f"{self.screen}",
+                    f"Required key '{name}' is missing at {_describe(path)} in {self.subject}",
                     Severity.WARNING,
                 )
 
@@ -193,7 +196,7 @@ class _ScreenWalker:
         if not node.key:
             self.emit(node.key_span, V020, f"Unexpected list row at {_describe(path)}")
             return
-        message = f"Unknown key '{node.key}' at {_describe(path)} in screen {self.screen}"
+        message = f"Unknown key '{node.key}' at {_describe(path)} in {self.subject}"
         elsewhere = self.paths.get(node.key)
         if elsewhere:
             shown = "; ".join(_describe(p) for p in elsewhere[:_MAX_HINT_PATHS])
@@ -248,6 +251,37 @@ class _ScreenWalker:
             self.emit(span, V050, f"{key}: {result.message}")
 
 
+def validate_blocks(
+    parsed: ParsedFile, root: StructureDef, file: Path, numeric: NumericPrefs
+) -> list[Diagnostic]:
+    """Validate a file against a structure that lists its keys by header path.
+
+    Args:
+        parsed: The parsed file.
+        root: Structure whose children are keys and ``block`` nodes.
+        file: Path of the file, stamped on every Diagnostic.
+        numeric: Numeric strictness preferences.
+
+    Returns:
+        The Diagnostics found.
+
+    Raises:
+        None. Malformed input becomes Diagnostics.
+    """
+    header_end = len(parsed.header) if parsed.header else 0
+    anchor = Span(0, 0, 0, header_end)
+    subject = f"screen {file.stem}" if root.screen else f"Definition {root.name}"
+    walker = _ScreenWalker(subject, file, numeric)
+    _index_paths(root.children, (), walker.paths)
+    nodes = [
+        node
+        for node in parsed.nodes
+        if not (parsed.header == "TXT2" and node.key == ARCHIVE_VERSION_KEY)
+    ]
+    walker.block(root.children, nodes, (), anchor)
+    return walker.diags
+
+
 def validate_screen(
     parsed: ParsedFile, registry: Registry, file: Path, numeric: NumericPrefs
 ) -> list[Diagnostic]:
@@ -267,23 +301,14 @@ def validate_screen(
     Raises:
         None. Malformed input becomes Diagnostics.
     """
-    header_end = len(parsed.header) if parsed.header else 0
-    anchor = Span(0, 0, 0, header_end)
     root = registry.structure_for_screen(file.suffix, file.stem)
     if root is None:
-        walker = _ScreenWalker(file.stem, file, numeric)
+        header_end = len(parsed.header) if parsed.header else 0
+        walker = _ScreenWalker(f"screen {file.stem}", file, numeric)
         walker.emit(
-            anchor,
+            Span(0, 0, 0, header_end),
             V090,
             f"No screen Definition for '{file.name}'; the file name must be the name of a screen",
         )
         return walker.diags
-    walker = _ScreenWalker(file.stem, file, numeric)
-    _index_paths(root.children, (), walker.paths)
-    nodes = [
-        node
-        for node in parsed.nodes
-        if not (parsed.header == "TXT2" and node.key == ARCHIVE_VERSION_KEY)
-    ]
-    walker.block(root.children, nodes, (), anchor)
-    return walker.diags
+    return validate_blocks(parsed, root, file, numeric)

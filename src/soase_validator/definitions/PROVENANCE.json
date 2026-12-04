@@ -1684,6 +1684,46 @@
           "nodes": 51
         }
       ]
+    },
+    {
+      "file": "player_themes.json",
+      "game_version": "Rebellion 1.98",
+      "file_kind": ".playerThemes",
+      "mechanism": "One closed structure for the extension, with no `screen` attribute: every `.playerThemes` file is checked against it whatever its name. The structure lists each key with its header path, using nested `block` nodes, and is walked like a screen. A key is valid only at its path; a listed key that the file omits is a warning (SOASE-V040), an unknown or misplaced key is an error (SOASE-V020), and a wrong value shape is an error (SOASE-V050). The extension is matched case-insensitively, so `.playerThemes` and `.playerthemes` both select it.",
+      "source": "Rebellion 1.98 Reference Root, Window folder: every `.playerThemes` file has the same key set and header paths, read from the parsed tree of the files. No value is stored.",
+      "cross_check": "reference/zombiesrus5-xml-definitions has no `.playerThemes` Definition, and the plugin jar findings have none, so there is nothing to start from or compare with.",
+      "known_good_mods": [
+        {
+          "name": "Enhanced4XModRepo",
+          "result": "Four files, each with exactly the Reference Root key set and header paths; only values differ. Nothing taken from the mod."
+        },
+        {
+          "name": "star-wars-strike-groups",
+          "result": "Ten files, nine of them with no Reference Root counterpart, each with exactly the Reference Root key set and header paths and no new value shape. These nine are the only independent evidence that the key set is closed. Nothing taken from the mod."
+        }
+      ],
+      "shapes_note": "`themeCount` is an integer in every file; no range and no relation to anything else in the file is evidenced, so none is enforced. Each block key appears once per file and each child key once per block; repeats are not reported.",
+      "keys": {
+        "Icon": "block at the top level",
+        "IconOverlay": "block at the top level",
+        "Picture": "block at the top level",
+        "PlanetIcon": "block at the top level",
+        "themeCount": "Integer; 7 uses (integer 7)",
+        "textureName": "String; 28 uses (quoted string 28), 7 in each of the 4 blocks",
+        "startTopLeft": "Position count=2; 28 uses (list of 2 integers 28), 7 in each of the 4 blocks",
+        "width": "Integer; 28 uses (integer 28), 7 in each of the 4 blocks",
+        "height": "Integer; 28 uses (integer 28), 7 in each of the 4 blocks",
+        "rowItemCount": "Integer; 28 uses (integer 28), 7 in each of the 4 blocks",
+        "horizontalStride": "Integer; 28 uses (integer 28), 7 in each of the 4 blocks",
+        "verticalStride": "Integer; 28 uses (integer 28), 7 in each of the 4 blocks"
+      },
+      "verify": [
+        {
+          "structure": "PlayerThemes",
+          "extension": ".playerthemes",
+          "nodes": 33
+        }
+      ]
     }
   ]
 }
