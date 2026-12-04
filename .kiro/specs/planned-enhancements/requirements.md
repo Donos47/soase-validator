@@ -28,7 +28,7 @@ The README's diagnostic code review item is out of scope. The maintainer is doin
 
 1. THE Extension SHALL register each New File Type under the Language Identifier `soase` and color it with the existing Grammar, extended only where the surveyed shapes require it.
 2. THE Engine SHALL validate each New File Type against a bundled Definition.
-3. THE Definition for each New File Type SHALL be constructed from the Reference Root, and from Known-Good Mods where the Reference Root does not show a shape.
+3. THE Definition for each New File Type SHALL be constructed from the Reference Root, and from Known-Good Mods where the Reference Root does not show a shape. THE `.window` Definition SHALL be a closed key set per screen file, and THE `.playerthemes` Definition SHALL be a closed key set.
 4. THE `PROVENANCE.json` entry for each Definition SHALL record the evidence used: file kind, keys, observed shapes and counts, and whether it came from the Reference Root or a Known-Good Mod.
 5. THE feature SHALL NOT copy base game or mod files into the repository, tests, fixtures or docs.
 6. IF the evidence for a key, shape or range is missing or contradictory, THEN THE feature SHALL stop and report instead of choosing a default.
@@ -41,11 +41,11 @@ The README's diagnostic code review item is out of scope. The maintainer is doin
 #### Acceptance Criteria
 
 1. THE Extension SHALL register `.manifest` under the Language Identifier `soase` and SHALL color Manifest Files.
-2. THE Engine SHALL validate the content of a Manifest File in addition to the existing `manifest check` and `manifest sync` behavior, and SHALL NOT change the output of those two commands.
+2. THE Engine SHALL validate the content of a Manifest File in addition to the existing `manifest check` and `manifest sync` behavior, and SHALL NOT change the output of `manifest sync`. `manifest check` output changes only by no longer reporting an unresolved Manifest Entry when a declared Layer is missing or unusable (criterion 6).
 3. THE Engine SHALL reuse the rules in `manifest_rules.json`.
-4. WHEN a user hovers a Manifest Entry in VS Code, THE Server SHALL return a popup naming the referenced file and the Layer that provides it, in the same form as the popup for entity references.
+4. WHEN a user hovers a Manifest Entry in VS Code, THE Server SHALL return a popup naming the referenced file and the Layer that provides it, in the same form as the popup for entity references. This applies to every manifest type that has a rule in `manifest_rules.json`.
 5. IF no Layer provides the referenced file, THEN THE popup SHALL say so and THE Engine SHALL report the unresolved Manifest Entry as a Diagnostic.
-6. IF a declared Layer is missing or unusable, THEN THE Engine SHALL report the existing limited-reference-check notice and SHALL NOT report an unresolved Manifest Entry.
+6. IF a declared Layer is missing or unusable, THEN THE Engine SHALL report the existing limited-reference-check notice for a Manifest File in `validate_file` and SHALL NOT report an unresolved Manifest Entry in `validate_file` or `manifest check`.
 
 ### Requirement 3: Syntax highlighting only for `.mesh`
 
@@ -75,8 +75,8 @@ The README's diagnostic code review item is out of scope. The maintainer is doin
 
 #### Acceptance Criteria
 
-1. THE feature SHALL derive the default Research Tier Cost values and the set of keys in the Research Cost Block from a survey of research subjects in the Rebellion 1.98 Reference Root, cross-checked against the research cost settings of the zombiesrus5 plugin (recorded in `reference/plugin-bytecode-findings.md`), and SHALL record the survey in `reference/`.
-2. IF the survey shows that the base game does not follow a single pattern per tier, THEN THE feature SHALL stop and report.
+1. THE feature SHALL derive the default Research Tier Cost values and the set of keys in the Research Cost Block from a survey of research subjects in the Rebellion 1.98 Reference Root, cross-checked against the research cost settings of the zombiesrus5 plugin (recorded in `reference/plugin-bytecode-findings.md`), and SHALL record the survey in `reference/`. The default values SHALL be the zombiesrus5 plugin defaults, which equal the most common base game value set per tier.
+2. WHERE the base game has research subjects that deviate from the most common value set of their tier, THE Standardize Command SHALL treat them like any other subject and rewrite them to the configured values.
 3. THE settings in `soase.json` SHALL let the user override the Research Tier Cost for each tier, and the settings precedence in `tech.md` SHALL apply.
 4. THE CLI SHALL provide a Standardize Command that rewrites the Research Cost Block of research subjects in the project to match the effective settings. It SHALL follow the pattern of `manifest sync`: a dry run by default, `--write` to apply, and `<name>.old` backups.
 5. THE Standardize Command SHALL change only the Project Layer and SHALL NOT write to a Reference Root or a parent Layer.

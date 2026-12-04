@@ -22,7 +22,7 @@ This design adds no shape rule. Requirements 1 and 5 need a survey before any ru
 2. **Binary `.mesh` files need no special handling.** VS Code does not open binary files in the text editor, so a binary `.mesh` is never given to the Grammar or the Server. A task verifies this and, if it is wrong, stops and reports.
 3. **No `.mesh` validation.** `.mesh` gets no Definition with an `extension` field, so `_has_rules` is false for it. Manifest reports that already concern a file (for example "unlisted in the manifest") are unchanged.
 4. **New Definitions follow the existing format.** Each is a JSON file in `src/soase_validator/definitions/` whose root structure carries `extension` (lowercase, with dot), as `Registry.structure_for_extension` requires. They are written by hand from the survey. The converter is not run, and `PROVENANCE.json` gets an entry per Definition.
-5. **Manifest hover reuses reference resolution.** A Manifest Entry resolves like a reference value: `ChainIndex.lookup(kind, name, file_extension)`. The manifest file name selects the kind (`entity.manifest` to `Entity`, `brush.manifest` to `Brush`, and so on from a table in `engine/manifests.py`). Manifests with no matching kind show no popup and no new Diagnostic.
+5. **Manifest hover reuses reference resolution.** A Manifest Entry resolves like a reference value: `ChainIndex.lookup(kind, name, file_extension)`. Only `entity.manifest` (Entity) and `skybox.manifest` (Mesh) map to a reference kind. The other manifests list file names, while `Brush`, `GalaxyDesign` and `GalaxyTemplate` kinds name values inside files, and player pictures and themes are not referenced by name. Hover therefore resolves file existence in each Layer, as `_resolves` in the manifest check does, and uses the Layer that provides the highest-priority file. This covers every manifest type with a rule.
 6. **Links come from one function.** A helper builds the Markdown link target from the `Location` that go-to-definition returns, so a popup link and go-to-definition cannot disagree (Requirement 4.3).
 7. **Research settings live under `research` in `soase.json`.** They follow the nesting of `manifest.*` in `config.py` and the precedence in `tech.md`. They are not added as VS Code settings, because the Requirements ask only for `soase.json`.
 8. **Standardize follows `manifest sync`.** A plan object, a dry run by default, `--write` to apply, `<name>.old` backups and atomic replacement, reusing the write pattern of `manifest_apply.py`.
@@ -220,7 +220,7 @@ Field names, numeric types and whether values keep their file formatting (for ex
 - Unit tests per area:
   - Definitions: load with no `SOASE-D001`, real-shaped accepted examples (synthetic reproductions, not game files) and at least one rejected shape per rule.
   - Front-end parity for the two new file types, and no Definition-based Diagnostics for text `.mesh`.
-  - Manifest hover: resolved, overridden in a higher Layer, unresolved, no chain, manifest with no kind.
+  - Manifest hover: resolved, overridden in a higher Layer, unresolved, no chain, one manifest of each type.
   - Links: link equals the go-to-definition target, plain text when unresolved, no path in prose.
   - Research: defaults, partial override, invalid value, precedence, already standard, dry run, parent Layer untouched.
 - Reference-dependent tests read `SOASE_REFERENCE_ROOT_REBELLION_198` and skip when absent. Known-Good Mod evidence is used only in surveys, never in tests.

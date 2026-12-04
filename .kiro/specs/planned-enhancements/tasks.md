@@ -18,29 +18,29 @@ Conventions for every task:
 ## Tasks
 
 - [ ] 1. Survey `.window`, `.playerthemes` and `.mesh`
-  - [ ] 1.1 Survey the Reference Root
+  - [x] 1.1 Survey the Reference Root
     - Write a read-only script that tallies, per extension, the line shapes, keys, value shapes and counts for `.window`, `.playerthemes` and text `.mesh`, and records how many `.mesh` files are binary
     - Write notes to `reference/window-playerthemes-survey.md`
     - _Requirements: 1.3, 1.4, 3.1_
-  - [ ] 1.2 Survey the Known-Good Mods
+  - [~] 1.2 Survey the Known-Good Mods
     - Run the same script over the two mods the maintainer named, read in place, and record only shapes the Reference Root does not show, naming each mod and not its path
     - Check `reference/zombiesrus5-xml-definitions/` and the plugin notes for an equivalent Definition
     - Stop and report any key, shape or range the sources do not settle
     - _Requirements: 1.3, 1.6_
 
 - [ ] 2. Extension registration and highlighting
-  - [ ] 2.1 Register the new types
+  - [~] 2.1 Register the new types
     - Add `.window`, `.playerthemes`, `.manifest` and `.mesh` to the `soase` language in `vscode-extension/package.json`; leave activation events and the Grammar binding as they are
     - Bump the Extension minor version in `package.json` and `package-lock.json` with `npm version --no-git-tag-version minor`; read both files and `git status` first and keep existing changes
     - _Requirements: 1.1, 2.1, 3.1_
-  - [ ] 2.2 Check the Grammar against the surveyed shapes
+  - [~] 2.2 Check the Grammar against the surveyed shapes
     - Add Grammar unit tests with synthetic, real-shaped lines for each new type, including a manifest
     - Extend the Grammar and its unit tests only for shapes the survey shows are uncolored
     - _Requirements: 1.1, 2.1, 3.1_
-  - [ ] 2.3 Verify binary `.mesh` handling
+  - [~] 2.3 Verify binary `.mesh` handling
     - Confirm in VS Code that a binary `.mesh` is not opened as text; if it is, stop and report
     - _Requirements: 3.3_
-  - [ ] 2.4 Update README and the Extension README, rebuild the VSIX
+  - [~] 2.4 Update README and the Extension README, rebuild the VSIX
     - Run `npm run package`, `npm audit` and the VSIX contents check
     - _Requirements: 1.1, 2.1, 3.1_
   - [ ]* 2.5 Write Grammar property tests for any extended shape
@@ -48,69 +48,74 @@ Conventions for every task:
     - _Requirements: 1.1, 2.1, 3.1_
 
 - [ ] 3. Definitions for `.window` and `.playerthemes`
-  - [ ] 3.1 Write `window.json`
+  - [~] 3.1 Write `window.json`
     - Hand-write the Definition from the survey with root structure `extension` `.window`; add the `PROVENANCE.json` entry (source, file kind, keys, shapes, counts, `verify` list)
     - Tests: loads with no `SOASE-D001`, real-shaped accepted examples, one rejected shape per rule
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6_
-  - [ ] 3.2 Write `player_themes.json`
+  - [~] 3.2 Write `player_themes.json`
     - As 3.1 for `.playerthemes`
     - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6_
-  - [ ] 3.3 Check front-end parity
+  - [~] 3.3 Check front-end parity
     - Add a test that the CLI, MCP `validate_file` and the LSP conversion return identical Diagnostics for both types
     - Add a test that `.mesh` gets no Definition-based Diagnostics
     - _Requirements: 1.7, 3.2_
-  - [ ] 3.4 Bump the package version
+  - [~] 3.4 Bump the package version
     - Minor bump in `pyproject.toml`, `SERVER_VERSION` in `lsp/server.py` and `uv lock`
     - _Requirements: 1.2_
 
-- [ ] 4. Checkpoint: run the full Python and extension test suites and report
+- [~] 4. Checkpoint: run the full Python and extension test suites and report
 
 - [ ] 5. Manifest hover and unresolved entries
-  - [ ] 5.1 Confirm the existing manifest checks
+  - [x] 5.1 Confirm the existing manifest checks
     - Read `manifest_check` and `_manifest_hygiene`; record whether an entry with no providing Layer already gives a Diagnostic and whether the limited-check notice applies when a Layer is missing; add a code only if neither covers it
     - Record which `RefKind` each `*.manifest` in `manifest_rules.json` maps to, and which have none
     - _Requirements: 2.2, 2.3, 2.5, 2.6_
-  - [ ] 5.2 Implement `manifest_hover`
-    - Add the function in `engine/manifests.py`, the kind table, and the dispatch in `Engine.hover` for `.manifest`
-    - Tests: resolved name, name overridden in a higher Layer, unresolved name, no chain, manifest with no kind
+  - [~] 5.4 Fix manifest reporting on an incomplete Chain
+    - Pass the Chain's complete flag into manifest_check and _manifest_hygiene (default True) and skip the unresolved-entry check (SOASE-M020) when it is False; emit the limited-reference-check notice (SOASE-C030) for .manifest files in alidate_file, honouring suppress_limited_notice; no new code
+    - Tests: incomplete Chain gives no M020 and one C030 for a manifest; a complete Chain is unchanged; manifest sync output is unchanged
+    - Findings and line references are in 
+eference/manifest-hover-findings.md`n    - _Requirements: 2.2, 2.6_
+  - [~] 5.2 Implement `manifest_hover`
+    - Add the function in `engine/manifests.py` using file-existence resolution across Layers for every manifest type with a rule, and the dispatch in `Engine.hover` for `.manifest`
+    - Tests: resolved name, name overridden in a higher Layer, unresolved name, no chain, one manifest of each type
     - _Requirements: 2.4, 2.5_
-  - [ ] 5.3 Update the README and the version
+  - [~] 5.3 Update the README and the version
     - Minor bump if shipped behavior changed (with `SERVER_VERSION` and `uv lock`)
     - _Requirements: 2.4_
 
 - [ ] 6. Clickable links
-  - [ ] 6.1 Add the link helper and use it in both popups
+  - [~] 6.1 Add the link helper and use it in both popups
     - Entity-reference popup and manifest popup build `[name](file-uri)`; plain text when the file is unresolved
     - Tests: link equals the go-to-definition target; no path in prose; plain text when unresolved
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
-  - [ ] 6.2 Document and bump the version
+  - [~] 6.2 Document and bump the version
     - _Requirements: 4.1, 4.2_
   - [ ]* 6.3 Write property test for popup and go-to-definition agreement
     - Property 5: a manifest hover and go-to-definition resolve to the same file
     - _Requirements: 2.4, 2.5, 4.2, 4.3_
 
-- [ ] 7. Checkpoint: run the full Python and extension test suites and report
+- [~] 7. Checkpoint: run the full Python and extension test suites and report
 
 - [ ] 8. Research costs
-  - [ ] 8.1 Survey research subjects
+  - [x] 8.1 Survey research subjects
     - Tally the Research Cost Block keys and values per research tier in the Reference Root, and read the plugin's research cost settings from the jar (class files only); record in `reference/research-cost-survey.md` and `reference/plugin-bytecode-findings.md`
     - Stop and report if the base game has no single value set per tier
     - _Requirements: 5.1, 5.2_
-  - [ ] 8.2 Add the settings
+  - [~] 8.2 Add the settings
     - `ResearchPrefs` and `ResearchTierCost` in `config.py`, parsed under `research.tiers`, defaults from the survey, `ConfigProblem` on invalid values, shown by `config show`
     - Tests: defaults, partial override, invalid value, precedence
     - _Requirements: 5.1, 5.3, 5.7_
-  - [ ] 8.3 Implement the plan and apply functions
+  - [~] 8.3 Implement the plan and apply functions
     - `engine/research.py` with `research_plan` and `research_apply`, Engine wrappers, Project Layer only, backups and atomic writes
     - Tests: real-shaped subject files, no change when already standard, dry run writes nothing, parent Layer files untouched
     - _Requirements: 5.4, 5.5, 5.6_
-  - [ ] 8.4 Add the CLI command
+  - [~] 8.4 Add the CLI command
     - `research standardize <path> [--write]`, exit non-zero and no writes on invalid settings
     - _Requirements: 5.4, 5.6, 5.7_
-  - [ ] 8.5 Add the MCP tool
+  - [~] 8.5 Add the MCP tool
     - `research_standardize(path, write=False)`, calling the same Engine functions as the CLI
     - _Requirements: 5.8_
-  - [ ] 8.6 Document and bump the version
+  - [~] 8.6 Document and bump the version
     - README settings and commands, minor bump with `SERVER_VERSION` and `uv lock`
     - _Requirements: 5.9_
   - [ ]* 8.7 Write property tests for plan and apply
@@ -120,7 +125,7 @@ Conventions for every task:
     - Property 4: the CLI and the MCP tool return the same plan
     - _Requirements: 5.8_
 
-- [ ] 9. Final checkpoint
+- [~] 9. Final checkpoint
   - Run `ruff check`, `ruff format --check`, `pytest`, `pip-audit`, and the extension compile, lint and test; update the README "Future improvements" section to match what shipped, and report
 
 ## Notes
@@ -137,9 +142,9 @@ Conventions for every task:
 {
   "waves": [
     { "id": 0, "tasks": ["1.1", "5.1", "8.1"] },
-    { "id": 1, "tasks": ["1.2", "5.2", "8.2"] },
-    { "id": 2, "tasks": ["2.1", "3.1", "6.1", "8.3"] },
-    { "id": 3, "tasks": ["2.2", "3.2", "8.4", "8.5", "8.7"] },
+    { "id": 1, "tasks": ["1.2", "5.4", "8.2"] },
+    { "id": 2, "tasks": ["2.1", "3.1", "5.2", "8.3"] },
+    { "id": 3, "tasks": ["2.2", "3.2", "6.1", "8.4", "8.5", "8.7"] },
     { "id": 4, "tasks": ["2.3", "3.3", "8.8"] },
     { "id": 5, "tasks": ["2.4", "3.4", "2.5"] },
     { "id": 6, "tasks": ["4"] },

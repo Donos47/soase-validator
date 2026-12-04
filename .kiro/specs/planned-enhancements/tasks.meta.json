@@ -1,0 +1,320 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Survey the Reference Root": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397851313
+      },
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397856493
+      },
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796398325566
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399150240
+      }
+    ],
+    "1.2 Survey the Known-Good Mods": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397851388
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399153998
+      }
+    ],
+    "2.1 Register the new types": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397851435
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399154066
+      }
+    ],
+    "2.2 Check the Grammar against the surveyed shapes": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397851481
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399154130
+      }
+    ],
+    "2.3 Verify binary `.mesh` handling": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397851536
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399154195
+      }
+    ],
+    "2.4 Update README and the Extension README, rebuild the VSIX": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397851587
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399154259
+      }
+    ],
+    "3.1 Write `window.json`": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397851632
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399154320
+      }
+    ],
+    "3.2 Write `player_themes.json`": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397851683
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399154382
+      }
+    ],
+    "3.3 Check front-end parity": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397851732
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399154441
+      }
+    ],
+    "3.4 Bump the package version": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397851780
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399154530
+      }
+    ],
+    "4. Checkpoint: run the full Python and extension test suites and report": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397851828
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399154611
+      }
+    ],
+    "5.1 Confirm the existing manifest checks": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397851870
+      },
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397856608
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399150360
+      }
+    ],
+    "5.2 Implement `manifest_hover`": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397851925
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399154671
+      }
+    ],
+    "5.3 Update the README and the version": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397851973
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399154731
+      }
+    ],
+    "6.1 Add the link helper and use it in both popups": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397852016
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399154854
+      }
+    ],
+    "6.2 Document and bump the version": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397852064
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399154917
+      }
+    ],
+    "7. Checkpoint: run the full Python and extension test suites and report": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397852106
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399154980
+      }
+    ],
+    "8.1 Survey research subjects": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397852147
+      },
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397857000
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399150435
+      }
+    ],
+    "8.2 Add the settings": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397852186
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399155042
+      }
+    ],
+    "8.3 Implement the plan and apply functions": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397852229
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399155101
+      }
+    ],
+    "8.4 Add the CLI command": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397852275
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399155165
+      }
+    ],
+    "8.5 Add the MCP tool": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397852320
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399155231
+      }
+    ],
+    "8.6 Document and bump the version": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397852363
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399155293
+      }
+    ],
+    "9. Final checkpoint": [
+      {
+        "executionId": "2f691552-0fde-4ccd-8b4a-21f66c1f96a6",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796397852403
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399155354
+      }
+    ],
+    "5.4 Fix manifest reporting on an incomplete Chain": [
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796399154793
+      }
+    ]
+  }
+}
