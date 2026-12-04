@@ -132,20 +132,15 @@ from soase_validator.engine.parser import (
     Value,
 )
 from soase_validator.engine.primitives import (
+    PRIMITIVE_CHECKS,
     NumericPrefs,
     PrimitiveResult,
-    check_any,
-    check_boolean,
-    check_color,
-    check_coordinate,
-    check_decimal,
-    check_integer,
     check_orientation,
-    check_position,
     validate_constraint,
 )
 from soase_validator.engine.refindex import RefKind, file_name_of, is_absolute_reference
 from soase_validator.engine.registry import (
+    BlockDef,
     ConditionFieldDef,
     ConditionReferenceDef,
     ElementRuleDef,
@@ -158,6 +153,7 @@ from soase_validator.engine.registry import (
     StructureReferenceDef,
 )
 from soase_validator.engine.registry import Node as DefNode
+from soase_validator.engine.screens import validate_blocks, validate_screen
 from soase_validator.engine.structure import Expander, StructureCursor, place, text_of
 from soase_validator.engine.versions import (
     GameVersion,
@@ -353,7 +349,7 @@ def _walk_defs(nodes: Iterable[DefNode]) -> Iterable[DefNode]:
     """
     for node in nodes:
         yield node
-        if isinstance(node, IterativeFieldDef):
+        if isinstance(node, IterativeFieldDef | BlockDef):
             yield from _walk_defs(node.children)
         elif isinstance(node, ConditionFieldDef):
             for branch in (node.branches or {}).values():
@@ -446,15 +442,7 @@ def _value_span(node: Node) -> Span:
     return node.value_span or node.key_span
 
 
-_PRIMITIVES = {
-    "Boolean": check_boolean,
-    "Integer": check_integer,
-    "Decimal": check_decimal,
-    "Color": check_color,
-    "Position": check_position,
-    "Coordinate": check_coordinate,
-    "Any": check_any,
-}
+_PRIMITIVES = PRIMITIVE_CHECKS
 
 
 class _Walker:
@@ -1360,12 +1348,21 @@ def validate(parsed: ParsedFile, ctx: ValidationContext) -> list[Diagnostic]:
     Returns:
         Validator Diagnostics (``V`` and ``R`` families), in walk order.
         Parser Diagnostics stay in ``parsed.diagnostics``. A file with an
-        extension that has no Definition yields an empty list.
+        extension that has no Definition yields an empty list. A file whose
+        extension has per-file screen Definitions is validated by
+        :func:`soase_validator.engine.screens.validate_screen`. A file whose
+        extension has one root structure with ``block`` nodes is validated by
+        :func:`soase_validator.engine.screens.validate_blocks`.
 
     Raises:
         None. Malformed input becomes Diagnostics; a malformed Definition
         ``constraint`` is reported by :func:`definition_warnings`.
     """
+    if ctx.registry.has_screens(ctx.file.suffix):
+        return validate_screen(parsed, ctx.registry, ctx.file, ctx.numeric)
+    root = ctx.registry.structure_for_extension(ctx.file.suffix)
+    if root is not None and any(isinstance(node, BlockDef) for node in root.children):
+        return validate_blocks(parsed, root, ctx.file, ctx.numeric)
     return _Walker(ctx).run(parsed)
 
 

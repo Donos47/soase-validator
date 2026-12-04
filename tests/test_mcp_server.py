@@ -70,6 +70,7 @@ def test_tools_are_registered(tmp_path: Path) -> None:
         "list_entity_types",
         "manifest_check",
         "manifest_sync",
+        "research_standardize",
         "get_config",
         "set_reference_root",
         "edit_layers",
@@ -711,3 +712,95 @@ def test_configure_warns_when_the_reference_root_holds_no_game_data(tmp_path: Pa
         "unusable"
     ]
     assert quiet["warnings"] == []
+
+
+_TIER_2_STANDARD = (
+    "BaseUpgradeTime 50.000000\nPerLevelUpgradeTime 5.000000\n"
+    "BaseCost\n\tcredits 800.000000\n\tmetal 100.000000\n\tcrystal 175.000000\n"
+    "PerLevelCostIncrease\n\tcredits 100.000000\n\tmetal 25.000000\n\tcrystal 25.000000\n"
+)
+
+
+def _research_subject(cost: str) -> str:
+    return (
+        'TXT2\nSinsArchiveVersion 194\nentityType "ResearchSubject"\n'
+        f"MinimumArtifactLevel -1\n{cost}Tier 2\nMaxNumResearchLevels 1\n"
+    )
+
+
+def test_research_standardize_is_dry_run_by_default_and_writes_with_backups(
+    tmp_path: Path,
+) -> None:
+    engine = _engine(tmp_path)
+    (tmp_path / "soase.json").write_text("{}", encoding="utf-8")
+    off = _TIER_2_STANDARD.replace("credits 800.000000", "credits 1.000000")
+    file = _write(tmp_path, "GameInfo/RESEARCHSUBJECT_A.entity", _research_subject(off))
+    before = file.read_text(encoding="utf-8")
+
+    dry = _call(engine, "research_standardize", {"path": str(tmp_path)})
+
+    assert dry["dry_run"] is True
+    assert dry["backups"] == []
+    assert dry["problems"] == []
+    assert [(e["file"], e["key"], e["old"], e["new"]) for e in dry["edits"]] == [
+        (str(file), "BaseCost.credits", "\tcredits 1.000000", "\tcredits 800.000000")
+    ]
+    assert dry["edits"][0]["line"] == before.split("\n").index("\tcredits 1.000000") + 1
+    assert file.read_text(encoding="utf-8") == before
+
+    written = _call(engine, "research_standardize", {"path": str(tmp_path), "write": True})
+
+    assert written["dry_run"] is False
+    assert written["edits"] == dry["edits"]
+    assert written["backups"] == [{"file": str(file), "backup": str(file) + ".old"}]
+    assert file.read_text(encoding="utf-8") == _research_subject(_TIER_2_STANDARD)
+    assert Path(str(file) + ".old").read_text(encoding="utf-8") == before
+
+
+def test_research_standardize_with_nothing_to_change(tmp_path: Path) -> None:
+    engine = _engine(tmp_path)
+    (tmp_path / "soase.json").write_text("{}", encoding="utf-8")
+    file = _write(tmp_path, "a.entity", _research_subject(_TIER_2_STANDARD))
+
+    result = _call(engine, "research_standardize", {"path": str(tmp_path), "write": True})
+
+    assert result["edits"] == []
+    assert result["problems"] == []
+    assert result["backups"] == []
+    assert not Path(str(file) + ".old").exists()
+
+
+def test_research_standardize_rejects_invalid_settings_and_writes_nothing(
+    tmp_path: Path,
+) -> None:
+    engine = _engine(tmp_path)
+    (tmp_path / "soase.json").write_text(
+        json.dumps({"research": {"tiers": {"2": {"baseCost": {"credits": -5}}}}}),
+        encoding="utf-8",
+    )
+    off = _TIER_2_STANDARD.replace("credits 800.000000", "credits 1.000000")
+    file = _write(tmp_path, "a.entity", _research_subject(off))
+    before = file.read_text(encoding="utf-8")
+
+    result = _call(engine, "research_standardize", {"path": str(tmp_path), "write": True})
+
+    assert result["error"]
+    assert [p["setting"] for p in result["config_problems"]] == [
+        "research.tiers.2.baseCost.credits"
+    ]
+    assert result["edits"] == []
+    assert result["backups"] == []
+    assert file.read_text(encoding="utf-8") == before
+    assert not Path(str(file) + ".old").exists()
+
+
+def test_research_standardize_ignores_invalid_unrelated_settings(tmp_path: Path) -> None:
+    engine = _engine(tmp_path)
+    (tmp_path / "soase.json").write_text(json.dumps({"numeric": 3}), encoding="utf-8")
+    off = _TIER_2_STANDARD.replace("credits 800.000000", "credits 1.000000")
+    _write(tmp_path, "a.entity", _research_subject(off))
+
+    result = _call(engine, "research_standardize", {"path": str(tmp_path)})
+
+    assert "error" not in result
+    assert [e["key"] for e in result["edits"]] == ["BaseCost.credits"]

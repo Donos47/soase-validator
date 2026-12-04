@@ -26,11 +26,12 @@ the default Mod Root; it never reads game state files.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import tempfile
 from collections.abc import Callable, Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
@@ -52,6 +53,9 @@ ALIAS_PREFIX = "@"
 
 _MANIFEST_SUFFIX = ".manifest"
 _MANIFEST_SEVERITIES = (Severity.ERROR, Severity.WARNING, Severity.INFO)
+_RESEARCH_TIME_KEYS = ("baseUpgradeTime", "perLevelUpgradeTime")
+_RESEARCH_COST_KEYS = ("baseCost", "perLevelCostIncrease")
+_RESOURCE_KEYS = ("credits", "metal", "crystal")
 _ENV_REFERENCE = re.compile(r"%([^%\s]+)%|\$\{([^}]+)\}|\$([A-Za-z_][A-Za-z0-9_]*)")
 _MISSING = object()
 
@@ -115,6 +119,82 @@ class ManifestPrefs:
 
 
 @dataclass(frozen=True, slots=True)
+class ResourceCost:
+    """An amount of each resource.
+
+    Attributes:
+        credits: Credits.
+        metal: Metal.
+        crystal: Crystal.
+    """
+
+    credits: float
+    metal: float
+    crystal: float
+
+
+@dataclass(frozen=True, slots=True)
+class ResearchTierCost:
+    """The Research Cost Block values for one research tier.
+
+    Attributes:
+        base_upgrade_time: Value of ``BaseUpgradeTime``.
+        per_level_upgrade_time: Value of ``PerLevelUpgradeTime``.
+        base_cost: Value of ``BaseCost``.
+        per_level_cost_increase: Value of ``PerLevelCostIncrease``.
+    """
+
+    base_upgrade_time: float
+    per_level_upgrade_time: float
+    base_cost: ResourceCost
+    per_level_cost_increase: ResourceCost
+
+
+def _tier_cost(
+    times: tuple[float, float],
+    base: tuple[float, float, float],
+    per_level: tuple[float, float, float],
+) -> ResearchTierCost:
+    """Build a tier cost from plain numbers.
+
+    Args:
+        times: Base and per-level upgrade time.
+        base: Base cost as credits, metal, crystal.
+        per_level: Per-level cost increase as credits, metal, crystal.
+
+    Returns:
+        The tier cost.
+    """
+    return ResearchTierCost(times[0], times[1], ResourceCost(*base), ResourceCost(*per_level))
+
+
+DEFAULT_RESEARCH_TIERS: Mapping[int, ResearchTierCost] = {
+    0: _tier_cost((40, 5), (400, 0, 25), (100, 0, 25)),
+    1: _tier_cost((45, 5), (600, 50, 100), (100, 25, 25)),
+    2: _tier_cost((50, 5), (800, 100, 175), (100, 25, 25)),
+    3: _tier_cost((60, 5), (1000, 150, 250), (100, 25, 25)),
+    4: _tier_cost((75, 10), (1200, 200, 325), (100, 25, 25)),
+    5: _tier_cost((90, 10), (1400, 250, 400), (100, 25, 25)),
+    6: _tier_cost((105, 10), (1600, 300, 475), (100, 25, 25)),
+    7: _tier_cost((120, 10), (1800, 350, 550), (100, 25, 25)),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class ResearchPrefs:
+    """Research tier cost preferences.
+
+    Attributes:
+        tiers: Research Tier Cost per tier number. Every tier of
+            ``DEFAULT_RESEARCH_TIERS`` is present.
+    """
+
+    tiers: Mapping[int, ResearchTierCost] = field(
+        default_factory=lambda: dict(DEFAULT_RESEARCH_TIERS)
+    )
+
+
+@dataclass(frozen=True, slots=True)
 class ResolvedSettings:
     """All settings for one validated location.
 
@@ -135,6 +215,7 @@ class ResolvedSettings:
         sources: Provenance per setting, keyed by setting name.
         problems: Invalid settings found while resolving.
         language: Name of the active localization folder.
+        research: Research tier cost preferences.
     """
 
     game_version: GameVersion
@@ -151,6 +232,7 @@ class ResolvedSettings:
     sources: Mapping[str, SettingSource]
     problems: tuple[ConfigProblem, ...]
     language: str = DEFAULT_LANGUAGE
+    research: ResearchPrefs = field(default_factory=ResearchPrefs)
 
 
 @dataclass(frozen=True, slots=True)
@@ -187,6 +269,23 @@ class EffectiveConfig:
     reference_roots_found: Mapping[str, bool]
     project_files: tuple[Path, ...] = ()
     user_file: Path | None = None
+
+
+class _NotAnObjectError(ValueError):
+    """A section that must be a JSON object holds another type.
+
+    Attributes:
+        setting: Dotted name of the section.
+    """
+
+    def __init__(self, setting: str) -> None:
+        """Store the section name.
+
+        Args:
+            setting: Dotted name of the section.
+        """
+        super().__init__(f"{setting} must be an object")
+        self.setting = setting
 
 
 @dataclass(frozen=True, slots=True)
@@ -814,6 +913,7 @@ class _Resolver:
             False,
         )
         language = self._setting("language", ("language",), _parse_language, DEFAULT_LANGUAGE)
+        research = self._research()
         return ResolvedSettings(
             game_version=game_version,
             reference_roots=roots,
@@ -829,7 +929,123 @@ class _Resolver:
             sources=dict(self._provenance),
             problems=tuple(self._problems),
             language=language,
+            research=research,
         )
+
+    def _research(self) -> ResearchPrefs:
+        """Resolve the research tier costs.
+
+        Each value resolves on its own, so an override replaces only the
+        keys it names. Names outside the known tiers and keys are reported.
+
+        Returns:
+            The preferences, with every default tier present.
+        """
+        for src in self._sources:
+            self._check_research_names(src)
+        tiers: dict[int, ResearchTierCost] = {}
+        for tier, default in DEFAULT_RESEARCH_TIERS.items():
+            name = f"research.tiers.{tier}"
+            tiers[tier] = ResearchTierCost(
+                base_upgrade_time=self._research_number(
+                    name, "baseUpgradeTime", default.base_upgrade_time
+                ),
+                per_level_upgrade_time=self._research_number(
+                    name, "perLevelUpgradeTime", default.per_level_upgrade_time
+                ),
+                base_cost=self._research_cost(name, "baseCost", default.base_cost),
+                per_level_cost_increase=self._research_cost(
+                    name, "perLevelCostIncrease", default.per_level_cost_increase
+                ),
+            )
+        return ResearchPrefs(tiers)
+
+    def _research_number(self, tier_name: str, key: str, default: float) -> float:
+        """Resolve one research number.
+
+        Args:
+            tier_name: Setting name of the tier, ``research.tiers.<N>``.
+            key: Key inside the tier object.
+            default: Value used when no source sets it.
+
+        Returns:
+            The resolved value.
+        """
+        return self._setting(
+            f"{tier_name}.{key}", (*tier_name.split("."), key), _parse_number, default
+        )
+
+    def _research_cost(self, tier_name: str, key: str, default: ResourceCost) -> ResourceCost:
+        """Resolve one research resource cost.
+
+        Args:
+            tier_name: Setting name of the tier, ``research.tiers.<N>``.
+            key: Key of the cost object inside the tier object.
+            default: Values used when no source sets a resource.
+
+        Returns:
+            The resolved cost.
+        """
+        return ResourceCost(
+            **{
+                resource: self._setting(
+                    f"{tier_name}.{key}.{resource}",
+                    (*tier_name.split("."), key, resource),
+                    _parse_number,
+                    getattr(default, resource),
+                )
+                for resource in _RESOURCE_KEYS
+            }
+        )
+
+    def _check_research_names(self, src: _Source) -> None:
+        """Report tier and key names in a source that no tier setting uses.
+
+        Args:
+            src: The source to inspect.
+        """
+        try:
+            tiers = _lookup(src.data, ("research", "tiers"))
+        except ValueError as error:
+            self._problem("research", str(error), src.source.path)
+            return
+        if tiers is _MISSING:
+            return
+        if not isinstance(tiers, Mapping):
+            self._problem("research.tiers", "must be an object", src.source.path)
+            return
+        known_tiers = {str(tier) for tier in DEFAULT_RESEARCH_TIERS}
+        for tier_name, block in tiers.items():
+            if tier_name not in known_tiers:
+                self._problem(
+                    f"research.tiers.{tier_name}",
+                    f"unknown tier; tiers are {', '.join(sorted(known_tiers))}",
+                    src.source.path,
+                )
+            elif isinstance(block, Mapping):
+                self._check_block_names(f"research.tiers.{tier_name}", block, src)
+
+    def _check_block_names(self, prefix: str, block: Mapping[str, Any], src: _Source) -> None:
+        """Report unknown keys in one tier object and its cost objects.
+
+        Args:
+            prefix: Setting name of the tier object.
+            block: The tier object.
+            src: The source it came from.
+        """
+        for key, value in block.items():
+            if key in _RESEARCH_COST_KEYS:
+                if isinstance(value, Mapping):
+                    for resource in value:
+                        if resource not in _RESOURCE_KEYS:
+                            self._problem(
+                                f"{prefix}.{key}.{resource}",
+                                f"unknown key; keys are {', '.join(_RESOURCE_KEYS)}",
+                                src.source.path,
+                            )
+            elif key not in _RESEARCH_TIME_KEYS:
+                known = ", ".join((*_RESEARCH_TIME_KEYS, *_RESEARCH_COST_KEYS))
+                self._problem(f"{prefix}.{key}", f"unknown key; keys are {known}", src.source.path)
 
     def _problem(self, setting: str, message: str, file: Path | None) -> None:
         """Record a problem once per setting and file.
@@ -865,8 +1081,8 @@ class _Resolver:
         for src in self._sources:
             try:
                 raw = _lookup(src.data, json_path)
-            except ValueError as error:
-                self._problem(".".join(json_path[:-1]), str(error), src.source.path)
+            except _NotAnObjectError as error:
+                self._problem(error.setting, str(error), src.source.path)
                 self._provenance[name] = SettingSource(SourceKind.DEFAULT)
                 return default
             if raw is _MISSING:
@@ -1065,6 +1281,26 @@ def _parse_bool(raw: Any, src: _Source) -> bool:
     return raw
 
 
+def _parse_number(raw: Any, src: _Source) -> float:
+    """Parse a non-negative finite number.
+
+    Args:
+        raw: Decoded value.
+        src: The source it came from.
+
+    Returns:
+        The number as a float.
+
+    Raises:
+        ValueError: If the value is not a JSON number, or is negative.
+    """
+    if isinstance(raw, bool) or not isinstance(raw, int | float):
+        raise ValueError("must be a number")
+    if not math.isfinite(raw) or raw < 0:
+        raise ValueError("must be a number that is zero or greater")
+    return float(raw)
+
+
 def _parse_language(raw: Any, src: _Source) -> str:
     """Parse a localization folder name.
 
@@ -1150,7 +1386,7 @@ def _lookup(data: Mapping[str, Any], path: tuple[str, ...]) -> Any:
     current: Any = data
     for index, key in enumerate(path):
         if not isinstance(current, Mapping):
-            raise ValueError(f"{'.'.join(path[:index])} must be an object")
+            raise _NotAnObjectError(".".join(path[:index]))
         if key not in current:
             return _MISSING
         current = current[key]
@@ -1270,6 +1506,15 @@ def _setting_values(settings: ResolvedSettings) -> list[tuple[str, Any]]:
             ("suppressLimitedReferenceNotice", settings.suppress_limited_notice),
         ]
     )
+    for tier, cost in sorted(settings.research.tiers.items()):
+        prefix = f"research.tiers.{tier}"
+        values.append((f"{prefix}.baseUpgradeTime", cost.base_upgrade_time))
+        values.append((f"{prefix}.perLevelUpgradeTime", cost.per_level_upgrade_time))
+        for key, resources in (
+            ("baseCost", cost.base_cost),
+            ("perLevelCostIncrease", cost.per_level_cost_increase),
+        ):
+            values.extend((f"{prefix}.{key}.{r}", getattr(resources, r)) for r in _RESOURCE_KEYS)
     return values
 
 
@@ -1341,12 +1586,16 @@ __all__ = [
     "ENV_REFERENCE_ROOT_PREFIX",
     "PROJECT_FILE_NAME",
     "ConfigProblem",
+    "DEFAULT_RESEARCH_TIERS",
     "ConfigureResult",
     "EffectiveConfig",
     "EffectiveSetting",
     "ManifestPrefs",
     "NumericPrefs",
+    "ResearchPrefs",
+    "ResearchTierCost",
     "ResolvedSettings",
+    "ResourceCost",
     "SettingSource",
     "SourceKind",
     "add_layer",

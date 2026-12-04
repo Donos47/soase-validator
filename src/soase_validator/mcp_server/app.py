@@ -32,6 +32,7 @@ from soase_validator.engine.model import (
     Position,
 )
 from soase_validator.engine.parser import read_text_file
+from soase_validator.engine.research import ResearchPlan
 from soase_validator.engine.versions import GameVersion, VersionListing, parse_game_version
 from soase_validator.reports import (
     build_report,
@@ -124,6 +125,31 @@ def plan_to_dict(plan: SyncPlan) -> dict[str, Any]:
             }
             for advisory in plan.advisories
         ],
+    }
+
+
+def research_plan_to_dict(plan: ResearchPlan) -> dict[str, Any]:
+    """Convert a research standardization plan to its MCP form.
+
+    Args:
+        plan: The plan.
+
+    Returns:
+        A mapping with the ``edits`` (``file``, one-based ``line``, ``key``,
+        ``old`` and ``new``) and the ``problems`` that left files unplanned.
+    """
+    return {
+        "edits": [
+            {
+                "file": str(edit.file),
+                "line": edit.line + 1,
+                "key": edit.key,
+                "old": edit.old,
+                "new": edit.new,
+            }
+            for edit in plan.edits
+        ],
+        "problems": list(plan.problems),
     }
 
 
@@ -375,6 +401,53 @@ def create_server(engine: Engine | None = None) -> MCPServer:
             records = backend.manifest_apply(plan)
             result["backups"] = [
                 {"manifest": str(item.manifest_path), "backup": str(item.backup_path)}
+                for item in records
+            ]
+        return result
+
+    @server.tool()
+    def research_standardize(path: str, write: bool = False) -> dict[str, Any]:
+        """Plan, and optionally write, the standardization of research costs.
+
+        Rewrites the Research Cost Block of the research subjects in the
+        Project Layer to the effective ``research.tiers`` settings. The
+        default is a dry run that returns the planned edits and changes
+        nothing. With ``write`` set, each changed file is backed up to
+        ``<name>.old`` and then replaced. Parent Layers and Reference Roots
+        are never written. When the research settings are invalid, the
+        result carries an ``error`` and ``config_problems`` and nothing is
+        written.
+
+        Args:
+            path: A file or directory of the Project.
+            write: Write the changes instead of only reporting them.
+        """
+        location = Path(path)
+        config_problems = backend.research_settings_problems(location)
+        if config_problems:
+            return {
+                "error": "invalid settings; nothing was written",
+                "config_problems": [
+                    {
+                        "setting": problem.setting,
+                        "message": problem.message,
+                        "file": None if problem.file is None else str(problem.file),
+                    }
+                    for problem in config_problems
+                ],
+                "dry_run": not write,
+                "edits": [],
+                "problems": [],
+                "backups": [],
+            }
+        plan = backend.research_plan(location)
+        result = research_plan_to_dict(plan)
+        result["dry_run"] = not write
+        result["backups"] = []
+        if write:
+            records = backend.research_apply(plan)
+            result["backups"] = [
+                {"file": str(item.manifest_path), "backup": str(item.backup_path)}
                 for item in records
             ]
         return result

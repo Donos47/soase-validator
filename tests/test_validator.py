@@ -1239,7 +1239,11 @@ def test_reference_root_v080_total(reference_root: Path) -> None:
         dg.V080: 132,
         dg.V050: 58,
         dg.V010: 1,
+        dg.V040: 3,
     }
+    missing = [diag for _, diag in findings if diag.code == dg.V040]
+    # The missing keys are the ones whose lines the parser skips as SOASE-P002.
+    assert {diag.severity for diag in missing} == {Severity.WARNING}
 
 
 _R193 = GameVersion.REBELLION_193

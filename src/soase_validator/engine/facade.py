@@ -33,6 +33,7 @@ from typing import Any
 
 from soase_validator.engine import completion, config
 from soase_validator.engine import manifest_apply as manifest_writer
+from soase_validator.engine import research as research_module
 from soase_validator.engine.chain import (
     Chain,
     ChainProblem,
@@ -72,6 +73,7 @@ from soase_validator.engine.manifests import (
     governing_manifest,
     listed_name,
     manifest_check,
+    manifest_hover,
     plan_manifests,
     plan_sync,
     rule_for,
@@ -94,6 +96,7 @@ from soase_validator.engine.registry import (
     load_registry,
     structure_to_json,
 )
+from soase_validator.engine.research import ResearchPlan
 from soase_validator.engine.validator import (
     ENTITY_EXTENSION,
     ValidationContext,
@@ -547,6 +550,15 @@ class Engine:
             unexpected error.
         """
         try:
+            if path.suffix.casefold() == ".manifest":
+                state = self._state_for(self.resolve_settings(path))
+                return manifest_hover(
+                    path.name,
+                    text,
+                    position,
+                    state.chain_index.indexes,
+                    state.chain_index.complete,
+                )
             return completion.hover(text, position, self._assist(path))
         except Exception:
             _LOG.exception("internal error while hovering in %s", path)
@@ -739,6 +751,62 @@ class Engine:
             self.on_file_saved(record.manifest_path)
         return records
 
+    def research_settings_problems(self, project: Path) -> list[config.ConfigProblem]:
+        """List the invalid ``research`` settings that make a research plan unreliable.
+
+        Problems with other settings do not affect research costs and are
+        not listed.
+
+        Args:
+            project: A directory or file of the Project.
+
+        Returns:
+            The problems whose setting name starts with ``research``; empty
+            when the research settings are valid.
+        """
+        return [
+            problem
+            for problem in self.resolve_settings(project).problems
+            if problem.setting.startswith("research")
+        ]
+
+    def research_plan(self, project: Path) -> ResearchPlan:
+        """Plan the standardization of research subject costs.
+
+        Args:
+            project: A directory or file of the Project.
+
+        Returns:
+            The plan over the Project Layer with the effective research
+            settings; nothing is written. After an unexpected error, no
+            edits and one ``SOASE-X001`` problem.
+        """
+        try:
+            settings = self.resolve_settings(project)
+            state = self._state_for(settings)
+            return research_module.research_plan(project, settings.research, state.chain)
+        except Exception as error:
+            _LOG.exception("internal error while planning research costs for %s", project)
+            return ResearchPlan(problems=(f"{X001}: internal error: {error}",))
+
+    def research_apply(self, plan: ResearchPlan) -> list[BackupRecord]:
+        """Write the edits of a research plan and refresh the Reference Index.
+
+        Args:
+            plan: A plan from :meth:`research_plan`.
+
+        Returns:
+            One backup record per written file.
+
+        Raises:
+            ValueError: If a file changed on disk since it was planned.
+            OSError: If a backup or write fails.
+        """
+        records = research_module.research_apply(plan)
+        for record in records:
+            self.on_file_saved(record.manifest_path)
+        return records
+
     def _assist(self, path: Path) -> AssistContext:
         """Build the context of the completion helpers for a file.
 
@@ -786,6 +854,12 @@ class Engine:
             with self._lock:
                 state.tracker.record(_absolute(path), lookup.references)
             out.extend(_chain_problems(state.chain, path))
+            out.extend(
+                limited_checks_notice(
+                    state.chain, path, suppressed=settings.suppress_limited_notice
+                )
+            )
+        elif path.suffix.casefold() == MANIFEST_EXTENSION:
             out.extend(
                 limited_checks_notice(
                     state.chain, path, suppressed=settings.suppress_limited_notice
@@ -884,7 +958,12 @@ class Engine:
         """
         with self._lock:
             if state.manifest_diagnostics is None:
-                found = manifest_check(state.chain_index.indexes, state.settings.manifest, self._fs)
+                found = manifest_check(
+                    state.chain_index.indexes,
+                    state.settings.manifest,
+                    self._fs,
+                    complete=state.chain_index.complete,
+                )
                 grouped: dict[str, list[Diagnostic]] = {}
                 for diagnostic in found:
                     grouped.setdefault(_key(diagnostic.file), []).append(diagnostic)
@@ -1218,11 +1297,13 @@ def _has_rules(registry: Registry, suffix: str) -> bool:
 
     Returns:
         True for ``.entity``, whose root structure comes from its
-        ``entityType`` value, and for every extension with a root Definition.
+        ``entityType`` value, for every extension with a root Definition and
+        for every extension with per-file screen Definitions.
     """
     return (
         suffix.casefold() == ENTITY_EXTENSION
         or registry.structure_for_extension(suffix) is not None
+        or registry.has_screens(suffix)
     )
 
 

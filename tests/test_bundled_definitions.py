@@ -7,6 +7,7 @@ from importlib import resources
 
 from soase_validator.engine.primitives import validate_constraint
 from soase_validator.engine.registry import (
+    BlockDef,
     ConditionFieldDef,
     ConditionReferenceDef,
     FieldDef,
@@ -18,7 +19,10 @@ from soase_validator.engine.registry import (
     load_registry_from_texts,
 )
 
+HANDWRITTEN_STRUCTURES = frozenset({"PlayerThemes"})
+
 NODE_TYPES = (
+    BlockDef,
     FieldDef,
     IterativeFieldDef,
     ConditionFieldDef,
@@ -31,7 +35,7 @@ def _walk(nodes: tuple[Node, ...]):
     """Yield every node in a tree, including nested children and branches."""
     for node in nodes:
         yield node
-        if isinstance(node, IterativeFieldDef):
+        if isinstance(node, IterativeFieldDef | BlockDef):
             yield from _walk(node.children)
         elif isinstance(node, ConditionFieldDef):
             for branch in node.branches.values():
@@ -259,6 +263,8 @@ def test_position_counts_follow_the_survey() -> None:
     for sname in reg.structure_names:
         structure = reg.structure(sname)
         assert structure is not None
+        if structure.screen or structure.name in HANDWRITTEN_STRUCTURES:
+            continue
         position_fields.extend(
             (sname, f)
             for f in _walk(structure.children)

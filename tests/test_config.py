@@ -8,6 +8,10 @@ from pathlib import Path
 import pytest
 
 from soase_validator.engine.config import (
+    DEFAULT_RESEARCH_TIERS,
+    ResearchPrefs,
+    ResearchTierCost,
+    ResourceCost,
     SourceKind,
     add_layer,
     effective_config,
@@ -320,3 +324,98 @@ def test_effective_config_lists_the_language(tmp_path: Path, user_file: Path) ->
     by_name = {e.name: e for e in report.entries}
     assert by_name["language"].value == "de"
     assert by_name["language"].source.kind is SourceKind.PROJECT
+
+
+def test_research_defaults_are_the_plugin_values(tmp_path: Path, user_file: Path) -> None:
+    settings = resolve_settings(tmp_path, env={}, user_file=user_file)
+
+    tiers = settings.research.tiers
+    assert sorted(tiers) == list(range(8))
+    assert tiers[0] == ResearchTierCost(40, 5, ResourceCost(400, 0, 25), ResourceCost(100, 0, 25))
+    assert tiers[7] == ResearchTierCost(
+        120, 10, ResourceCost(1800, 350, 550), ResourceCost(100, 25, 25)
+    )
+    assert settings.problems == ()
+    assert settings.sources["research.tiers.3.baseCost.metal"].kind is SourceKind.DEFAULT
+
+
+def test_research_override_replaces_only_named_keys(tmp_path: Path, user_file: Path) -> None:
+    _write(
+        tmp_path / "soase.json",
+        {"research": {"tiers": {"2": {"baseUpgradeTime": 55, "baseCost": {"metal": 12.5}}}}},
+    )
+
+    settings = resolve_settings(tmp_path, env={}, user_file=user_file)
+
+    changed = settings.research.tiers[2]
+    assert changed.base_upgrade_time == 55
+    assert changed.base_cost == ResourceCost(800, 12.5, 175)
+    assert changed.per_level_upgrade_time == 5
+    assert changed.per_level_cost_increase == ResourceCost(100, 25, 25)
+    assert settings.research.tiers[1] == DEFAULT_RESEARCH_TIERS[1]
+    assert settings.sources["research.tiers.2.baseCost.metal"].kind is SourceKind.PROJECT
+    assert settings.problems == ()
+
+
+def test_research_invalid_values_report_problems_and_keep_defaults(
+    tmp_path: Path, user_file: Path
+) -> None:
+    _write(
+        tmp_path / "soase.json",
+        {
+            "research": {
+                "tiers": {
+                    "1": {
+                        "baseUpgradeTime": "fast",
+                        "perLevelUpgradeTime": -1,
+                        "baseCost": {"credits": True, "gold": 3},
+                        "bogus": 1,
+                    },
+                    "9": {},
+                    "3": 5,
+                }
+            }
+        },
+    )
+
+    settings = resolve_settings(tmp_path, env={}, user_file=user_file)
+
+    assert {p.setting for p in settings.problems} == {
+        "research.tiers.1.baseUpgradeTime",
+        "research.tiers.1.perLevelUpgradeTime",
+        "research.tiers.1.baseCost.credits",
+        "research.tiers.1.baseCost.gold",
+        "research.tiers.1.bogus",
+        "research.tiers.9",
+        "research.tiers.3",
+    }
+    assert settings.research == ResearchPrefs()
+
+
+def test_research_precedence_project_over_editor_over_user(tmp_path: Path, user_file: Path) -> None:
+    def tier1(value: int) -> dict[str, object]:
+        return {"research": {"tiers": {"1": {"baseCost": {"credits": value}}}}}
+
+    _write(user_file, tier1(1))
+    editor = tier1(2)
+
+    from_editor = resolve_settings(tmp_path, editor, env={}, user_file=user_file)
+    _write(tmp_path / "soase.json", tier1(3))
+    from_project = resolve_settings(tmp_path, editor, env={}, user_file=user_file)
+
+    assert from_editor.research.tiers[1].base_cost.credits == 2
+    assert from_editor.sources["research.tiers.1.baseCost.credits"].kind is SourceKind.EDITOR
+    assert from_project.research.tiers[1].base_cost.credits == 3
+    assert from_project.sources["research.tiers.1.baseCost.credits"].kind is SourceKind.PROJECT
+
+
+def test_effective_config_lists_research_settings(tmp_path: Path, user_file: Path) -> None:
+    _write(tmp_path / "soase.json", {"research": {"tiers": {"4": {"perLevelUpgradeTime": 7}}}})
+
+    report = effective_config(tmp_path, env={}, user_file=user_file)
+
+    by_name = {e.name: e for e in report.entries}
+    assert len([n for n in by_name if n.startswith("research.tiers.")]) == 64
+    assert by_name["research.tiers.4.perLevelUpgradeTime"].value == 7
+    assert by_name["research.tiers.4.perLevelUpgradeTime"].source.kind is SourceKind.PROJECT
+    assert by_name["research.tiers.0.baseCost.credits"].value == 400

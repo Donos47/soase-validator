@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from soase_validator.engine.chainindex import ChainIndex, Resolution
+from soase_validator.engine.links import link
 from soase_validator.engine.model import (
     CompletionItem,
     FieldHelp,
@@ -858,7 +859,8 @@ def hover(text: str, position: Position, ctx: AssistContext) -> HoverResult | No
     resolved = _resolve_value(view, node, definition)
     if resolved is not None:
         kind, res = resolved
-        body = f"{kind} `{res.entry.name}` is provided by Layer `{res.layer.name}`."
+        name = link(res.entry.name, res.entry.file)
+        body = f"{kind} {name} is provided by Layer `{res.layer.name}`."
         if res.overrides is not None:
             body += f" It overrides the same name in Layer `{res.overrides.name}`."
         return HoverResult(body, span.to_range())

@@ -291,6 +291,7 @@ def test_hover_over_a_reference_names_the_layer_and_the_one_it_overrides(
 
     assert overridden is not None
     assert "provided by Layer `high`" in overridden.contents
+    assert "[Ship](file:" in overridden.contents
     assert "overrides the same name in Layer `low`" in overridden.contents
     assert single is not None
     assert "provided by Layer `low`" in single.contents
@@ -356,3 +357,19 @@ def test_field_help_describes_a_field_and_prefers_the_version_that_defines_it(
     assert branch.validation_type == "Integer"
     assert field_help(registry, "Frigate", "nope", REBELLION) is None
     assert field_help(registry, "Nope", "hullType", REBELLION) is None
+
+
+def test_hover_link_equals_the_go_to_definition_target_without_a_path_in_prose(
+    registry: Registry, tmp_path: Path
+) -> None:
+    chain = _chain_index(tmp_path)
+    text, position = _cursor(f'{HEADER}targetEntity "Sh|ip"\n')
+    ctx = AssistContext(registry, REBELLION, FILE, chain)
+
+    result = hover(text, position, ctx)
+    target = goto_definition(text, position, ctx)
+
+    assert result is not None and target is not None
+    uri = target.file.as_uri()
+    assert f"[Ship]({uri})" in result.contents
+    assert str(tmp_path) not in result.contents.replace(uri, "")
