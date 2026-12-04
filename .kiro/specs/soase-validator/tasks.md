@@ -492,14 +492,14 @@ Conventions for every task:
     - Update the README CLI and MCP sections
     - _Requirements: 9.2, 9.9, 9.9.1, 9.10, 9.11_
 
-- [ ] 16. Developer audit script and Rebellion 1.98 audit
-  - [ ] 16.1 Implement `tools/audit.py`
+- [~] 16. Developer audit script and Rebellion 1.98 audit
+  - [x] 16.1 Implement `tools/audit.py`
     - Validate every file in a Reference Root with no Chain beyond that root, classify diagnostics as likely Definition gap (key or value in at least `N` distinct files, default 3) or likely file problem, list keys and enum values seen in files but absent from Definitions, list Definition fields and enum values never seen, and write `audit-report.json` and a human summary to a git-ignored output directory
     - Make it a developer-only script run with `uv run python tools/audit.py --reference-root PATH` (it may import the Engine); it adds no CLI command, MCP tool or `[project.scripts]` entry and is not part of the installed package
     - Exit non-zero with a clear message when no Reference Root is supplied or configured
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.6_
 
-  - [ ] 16.2 Add the audit script entry point and options
+  - [x] 16.2 Add the audit script entry point and options
     - Add the `argparse` main of `tools/audit.py` with `--reference-root PATH` (falling back to a configured root or `SOASE_REFERENCE_ROOT_<VERSION>`), a threshold option and an output directory; do not touch `cli/main.py`, `mcp_server/app.py` or `[project.scripts]`
     - _Requirements: 13.1, 13.6_
 
