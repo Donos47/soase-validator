@@ -358,7 +358,8 @@ Planned, not yet available:
   - .manifest
 - Add syntax hightlighting only for .mesh
 - if possible, make entity links clickable in popups that define where they come from
-- Review and revise code severities, numbering, and descriptions. 
+- Review and revise code severities, numbering, and descriptions.
+- consolidate MCP tools to reduce token overhead  
 
 ## Game files
 
