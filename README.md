@@ -455,6 +455,17 @@ Planned, not yet available:
 
 Newest first. Releases without a date are not yet published.
 
+### 0.3.3 - 2026-12-04
+
+#### Added
+
+- Report a `TXT2` file that has no `SinsArchiveVersion` line as `SOASE-V040` on its header line. `TXT` files are not reported.
+
+#### Fixed
+
+- Accept the `RestoreAntiMatterPerc` instant action, which takes `instantActionTriggerType`, `delayTime` and `antiMatterPerc` like `RestoreHullPointsPerc`.
+- Name every selector value that defines an unknown key in the `SOASE-V020` hint, instead of only the first one, and say when the selector value used selects no branch.
+
 ### 0.3.2 - 2026-12-04
 
 #### Fixed

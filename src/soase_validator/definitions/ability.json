@@ -3886,6 +3886,126 @@
                 "required": true
               }
             ],
+            "RestoreAntiMatterPerc": [
+              {
+                "node": "condition_field",
+                "name": "instantActionTriggerType",
+                "type": "instantActionTriggerType",
+                "branches": {
+                  "OnCondition": [
+                    {
+                      "node": "condition_field",
+                      "name": "instantActionConditionType",
+                      "type": "instantActionTriggerType.instantActionConditionType",
+                      "branches": {
+                        "IfOwnerIsAboutToDie": [],
+                        "IfOwnerDoesNotHaveDestabilizationProtection": [],
+                        "IfOwnerIsFirstPlayerOwnedStarbaseAtOrbitbody": [],
+                        "IfOwnerHasDestabilizationProtection": [],
+                        "IfOwnerIsNotFirstPlayerOwnedStarbaseAtOrbitbody": [],
+                        "IfTargetIsNotMinorFactionOwned": [],
+                        "IfFirstSpawnerHasBuff": [
+                          {
+                            "node": "field",
+                            "name": "conditionBuffType",
+                            "validation": "Entity"
+                          },
+                          {
+                            "node": "field",
+                            "name": "conditionBuffShortName",
+                            "validation": "StringInfo"
+                          }
+                        ],
+                        "IfOwnerHasBuff": [
+                          {
+                            "node": "field",
+                            "name": "conditionBuffType",
+                            "validation": "Entity"
+                          },
+                          {
+                            "node": "field",
+                            "name": "conditionBuffShortName",
+                            "validation": "StringInfo"
+                          }
+                        ],
+                        "IfFirstSpawnerDoesNotHaveBuff": [
+                          {
+                            "node": "field",
+                            "name": "conditionBuffType",
+                            "validation": "Entity"
+                          },
+                          {
+                            "node": "field",
+                            "name": "conditionBuffShortName",
+                            "validation": "StringInfo"
+                          }
+                        ],
+                        "IfOwnerDoesNotHaveBuff": [
+                          {
+                            "node": "field",
+                            "name": "conditionBuffType",
+                            "validation": "Entity"
+                          },
+                          {
+                            "node": "field",
+                            "name": "conditionBuffShortName",
+                            "validation": "StringInfo"
+                          }
+                        ],
+                        "IfOwnerHasHullLessThanPerc": [
+                          {
+                            "node": "structure_reference",
+                            "name": "hullPerc",
+                            "structure": "GenericLevel"
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "OnDelay": [
+                    {
+                      "node": "field",
+                      "name": "delayTime",
+                      "validation": "Decimal"
+                    }
+                  ],
+                  "OnWeaponFired": [
+                    {
+                      "node": "iterative_field",
+                      "name": "weaponClassForWeaponPassive",
+                      "count_key": "numWeaponClasses",
+                      "type": "WeaponClassType"
+                    },
+                    {
+                      "node": "structure_reference",
+                      "name": "passiveWeaponEffectChance",
+                      "structure": "GenericLevel"
+                    }
+                  ],
+                  "OnChance": [
+                    {
+                      "node": "structure_reference",
+                      "name": "buffApplyChance",
+                      "structure": "GenericLevel"
+                    }
+                  ],
+                  "OnDamageTaken": [],
+                  "AlwaysPerform": [],
+                  "OnAbilityUsed": [],
+                  "OnHyperspaceExit": [],
+                  "OnOwnerDeath": [],
+                  "OnBuffFinish": [],
+                  "OnColonizeAbilityUsed": []
+                },
+                "required": true
+              },
+              {
+                "node": "structure_reference",
+                "name": "antiMatterPerc",
+                "structure": "GenericLevel",
+                "required": true
+              }
+            ],
             "IncreaseOwnerAbilityLevel": [
               {
                 "node": "condition_field",

@@ -754,6 +754,29 @@
           "count": 1
         }
       ]
+    },
+    {
+      "structure": "Ability, Buff",
+      "field": "buffInstantActionType",
+      "change": "added the member RestoreAntiMatterPerc (gated Rebellion) and its branch, modelled on RestoreHullPointsPerc: instantActionTriggerType, then antiMatterPerc as a GenericLevel",
+      "game_version": "Rebellion 1.98",
+      "evidence": ".entity: the action is absent from the original Definitions and from the Rebellion 1.98 Reference Root, which holds its siblings RestoreHullPointsPerc, RestoreShieldPointsPerc and RestoreAntiMatter. A Known-Good Mod uses it in a Buff with OnDelay, delayTime and antiMatterPerc Level:0 to Level:3, the shape of RestoreHullPointsPerc with antiMatterPerc in place of hullPerc; one further community mod uses the same shape. Added by maintainer decision as a valid but undocumented value.",
+      "verify": [
+        {
+          "enum": "buffInstantActionType",
+          "members_include": [
+            "RestoreAntiMatterPerc"
+          ]
+        },
+        {
+          "structure": "Ability",
+          "selector": "buffInstantActionType",
+          "branch": "RestoreAntiMatterPerc",
+          "node": "structure_reference",
+          "field": "antiMatterPerc",
+          "count": 1
+        }
+      ]
     }
   ],
   "handwritten_definitions": [
