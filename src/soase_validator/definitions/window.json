@@ -6894,6 +6894,159 @@
       ]
     },
     {
+      "name": "Window.SteamMainMenuScreen",
+      "extension": ".window",
+      "screen": "steammainmenuscreen",
+      "children": [
+        {"node": "field", "name": "backdrop", "validation": "Brush", "required": true},
+        {"node": "field", "name": "logoIconRefArea", "validation": "Position", "constraint": "count=4", "required": true},
+        {"node": "field", "name": "logoIcon", "validation": "Brush", "required": true},
+        {"node": "field", "name": "titleRefArea", "validation": "Position", "constraint": "count=4", "required": true},
+        {"node": "field", "name": "titleStringId", "validation": "StringInfo", "required": true},
+        {"node": "field", "name": "titleFont", "validation": "Font", "required": true},
+        {"node": "field", "name": "titleOverlayRefArea", "validation": "Position", "constraint": "count=4", "required": true},
+        {"node": "field", "name": "titleOverlay", "validation": "Brush", "required": true},
+        {"node": "field", "name": "hasUpdateButton", "validation": "Boolean"},
+        {"node": "block", "name": "singlePlayerButton", "required": true, "children": [
+          {"node": "field", "name": "area", "validation": "Position", "constraint": "count=4", "required": true},
+          {"node": "field", "name": "fontId", "validation": "Font", "required": true},
+          {"node": "field", "name": "iconOffsetFromLeft", "validation": "Integer", "required": true},
+          {"node": "field", "name": "textOffsetFromLeft", "validation": "Integer", "required": true},
+          {"node": "field", "name": "underlay", "validation": "Brush", "required": true},
+          {"node": "field", "name": "overlay", "validation": "Brush", "required": true},
+          {"node": "field", "name": "icon", "validation": "Brush", "required": true},
+          {"node": "field", "name": "text", "validation": "StringInfo", "required": true}
+        ]},
+        {"node": "block", "name": "multiPlayerButton", "required": true, "children": [
+          {"node": "field", "name": "area", "validation": "Position", "constraint": "count=4", "required": true},
+          {"node": "field", "name": "fontId", "validation": "Font", "required": true},
+          {"node": "field", "name": "iconOffsetFromLeft", "validation": "Integer", "required": true},
+          {"node": "field", "name": "textOffsetFromLeft", "validation": "Integer", "required": true},
+          {"node": "field", "name": "underlay", "validation": "Brush", "required": true},
+          {"node": "field", "name": "overlay", "validation": "Brush", "required": true},
+          {"node": "field", "name": "icon", "validation": "Brush", "required": true},
+          {"node": "field", "name": "text", "validation": "StringInfo", "required": true}
+        ]},
+        {"node": "block", "name": "icoButton", "required": true, "children": [
+          {"node": "field", "name": "area", "validation": "Position", "constraint": "count=4", "required": true},
+          {"node": "field", "name": "fontId", "validation": "Font", "required": true},
+          {"node": "field", "name": "iconOffsetFromLeft", "validation": "Integer", "required": true},
+          {"node": "field", "name": "textOffsetFromLeft", "validation": "Integer", "required": true},
+          {"node": "field", "name": "underlay", "validation": "Brush", "required": true},
+          {"node": "field", "name": "overlay", "validation": "Brush", "required": true},
+          {"node": "field", "name": "icon", "validation": "Brush", "required": true},
+          {"node": "field", "name": "text", "validation": "StringInfo", "required": true}
+        ]},
+        {"node": "block", "name": "optionsButton", "required": true, "children": [
+          {"node": "field", "name": "area", "validation": "Position", "constraint": "count=4", "required": true},
+          {"node": "field", "name": "fontId", "validation": "Font", "required": true},
+          {"node": "field", "name": "iconOffsetFromLeft", "validation": "Integer", "required": true},
+          {"node": "field", "name": "textOffsetFromLeft", "validation": "Integer", "required": true},
+          {"node": "field", "name": "underlay", "validation": "Brush", "required": true},
+          {"node": "field", "name": "overlay", "validation": "Brush", "required": true},
+          {"node": "field", "name": "icon", "validation": "Brush", "required": true},
+          {"node": "field", "name": "text", "validation": "StringInfo", "required": true}
+        ]},
+        {"node": "block", "name": "privacyPolicyButton", "children": [
+          {"node": "field", "name": "area", "validation": "Position", "constraint": "count=4", "required": true},
+          {"node": "field", "name": "fontId", "validation": "Font", "required": true},
+          {"node": "field", "name": "iconOffsetFromLeft", "validation": "Integer", "required": true},
+          {"node": "field", "name": "textOffsetFromLeft", "validation": "Integer", "required": true},
+          {"node": "field", "name": "underlay", "validation": "Brush", "required": true},
+          {"node": "field", "name": "overlay", "validation": "Brush", "required": true},
+          {"node": "field", "name": "icon", "validation": "Brush", "required": true},
+          {"node": "field", "name": "text", "validation": "StringInfo", "required": true}
+        ]},
+        {"node": "block", "name": "quitButton", "required": true, "children": [
+          {"node": "field", "name": "area", "validation": "Position", "constraint": "count=4", "required": true},
+          {"node": "field", "name": "fontId", "validation": "Font", "required": true},
+          {"node": "field", "name": "iconOffsetFromLeft", "validation": "Integer", "required": true},
+          {"node": "field", "name": "textOffsetFromLeft", "validation": "Integer", "required": true},
+          {"node": "field", "name": "underlay", "validation": "Brush", "required": true},
+          {"node": "field", "name": "overlay", "validation": "Brush", "required": true},
+          {"node": "field", "name": "icon", "validation": "Brush", "required": true},
+          {"node": "field", "name": "text", "validation": "StringInfo", "required": true}
+        ]},
+        {"node": "block", "name": "dlc1Button", "required": true, "children": [
+          {"node": "field", "name": "area", "validation": "Position", "constraint": "count=4", "required": true},
+          {"node": "field", "name": "fontId", "validation": "Font", "required": true},
+          {"node": "field", "name": "iconOffsetFromLeft", "validation": "Integer", "required": true},
+          {"node": "field", "name": "textOffsetFromLeft", "validation": "Integer", "required": true},
+          {"node": "field", "name": "underlay", "validation": "Brush", "required": true},
+          {"node": "field", "name": "overlay", "validation": "Brush", "required": true},
+          {"node": "field", "name": "icon", "validation": "Brush", "required": true},
+          {"node": "field", "name": "text", "validation": "StringInfo", "required": true}
+        ]},
+        {"node": "block", "name": "dlc2Button", "required": true, "children": [
+          {"node": "field", "name": "area", "validation": "Position", "constraint": "count=4", "required": true},
+          {"node": "field", "name": "fontId", "validation": "Font", "required": true},
+          {"node": "field", "name": "iconOffsetFromLeft", "validation": "Integer", "required": true},
+          {"node": "field", "name": "textOffsetFromLeft", "validation": "Integer", "required": true},
+          {"node": "field", "name": "underlay", "validation": "Brush", "required": true},
+          {"node": "field", "name": "overlay", "validation": "Brush", "required": true},
+          {"node": "field", "name": "icon", "validation": "Brush", "required": true},
+          {"node": "field", "name": "text", "validation": "StringInfo", "required": true}
+        ]},
+        {"node": "field", "name": "dlcForbiddenWorldsBack", "validation": "Brush", "required": true},
+        {"node": "field", "name": "dlcStellarPhenomenaBack", "validation": "Brush", "required": true},
+        {"node": "field", "name": "dlcOutlawSectorsBack", "validation": "Brush", "required": true},
+        {"node": "field", "name": "dlcSoundtrackBack", "validation": "Brush", "required": true},
+        {"node": "field", "name": "dlcAshesBack", "validation": "Brush", "required": true},
+        {"node": "field", "name": "dlc1BackFrameRefArea", "validation": "Position", "constraint": "count=4", "required": true},
+        {"node": "field", "name": "dlc1BackNoFrameRefArea", "validation": "Position", "constraint": "count=4", "required": true},
+        {"node": "field", "name": "dlc2BackFrameRefArea", "validation": "Position", "constraint": "count=4", "required": true},
+        {"node": "field", "name": "dlc2BackNoFrameRefArea", "validation": "Position", "constraint": "count=4", "required": true},
+        {"node": "field", "name": "privacyPolicyCommandLine", "validation": "String"},
+        {"node": "block", "name": "gdprDialog", "children": [
+          {"node": "field", "name": "backdropDimPercentage", "validation": "Decimal", "required": true},
+          {"node": "field", "name": "backdropBrush", "validation": "Brush", "required": true},
+          {"node": "field", "name": "titleOverlayBrush", "validation": "Brush", "required": true},
+          {"node": "field", "name": "size", "validation": "Position", "constraint": "count=2", "required": true},
+          {"node": "field", "name": "contentRefArea", "validation": "Position", "constraint": "count=4", "required": true},
+          {"node": "field", "name": "titleRefArea", "validation": "Position", "constraint": "count=4", "required": true},
+          {"node": "field", "name": "titleOverlayRefArea", "validation": "Position", "constraint": "count=4", "required": true},
+          {"node": "block", "name": "cancelButton", "required": true, "children": [
+            {"node": "field", "name": "area", "validation": "Position", "constraint": "count=4", "required": true},
+            {"node": "field", "name": "fontId", "validation": "Font", "required": true},
+            {"node": "field", "name": "iconOffsetFromLeft", "validation": "Integer", "required": true},
+            {"node": "field", "name": "textOffsetFromLeft", "validation": "Integer", "required": true},
+            {"node": "field", "name": "underlay", "validation": "Brush", "required": true},
+            {"node": "field", "name": "overlay", "validation": "Brush", "required": true},
+            {"node": "field", "name": "icon", "validation": "Brush", "required": true},
+            {"node": "field", "name": "text", "validation": "StringInfo", "required": true}
+          ]},
+          {"node": "block", "name": "acceptButton", "required": true, "children": [
+            {"node": "field", "name": "area", "validation": "Position", "constraint": "count=4", "required": true},
+            {"node": "field", "name": "fontId", "validation": "Font", "required": true},
+            {"node": "field", "name": "iconOffsetFromLeft", "validation": "Integer", "required": true},
+            {"node": "field", "name": "textOffsetFromLeft", "validation": "Integer", "required": true},
+            {"node": "field", "name": "underlay", "validation": "Brush", "required": true},
+            {"node": "field", "name": "overlay", "validation": "Brush", "required": true},
+            {"node": "field", "name": "icon", "validation": "Brush", "required": true},
+            {"node": "field", "name": "text", "validation": "StringInfo", "required": true}
+          ]},
+          {"node": "field", "name": "titleTextId", "validation": "StringInfo", "required": true},
+          {"node": "block", "name": "privacyPolicyButton", "required": true, "children": [
+            {"node": "field", "name": "area", "validation": "Position", "constraint": "count=4", "required": true},
+            {"node": "field", "name": "fontId", "validation": "Font", "required": true},
+            {"node": "field", "name": "iconOffsetFromLeft", "validation": "Integer", "required": true},
+            {"node": "field", "name": "textOffsetFromLeft", "validation": "Integer", "required": true},
+            {"node": "field", "name": "underlay", "validation": "Brush", "required": true},
+            {"node": "field", "name": "overlay", "validation": "Brush", "required": true},
+            {"node": "field", "name": "icon", "validation": "Brush", "required": true},
+            {"node": "field", "name": "text", "validation": "StringInfo", "required": true}
+          ]},
+          {"node": "field", "name": "privacyPolicyCommandLine", "validation": "String", "required": true},
+          {"node": "field", "name": "paragraphs", "validation": "Integer", "required": true},
+          {"node": "field", "name": "paragraph", "validation": "StringInfo", "required": true}
+        ]},
+        {"node": "block", "name": "textEntryDef", "children": [
+          {"node": "field", "name": "labelFontId", "validation": "Font", "required": true},
+          {"node": "field", "name": "textEntryFontId", "validation": "Font", "required": true}
+        ]}
+      ]
+    },
+    {
       "name": "Window.TopBar",
       "extension": ".window",
       "screen": "topbar",

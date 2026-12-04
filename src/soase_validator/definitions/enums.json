@@ -507,7 +507,11 @@
         "DamageAsDamageDealer",
         "MaxShieldPoints",
         "PlanetBombingCooldown",
-        "EnergyDamageAsDamageDealer"
+        "EnergyDamageAsDamageDealer",
+        {
+          "name": "EnergyDamageAsDamageTarget",
+          "version": "Rebellion"
+        }
       ]
     },
     {
@@ -1021,6 +1025,10 @@
         },
         {
           "name": "Industry",
+          "version": "Rebellion"
+        },
+        {
+          "name": "Smuggler",
           "version": "Rebellion"
         }
       ]

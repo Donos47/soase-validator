@@ -204,6 +204,16 @@ def test_sound_files_follow_the_same_language_order() -> None:
     assert isinstance(german.resolve("SoundFile", "Missing.ogg"), NotFound)
 
 
+@pytest.mark.parametrize("extension", [".ogg", ".mp3", ".wav"])
+def test_sound_files_of_every_supported_format_resolve(extension: str) -> None:
+    fs = InMemoryFileSystem()
+    _add(fs, LOW, f"Sound/Track{extension}")
+    chain = _chain(fs, "en")
+    assert _provider(chain, "SoundFile", f"Track{extension}") == f"Sound/Track{extension}"
+    assert _provider(chain, "SoundFile", "track") == f"Sound/Track{extension}"
+    assert isinstance(chain.resolve("SoundFile", "Track.flac"), NotFound)
+
+
 def test_sound_files_mix_layouts_across_layers() -> None:
     fs = InMemoryFileSystem()
     _add(fs, LOW, "Localizations/en/Sound/Shared.ogg")

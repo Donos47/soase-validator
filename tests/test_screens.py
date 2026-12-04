@@ -283,12 +283,16 @@ def test_bundled_window_definitions_match_their_provenance() -> None:
         assert structure.extension == ".window"
         assert _count(structure.children) == check["nodes"], check
     shapes = entry["keys"]
+    optional = {(e["screen"], key) for e in entry["added_screens"] for key in e["optional_keys"]}
     for structure in screens:
         for field in _fields(structure.children):
             expected = field.validation + (f" {field.constraint}" if field.constraint else "")
             recorded = shapes[field.name].split(";")[0].split(" / ")
             assert expected in recorded, (structure.name, field.name)
-            assert field.required, (structure.name, field.name)
+            assert field.required or (structure.screen, field.name) in optional, (
+                structure.name,
+                field.name,
+            )
 
 
 def test_bundled_window_definitions_use_known_value_types() -> None:
@@ -345,3 +349,41 @@ def test_facade_validates_window_files_by_name(tmp_path: Path) -> None:
     other.write_text(_GOOD, encoding="utf-8", newline="\n")
     assert engine.validate_file(good) == []
     assert [d.code for d in engine.validate_file(other)] == [dg.V090]
+
+
+_STEAM_OPTIONAL = (
+    "hasUpdateButton",
+    "privacyPolicyButton",
+    "privacyPolicyCommandLine",
+    "gdprDialog",
+    "textEntryDef",
+)
+
+
+def _steam_lines(omit: tuple[str, ...]) -> list[str]:
+    registry = load_registry()
+    structure = registry.structure_for_screen(".window", "steammainmenuscreen")
+    assert structure is not None
+    lines = _render(structure.children, 0)
+    kept: list[str] = []
+    skipping = False
+    for line in lines:
+        key = line.split(" ", 1)[0]
+        if not line.startswith("\t"):
+            skipping = key in omit
+        if not skipping:
+            kept.append(line)
+    return kept
+
+
+def test_steam_main_menu_screen_does_not_require_its_optional_keys() -> None:
+    registry = load_registry()
+    text = "TXT\n" + "\n".join(_steam_lines(_STEAM_OPTIONAL)) + "\n"
+    assert _check(text, "SteamMainMenuScreen.window", registry) == []
+
+
+def test_steam_main_menu_screen_still_requires_the_other_keys() -> None:
+    registry = load_registry()
+    text = "TXT\n" + "\n".join(_steam_lines(("backdrop",))) + "\n"
+    found = _check(text, "SteamMainMenuScreen.window", registry)
+    assert [d.code for d in found] == [dg.V040]

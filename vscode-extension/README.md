@@ -326,6 +326,14 @@ npm run test
 
 Newest first. Releases without a date are not yet published.
 
+### 0.3.4 - 2026-12-04
+
+#### Fixed
+
+- Validate `SteamMainMenuScreen.window` instead of reporting `SOASE-V090`. It uses the `MainMenuScreen` keys plus an optional `hasUpdateButton`; the privacy policy, GDPR and text entry keys are optional in it.
+- Accept the `EnergyDamageAsDamageTarget` `buffEntityModifierType` and the `Smuggler` `linkedPlanetUpgradeType`.
+- Resolve `.mp3` and `.wav` sound files, as well as `.ogg`, for sound file names.
+
 ### 0.3.3 - 2026-12-04
 
 #### Added
