@@ -168,7 +168,7 @@ Conventions for every task:
     - Check front-end parity (CLI, MCP `validate_file` and the LSP conversion) in `tests/test_front_end_parity.py`
     - Add the code to the README Diagnostic codes table and the `tests/test_engine_model.py` catalogue test
     - _Requirements: 5.10, 5.11, 5.12, 5.13, 5.14_
-- [ ] 13. Popups and links for every file reference
+- [x] 13. Popups and links for every file reference
   - [x] 13.1 Audit file-naming values across the bundled Definitions
     - List every key of every bundled Definition and screen Definition (including `.window` and `.playerThemes`) whose value names a file, and check each against its Reference Root values and the Known-Good Mods: which reference kind it names (brush, texture, sound, mesh, particle, entity, string table) and whether it already is declared as a reference
     - For each key not yet declared as a reference, check whether every value resolves with the Engine's resolution for that kind (the Texture rule allows sibling extensions) and count resolved and unresolved values per key
@@ -188,14 +188,14 @@ Conventions for every task:
     - Give `screens.validate_screen` and `validate_blocks` the chain lookup that `validator.validate` uses and check declared reference fields against it, reporting an unresolved value with the existing unresolved-reference code and severity; an empty value is not reported; record each lookup in the same dependency tracker as the entity path so edits to a referenced file revalidate the screen
     - Tests: resolved name, unresolved name, empty value, incomplete Chain (no unresolved report, as for entity files), and unchanged results for screens with no reference field
     - _Requirements: 6.5, 6.8_
-  - [~] 13.5 Declare the audited keys as references
+  - [x] 13.5 Declare the audited keys as references
     - In `definitions/window.json`, `player_themes.json`, `galaxy.json`, `galaxy_scenario_def.json`, `constants.json`, `starscape.json`, `particle.json`, `sound_data.json` and any other Definition the audit lists, declare each key as a reference of the kind the audit recorded, using the maintainer's decisions: the `sharedCapitalShip` keys are `Entity`, `homePlanetType` is `GalaxyDesign`; leave the pictureGroup, themeGroup, `overrideRaceName` race-token and `textureAnimationSpawnType` keys undeclared as the audit found no kind for them; record each change in `PROVENANCE.json`
     - Every key whose surveyed values all resolve gets the unresolved-reference report (Requirement 6.8); keys with unresolved surveyed values get popups and links only
     - Tests per Definition touched: a popup with link for a resolved value, go-to-definition, no popup for an unresolved name, unchanged results for files that resolve, and `tests/test_bundled_definitions.py` and the golden baseline still pass; run the Reference Root golden tests and report any new Diagnostic they produce instead of editing the baseline
     - Check front-end parity (CLI, MCP and LSP) for a changed validation result
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.8, 6.9_
 - [ ] 14. Release 0.3.1
-  - [~] 14.1 Document and release 0.3.1
+  - [-] 14.1 Document and release 0.3.1
     - Describe the research mismatch Diagnostic and how to disable it, and the popups and links for every file reference, in the root `README.md` and in `vscode-extension/README.md`
     - Add a `0.3.1` changelog entry to both READMEs (identical content): the new information Diagnostic under Added and the popups and links for file references under Fixed, dated with today's date
     - Bump the Python package and the Extension to 0.3.1 together: `pyproject.toml`, `SERVER_VERSION` in `src/soase_validator/lsp/server.py`, `uv.lock`, `vscode-extension/package.json` and `package-lock.json`, then build `dist/soase-validator-0.3.1.vsix` with `npm run package` and run the full Python and extension checks

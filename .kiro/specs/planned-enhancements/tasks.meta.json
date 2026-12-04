@@ -701,6 +701,11 @@
         "executionId": "99eab1a7-9a89-4019-8d8c-075379e02e80",
         "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
         "timestamp": 1796407005970
+      },
+      {
+        "executionId": "71d558c0-4509-4ba8-9c94-509b46aa4ce7",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796411875191
       }
     ],
     "12. Research cost mismatch indicator": [
@@ -749,6 +754,23 @@
         "executionId": "71d558c0-4509-4ba8-9c94-509b46aa4ce7",
         "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
         "timestamp": 1796410562817
+      },
+      {
+        "executionId": "71d558c0-4509-4ba8-9c94-509b46aa4ce7",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796410565339
+      },
+      {
+        "executionId": "71d558c0-4509-4ba8-9c94-509b46aa4ce7",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796411873008
+      }
+    ],
+    "13. Popups and links for every file reference": [
+      {
+        "executionId": "71d558c0-4509-4ba8-9c94-509b46aa4ce7",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796411873060
       }
     ]
   }
