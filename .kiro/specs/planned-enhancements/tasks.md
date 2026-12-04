@@ -17,12 +17,12 @@ Conventions for every task:
 
 ## Tasks
 
-- [ ] 1. Survey `.window`, `.playerthemes` and `.mesh`
+- [x] 1. Survey `.window`, `.playerthemes` and `.mesh`
   - [x] 1.1 Survey the Reference Root
     - Write a read-only script that tallies, per extension, the line shapes, keys, value shapes and counts for `.window`, `.playerthemes` and text `.mesh`, and records how many `.mesh` files are binary
     - Write notes to `reference/window-playerthemes-survey.md`
     - _Requirements: 1.3, 1.4, 3.1_
-  - [~] 1.2 Survey the Known-Good Mods
+  - [x] 1.2 Survey the Known-Good Mods
     - Run the same script over the two mods the maintainer named, read in place, and record only shapes the Reference Root does not show, naming each mod and not its path
     - Check `reference/zombiesrus5-xml-definitions/` and the plugin notes for an equivalent Definition
     - Stop and report any key, shape or range the sources do not settle
@@ -70,7 +70,7 @@ Conventions for every task:
     - Read `manifest_check` and `_manifest_hygiene`; record whether an entry with no providing Layer already gives a Diagnostic and whether the limited-check notice applies when a Layer is missing; add a code only if neither covers it
     - Record which `RefKind` each `*.manifest` in `manifest_rules.json` maps to, and which have none
     - _Requirements: 2.2, 2.3, 2.5, 2.6_
-  - [~] 5.4 Fix manifest reporting on an incomplete Chain
+  - [x] 5.4 Fix manifest reporting on an incomplete Chain
     - Pass the Chain's complete flag into manifest_check and _manifest_hygiene (default True) and skip the unresolved-entry check (SOASE-M020) when it is False; emit the limited-reference-check notice (SOASE-C030) for .manifest files in alidate_file, honouring suppress_limited_notice; no new code
     - Tests: incomplete Chain gives no M020 and one C030 for a manifest; a complete Chain is unchanged; manifest sync output is unchanged
     - Findings and line references are in 
@@ -101,7 +101,7 @@ eference/manifest-hover-findings.md`n    - _Requirements: 2.2, 2.6_
     - Tally the Research Cost Block keys and values per research tier in the Reference Root, and read the plugin's research cost settings from the jar (class files only); record in `reference/research-cost-survey.md` and `reference/plugin-bytecode-findings.md`
     - Stop and report if the base game has no single value set per tier
     - _Requirements: 5.1, 5.2_
-  - [~] 8.2 Add the settings
+  - [x] 8.2 Add the settings
     - `ResearchPrefs` and `ResearchTierCost` in `config.py`, parsed under `research.tiers`, defaults from the survey, `ConfigProblem` on invalid values, shown by `config show`
     - Tests: defaults, partial override, invalid value, precedence
     - _Requirements: 5.1, 5.3, 5.7_
