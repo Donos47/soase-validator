@@ -1278,11 +1278,13 @@ def _has_rules(registry: Registry, suffix: str) -> bool:
 
     Returns:
         True for ``.entity``, whose root structure comes from its
-        ``entityType`` value, and for every extension with a root Definition.
+        ``entityType`` value, for every extension with a root Definition and
+        for every extension with per-file screen Definitions.
     """
     return (
         suffix.casefold() == ENTITY_EXTENSION
         or registry.structure_for_extension(suffix) is not None
+        or registry.has_screens(suffix)
     )
 
 

@@ -330,6 +330,7 @@ Codes are stable. Hide a code with `disabledCodes`.
 | `SOASE-V060` | error | Key out of the declared order |
 | `SOASE-V070` | error | Duplicate key in a block |
 | `SOASE-V080` | info | Unexpected indentation |
+| `SOASE-V090` | error | No screen Definition for the file name |
 | `SOASE-R010` | error | Unresolved reference |
 | `SOASE-C010` | error | Layer chain cycle |
 | `SOASE-C020` | warning | Layer missing or unusable |

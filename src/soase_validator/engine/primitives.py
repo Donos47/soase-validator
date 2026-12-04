@@ -45,6 +45,8 @@ Coordinate
 Orientation
     A header with no value and exactly 3 keyless child rows, each a
     Coordinate.
+String
+    A terminated quoted string, empty or not.
 Differences from the plugin
 ---------------------------
 * Color: every digit is checked (the plugin skips trailing characters),
@@ -428,10 +430,45 @@ def check_any(raw: Value, prefs: NumericPrefs, constraint: str | None = None) ->
     return _OK
 
 
+def check_string(raw: Value, prefs: NumericPrefs, constraint: str | None = None) -> PrimitiveResult:
+    """Check a ``String`` value.
+
+    Accepts any terminated quoted string, including the empty string.
+
+    Args:
+        raw: The parsed value.
+        prefs: Numeric preferences (unused).
+        constraint: Definition constraint (unused).
+
+    Returns:
+        An ok result, or a failure with the reason.
+
+    Raises:
+        None.
+    """
+    if isinstance(raw, StringValue) and raw.terminated:
+        return _OK
+    return _bad(f"Expected a quoted string, found {_describe(raw)}")
+
+
+#: Checkers of the value primitives, by validation type.
+PRIMITIVE_CHECKS = {
+    "Boolean": check_boolean,
+    "Integer": check_integer,
+    "Decimal": check_decimal,
+    "Color": check_color,
+    "Position": check_position,
+    "Coordinate": check_coordinate,
+    "Any": check_any,
+    "String": check_string,
+}
+
+
 __all__ = [
     "CONSTRAINED_TYPES",
     "COORDINATE_ITEMS",
     "ORIENTATION_ROWS",
+    "PRIMITIVE_CHECKS",
     "NumericPrefs",
     "PrimitiveResult",
     "check_any",
@@ -442,5 +479,6 @@ __all__ = [
     "check_integer",
     "check_orientation",
     "check_position",
+    "check_string",
     "validate_constraint",
 ]

@@ -8,6 +8,12 @@
       "count": 5
     },
     {
+      "code": "SOASE-P002",
+      "file_kind": ".window",
+      "shape": "skipped line",
+      "count": 3
+    },
+    {
       "code": "SOASE-R010",
       "file_kind": ".entity",
       "shape": "Brush",

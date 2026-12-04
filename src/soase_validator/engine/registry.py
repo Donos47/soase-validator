@@ -12,7 +12,13 @@ Definitions are bundled JSON files. Each structure file has the form::
     }
 
 Child nodes carry a ``node`` tag: ``field``, ``iterative_field``,
-``condition_field``, ``structure_reference`` or ``condition_reference``.
+``condition_field``, ``structure_reference``, ``condition_reference`` or
+``block``. A ``block`` is a named block with its own inline ``children``; the
+screen Definitions use it to bind a key to its header path.
+
+A structure with a ``screen`` attribute (the file name without its extension,
+matched case-insensitively) is a per-file Definition: it is selected by
+extension plus file name and is never the root structure of its extension.
 ``enums.json`` holds ``{"enums": [{"name": "E", "values": ["A", {"name":
 "B", "version": "Rebellion194", "help": "..."}]}]}``.
 
@@ -173,6 +179,25 @@ class ConditionReferenceDef:
 
 
 @dataclass(frozen=True, slots=True)
+class BlockDef:
+    """A named block that carries its own child nodes.
+
+    Attributes:
+        name: Key name of the block header.
+        children: Nodes of the block.
+        required: Whether the block must be present.
+        version: Version gate expression.
+        help: Help text.
+    """
+
+    name: str
+    children: tuple[Node, ...] = ()
+    required: bool = False
+    version: str | None = None
+    help: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class ElementRuleDef:
     """A named reusable rule for a value.
 
@@ -198,7 +223,12 @@ class ElementRuleDef:
 
 
 Node = (
-    FieldDef | IterativeFieldDef | ConditionFieldDef | StructureReferenceDef | ConditionReferenceDef
+    FieldDef
+    | IterativeFieldDef
+    | ConditionFieldDef
+    | StructureReferenceDef
+    | ConditionReferenceDef
+    | BlockDef
 )
 
 
@@ -212,6 +242,9 @@ class StructureDef:
         extension: File extension (lowercase, leading dot) for root structures.
         version: Version gate expression.
         help: Help text.
+        screen: Lowercase file name without extension for a per-file
+            Definition of ``extension``; None for the root structure of an
+            extension.
     """
 
     name: str
@@ -219,6 +252,7 @@ class StructureDef:
     extension: str | None = None
     version: str | None = None
     help: str | None = None
+    screen: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -511,6 +545,10 @@ class _Loader:
                 branches=branches,
                 **common,
             )
+        if kind == "block":
+            return BlockDef(
+                name=name, children=self.nodes(_children(raw, "children"), name), **common
+            )
         if kind == "structure_reference":
             return StructureReferenceDef(name=name, structure=_req_str(raw, "structure"), **common)
         if kind == "condition_reference":
@@ -560,12 +598,16 @@ class _Loader:
             raise _BadElementError("structure must be an object")
         name = _req_str(raw, "name")
         ext = _opt_str(raw, "extension")
+        screen = _opt_str(raw, "screen")
+        if screen and not ext:
+            raise _BadElementError("attribute 'screen' needs an 'extension'")
         return StructureDef(
             name=name,
             children=self.nodes(_children(raw, "children"), name),
             extension=ext.lower() if ext else None,
             version=_opt_str(raw, "version"),
             help=_opt_str(raw, "help"),
+            screen=screen.lower() if screen else None,
         )
 
     def element_rule(self, raw: Any) -> ElementRuleDef:
@@ -662,7 +704,14 @@ class Registry:
         self._structures = dict(structures)
         self._element_rules = dict(element_rules)
         self._enums = dict(enums)
-        self._by_ext = {s.extension: s for s in self._structures.values() if s.extension}
+        self._by_ext = {
+            s.extension: s for s in self._structures.values() if s.extension and not s.screen
+        }
+        self._by_screen: dict[tuple[str, str], StructureDef] = {}
+        for struct in self._structures.values():
+            if struct.extension and struct.screen:
+                self._by_screen.setdefault((struct.extension, struct.screen), struct)
+        self._screen_extensions = frozenset(ext for ext, _ in self._by_screen)
         self.warnings: tuple[LoadWarning, ...] = tuple(warnings)
 
     def structure(self, name: str) -> StructureDef | None:
@@ -729,6 +778,41 @@ class Registry:
             ext = f".{ext}"
         return self._by_ext.get(ext)
 
+    def structure_for_screen(self, ext: str, name: str) -> StructureDef | None:
+        """Look up the per-file Definition of a screen.
+
+        Args:
+            ext: Extension with or without a leading dot, any case.
+            name: File name without its extension, any case.
+
+        Returns:
+            The structure or None.
+
+        Raises:
+            None.
+        """
+        ext = ext.lower()
+        if not ext.startswith("."):
+            ext = f".{ext}"
+        return self._by_screen.get((ext, name.lower()))
+
+    def has_screens(self, ext: str) -> bool:
+        """Tell whether files of an extension have per-file Definitions.
+
+        Args:
+            ext: Extension with or without a leading dot, any case.
+
+        Returns:
+            True when at least one screen Definition exists for the extension.
+
+        Raises:
+            None.
+        """
+        ext = ext.lower()
+        if not ext.startswith("."):
+            ext = f".{ext}"
+        return ext in self._screen_extensions
+
     def enum(self, name: str) -> EnumDef | None:
         """Look up an enumeration by name.
 
@@ -760,6 +844,7 @@ _NODE_KINDS: dict[type, str] = {
     ConditionFieldDef: "condition_field",
     StructureReferenceDef: "structure_reference",
     ConditionReferenceDef: "condition_reference",
+    BlockDef: "block",
 }
 
 
@@ -800,7 +885,7 @@ def structure_to_json(structure: StructureDef) -> dict[str, Any]:
         children; unset attributes are omitted.
     """
     result: dict[str, Any] = {"name": structure.name}
-    for key in ("extension", "version", "help"):
+    for key in ("extension", "screen", "version", "help"):
         value = getattr(structure, key)
         if value is not None:
             result[key] = value
@@ -822,7 +907,7 @@ def _walk(nodes: Iterable[Node]) -> Iterable[Node]:
     """
     for node in nodes:
         yield node
-        if isinstance(node, IterativeFieldDef):
+        if isinstance(node, IterativeFieldDef | BlockDef):
             yield from _walk(node.children)
         elif isinstance(node, ConditionFieldDef):
             for branch in (node.branches or {}).values():
@@ -864,6 +949,40 @@ def _check_references(
                             f"reference to unknown structure '{target}'",
                         )
                     )
+
+
+def _check_screens(
+    structures: Mapping[str, StructureDef],
+    structure_files: Mapping[str, str],
+    warnings: list[LoadWarning],
+) -> None:
+    """Warn about two structures that claim the same screen.
+
+    Args:
+        structures: Structures by name.
+        structure_files: Structure name mapped to its source file.
+        warnings: Warning list to extend.
+
+    Returns:
+        None.
+
+    Raises:
+        None.
+    """
+    claimed: dict[tuple[str, str], str] = {}
+    for struct in structures.values():
+        if not (struct.extension and struct.screen):
+            continue
+        owner = claimed.setdefault((struct.extension, struct.screen), struct.name)
+        if owner != struct.name:
+            warnings.append(
+                LoadWarning(
+                    structure_files[struct.name],
+                    struct.name,
+                    f"screen '{struct.screen}' of '{struct.extension}' is already defined "
+                    f"by '{owner}'",
+                )
+            )
 
 
 def _collect(
@@ -947,6 +1066,7 @@ def load_registry_from_texts(files: Mapping[str, str]) -> Registry:
             _collect(loader, data, "element_rules", loader.element_rule, rules)
 
     _check_references(structures, structure_files, warnings)
+    _check_screens(structures, structure_files, warnings)
     return Registry(structures, rules, enums, warnings, structure_files)
 
 
