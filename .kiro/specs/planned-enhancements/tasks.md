@@ -194,8 +194,8 @@ Conventions for every task:
     - Tests per Definition touched: a popup with link for a resolved value, go-to-definition, no popup for an unresolved name, unchanged results for files that resolve, and `tests/test_bundled_definitions.py` and the golden baseline still pass; run the Reference Root golden tests and report any new Diagnostic they produce instead of editing the baseline
     - Check front-end parity (CLI, MCP and LSP) for a changed validation result
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.8, 6.9_
-- [ ] 14. Release 0.3.1
-  - [-] 14.1 Document and release 0.3.1
+- [x] 14. Release 0.3.1
+  - [x] 14.1 Document and release 0.3.1
     - Describe the research mismatch Diagnostic and how to disable it, and the popups and links for every file reference, in the root `README.md` and in `vscode-extension/README.md`
     - Add a `0.3.1` changelog entry to both READMEs (identical content): the new information Diagnostic under Added and the popups and links for file references under Fixed, dated with today's date
     - Bump the Python package and the Extension to 0.3.1 together: `pyproject.toml`, `SERVER_VERSION` in `src/soase_validator/lsp/server.py`, `uv.lock`, `vscode-extension/package.json` and `package-lock.json`, then build `dist/soase-validator-0.3.1.vsix` with `npm run package` and run the full Python and extension checks
