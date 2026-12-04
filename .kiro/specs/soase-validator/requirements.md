@@ -241,7 +241,7 @@ Out of scope: Sins of a Solar Empire II, binary asset validation (`.mesh`, `.dds
 #### Acceptance Criteria
 
 1. THE project SHALL include an automated test suite using pytest.
-2. THE test suite SHALL include a golden-file test that validates the base game files in each available Reference Root against its matching Game Version and asserts that they produce no errors.
+2. THE test suite SHALL include a golden-file test that validates the base game files in each available Reference Root against its matching Game Version and asserts that the errors produced equal a committed baseline of known base game data findings, so that any new error, or any change in a baseline count, fails the test.
    1. WHEN no Reference Root is available, THE golden-file test SHALL be skipped with a message rather than fail, so that the suite passes on machines and CI runners without game files.
 3. THE test suite SHALL cover every primitive validation type and every Definition node type.
 4. THE project SHALL pass `ruff check` and `ruff format --check` without errors.

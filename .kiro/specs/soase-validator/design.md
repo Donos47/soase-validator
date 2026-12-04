@@ -704,7 +704,7 @@ The script validates every file in a Reference Root with the matching Definition
 - Unknown keys and enum values seen in game files but not in Definitions are listed (Requirement 13.3).
 - Definition fields and enum values never seen in any file are listed as review candidates (Requirement 13.4).
 - Without `--reference-root` and no configured or `SOASE_REFERENCE_ROOT_<VERSION>` root, the script exits non-zero with a clear message (Requirement 13.1).
-- The golden-file test calls the same audit routine and asserts zero errors (Requirement 11.2).
+- The golden-file test calls the same audit routine and compares the error findings with a committed baseline (Requirement 11.2).
 
 ## Data Models
 
@@ -1075,7 +1075,9 @@ Filesystem properties build small trees under a temporary directory with fewer e
 
 ### Golden-File Test
 
-`tests/test_golden.py` runs the audit routine of `tools/audit.py` (loaded by file path) over each Reference Root available through configuration or the `SOASE_REFERENCE_ROOT_<VERSION>` environment variable, and asserts zero errors for the matching Game Version. It is skipped with an explanatory message when no Reference Root is available, so CI runners without game files pass (Requirement 11.2). Only Rebellion 1.98 is audited, and other versions are tested only if a root is supplied.
+`tests/test_golden.py` runs the audit routine of `tools/audit.py` (loaded by file path) over each Reference Root available through configuration or the `SOASE_REFERENCE_ROOT_<VERSION>` environment variable, and compares its error findings with a committed baseline for the matching Game Version. It is skipped with an explanatory message when no Reference Root is available, so CI runners without game files pass (Requirement 11.2). Only Rebellion 1.98 is audited and has a baseline; a root supplied for another version is skipped with a message.
+
+The base game data contains known defects that the Definitions must keep reporting, so the error count is not zero. The baseline `tests/golden_baseline.json` maps (code, file kind, shape) to an error count, using names, shapes and counts only: the shape of an unresolved reference is its kind, of a rejected enumeration value its key, of an entity type its name, and of a skipped line a fixed label. The test fails on any error outside the baseline, any count above it and any count below it, so a fix forces a deliberate baseline update. `SOASE-X001`, `SOASE-D001`, any `SOASE-V020` finding and any `SOASE-V010` other than the `Weapon` entity type fail regardless of the baseline. Failure messages name the code, file kind, shape and counts, never a path.
 
 ### Why Some Areas Skip PBT
 

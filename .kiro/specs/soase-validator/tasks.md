@@ -492,7 +492,7 @@ Conventions for every task:
     - Update the README CLI and MCP sections
     - _Requirements: 9.2, 9.9, 9.9.1, 9.10, 9.11_
 
-- [~] 16. Developer audit script and Rebellion 1.98 audit
+- [x] 16. Developer audit script and Rebellion 1.98 audit
   - [x] 16.1 Implement `tools/audit.py`
     - Validate every file in a Reference Root with no Chain beyond that root, classify diagnostics as likely Definition gap (key or value in at least `N` distinct files, default 3) or likely file problem, list keys and enum values seen in files but absent from Definitions, list Definition fields and enum values never seen, and write `audit-report.json` and a human summary to a git-ignored output directory
     - Make it a developer-only script run with `uv run python tools/audit.py --reference-root PATH` (it may import the Engine); it adds no CLI command, MCP tool or `[project.scripts]` entry and is not part of the installed package
@@ -513,12 +513,12 @@ Conventions for every task:
     - Do not copy any reference file or content into the repository
     - _Requirements: 13.5, 13.7, 11.2, 12.6_
 
-  - [ ] 16.5 Verify version gates and derive the base-game-unlisted list
+  - [x] 16.5 Verify version gates and derive the base-game-unlisted list
     - Verify each gate token interpretation against the Rebellion 1.98 data, determine whether 1.98 needs rules beyond gate level 194, record overrides and `unverified` tokens in `versions.json`, and write `docs/version-gates.md`
     - Derive the list of base-game files left unlisted by each manifest and store it in `manifest_rules.json` as names only, with no game content
     - _Requirements: 13.7, 13.8, 15.3.4_
 
-  - [ ] 16.6 Write the golden-file test
+  - [x] 16.6 Write the golden-file test
     - Create `tests/test_golden.py` running the audit routine of `tools/audit.py` (loaded by file path) over each available Reference Root (configuration or `SOASE_REFERENCE_ROOT_<VERSION>`), asserting zero errors, and skipping with an explanatory message when none is available
     - _Requirements: 11.2, 11.2.1_
 

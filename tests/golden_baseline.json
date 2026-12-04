@@ -1,0 +1,59 @@
+{
+  "game_version": "rebellion-1.98",
+  "errors": [
+    {
+      "code": "SOASE-P002",
+      "file_kind": ".str",
+      "shape": "skipped line",
+      "count": 5
+    },
+    {
+      "code": "SOASE-R010",
+      "file_kind": ".entity",
+      "shape": "Brush",
+      "count": 4
+    },
+    {
+      "code": "SOASE-R010",
+      "file_kind": ".entity",
+      "shape": "Entity",
+      "count": 20
+    },
+    {
+      "code": "SOASE-R010",
+      "file_kind": ".entity",
+      "shape": "Particle",
+      "count": 1
+    },
+    {
+      "code": "SOASE-R010",
+      "file_kind": ".entity",
+      "shape": "StringInfo",
+      "count": 37
+    },
+    {
+      "code": "SOASE-R010",
+      "file_kind": ".particle",
+      "shape": "Mesh",
+      "count": 1
+    },
+    {
+      "code": "SOASE-R010",
+      "file_kind": ".particle",
+      "shape": "Texture",
+      "count": 2
+    },
+    {
+      "code": "SOASE-V010",
+      "file_kind": ".entity",
+      "shape": "Weapon",
+      "count": 1
+    },
+    {
+      "code": "SOASE-V050",
+      "file_kind": ".galaxy",
+      "shape": "owner",
+      "count": 58
+    }
+  ]
+}

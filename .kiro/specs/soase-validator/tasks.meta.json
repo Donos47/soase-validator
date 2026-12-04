@@ -1379,6 +1379,37 @@
         "chatSessionId": "sess_631d78cb-3956-4812-8928-b8d8d266e4ec",
         "timestamp": 1796394348436
       }
+    ],
+    "16.5 Verify version gates and derive the base-game-unlisted list": [
+      {
+        "executionId": "81014c8a-783a-4a4e-95e4-f6bcb856ade5",
+        "chatSessionId": "sess_631d78cb-3956-4812-8928-b8d8d266e4ec",
+        "timestamp": 1796394489438
+      },
+      {
+        "executionId": "81014c8a-783a-4a4e-95e4-f6bcb856ade5",
+        "chatSessionId": "sess_631d78cb-3956-4812-8928-b8d8d266e4ec",
+        "timestamp": 1796395325119
+      }
+    ],
+    "16.6 Write the golden-file test": [
+      {
+        "executionId": "81014c8a-783a-4a4e-95e4-f6bcb856ade5",
+        "chatSessionId": "sess_631d78cb-3956-4812-8928-b8d8d266e4ec",
+        "timestamp": 1796395325530
+      },
+      {
+        "executionId": "81014c8a-783a-4a4e-95e4-f6bcb856ade5",
+        "chatSessionId": "sess_631d78cb-3956-4812-8928-b8d8d266e4ec",
+        "timestamp": 1796395626002
+      }
+    ],
+    "16. Developer audit script and Rebellion 1.98 audit": [
+      {
+        "executionId": "81014c8a-783a-4a4e-95e4-f6bcb856ade5",
+        "chatSessionId": "sess_631d78cb-3956-4812-8928-b8d8d266e4ec",
+        "timestamp": 1796395626087
+      }
     ]
   }
 }
