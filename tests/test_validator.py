@@ -289,8 +289,8 @@ def test_enum_membership_and_written_form() -> None:
 
 def test_enum_member_is_version_gated() -> None:
     registry = _registry([{"node": "field", "name": "k", "type": "kind"}], enums=_KIND_ENUM)
-    assert _run(registry, 'k "B"\n') == []
-    diags = _run(registry, 'k "B"\n', version=GameVersion.REBELLION_185)
+    assert _run(registry, 'k "B"\n', header="TXT2") == []
+    diags = _run(registry, 'k "B"\n', header="TXT2", version=GameVersion.REBELLION_185)
     assert _brief(diags) == [(dg.V050, 1, 2, 5)]
 
 
@@ -309,13 +309,13 @@ def test_field_and_structure_gates_define_keys() -> None:
         ],
         extra=[{"name": "Gated", "version": "Rebellion194", "children": []}],
     )
-    ok = _run(registry, "old 1\nnew 2\nblk\n")
+    ok = _run(registry, "old 1\nnew 2\nblk\n", header="TXT2")
     assert ok == []
     v185 = _run(registry, "old 1\nnew 2\nblk\n", version=GameVersion.REBELLION_185)
     assert _brief(v185) == [(dg.V020, 2, 0, 3), (dg.V020, 3, 0, 3)]
     # A gated-out required field is not required (and not reported missing).
     assert _run(registry, "old 1\n", version=GameVersion.REBELLION_185) == []
-    assert [d.code for d in _run(registry, "old 1\n")] == [dg.V040]
+    assert [d.code for d in _run(registry, "old 1\n", header="TXT2")] == [dg.V040]
 
 
 def test_required_field_missing_is_reported_on_the_file_header() -> None:
@@ -772,10 +772,10 @@ def test_reference_root_has_no_unknown_count_order_or_duplicate_findings(
 _AI_USE_TIME_VALUE = "OnlyWhenManyTargetsInCombatDoNotHaveBuff"
 
 
-def _ability_registry(root_name: str = "Ability") -> Registry:
-    """Registry with a root that repeats ``buffType`` in an ``aiUseTime`` branch."""
+def _ability_registry() -> Registry:
+    """Registry whose root declares ``buffType`` in three places."""
     structure = {
-        "name": root_name,
+        "name": "Ability",
         "extension": ".foo",
         "children": [
             _f("buffType", "Integer"),
@@ -785,15 +785,26 @@ def _ability_registry(root_name: str = "Ability") -> Registry:
                 "type": "T",
                 "branches": {
                     _AI_USE_TIME_VALUE: [_f("amount", "Integer"), _f("buffType", "Integer")],
-                    "Anytime": [_f("buffType", "Integer")],
+                    "Anytime": [],
                 },
+            },
+            {
+                "node": "condition_field",
+                "name": "aiUseTargetCondition",
+                "type": "C",
+                "branches": {"HasBuff": [_f("buffType", "Integer")], "Any": []},
             },
         ],
     }
     files = {
         "s.json": json.dumps({"structures": [structure], "element_rules": []}),
         "enums.json": json.dumps(
-            {"enums": [{"name": "T", "values": [_AI_USE_TIME_VALUE, "Anytime"]}]}
+            {
+                "enums": [
+                    {"name": "T", "values": [_AI_USE_TIME_VALUE, "Anytime"]},
+                    {"name": "C", "values": ["HasBuff", "Any"]},
+                ]
+            }
         ),
     }
     registry = load_registry_from_texts(files)
@@ -801,34 +812,82 @@ def _ability_registry(root_name: str = "Ability") -> Registry:
     return registry
 
 
-def test_second_buff_type_of_the_ai_use_time_branch_is_not_a_duplicate() -> None:
+def test_buff_type_of_the_ai_use_time_branch_is_not_a_duplicate() -> None:
     registry = _ability_registry()
-    body = f'buffType 1\naiUseTime "{_AI_USE_TIME_VALUE}"\namount 3\nbuffType 2\n'
+    body = (
+        f'buffType 1\naiUseTime "{_AI_USE_TIME_VALUE}"\namount 3\nbuffType 2\n'
+        'aiUseTargetCondition "Any"\n'
+    )
     assert _run(registry, body) == []
 
 
-def test_third_buff_type_is_still_a_duplicate() -> None:
+def test_buff_type_of_the_has_buff_branch_is_not_a_duplicate() -> None:
     registry = _ability_registry()
-    body = f'buffType 1\naiUseTime "{_AI_USE_TIME_VALUE}"\namount 3\nbuffType 2\nbuffType 3\n'
-    assert _brief(_run(registry, body)) == [(dg.V070, 5, 0, len("buffType"))]
+    body = 'buffType 1\naiUseTime "Anytime"\naiUseTargetCondition "HasBuff"\nbuffType 2\n'
+    assert _run(registry, body) == []
 
 
-def test_second_buff_type_under_another_ai_use_time_value_is_a_duplicate() -> None:
+def test_buff_types_of_both_branches_are_not_duplicates() -> None:
     registry = _ability_registry()
-    body = 'buffType 1\naiUseTime "Anytime"\nbuffType 2\n'
+    body = (
+        f'buffType 1\naiUseTime "{_AI_USE_TIME_VALUE}"\namount 3\nbuffType 2\n'
+        'aiUseTargetCondition "HasBuff"\nbuffType 3\n'
+    )
+    assert _run(registry, body) == []
+
+
+def test_buff_type_beyond_the_declared_slots_is_a_duplicate() -> None:
+    registry = _ability_registry()
+    body = (
+        f'buffType 1\naiUseTime "{_AI_USE_TIME_VALUE}"\namount 3\nbuffType 2\n'
+        'aiUseTargetCondition "HasBuff"\nbuffType 3\nbuffType 4\n'
+    )
+    assert _brief(_run(registry, body)) == [(dg.V070, 7, 0, len("buffType"))]
+
+
+def test_second_buff_type_without_a_declaring_branch_is_a_duplicate() -> None:
+    registry = _ability_registry()
+    body = 'buffType 1\naiUseTime "Anytime"\nbuffType 2\naiUseTargetCondition "Any"\n'
     assert _brief(_run(registry, body)) == [(dg.V070, 3, 0, len("buffType"))]
 
 
-def test_second_buff_type_before_ai_use_time_is_a_duplicate() -> None:
-    registry = _ability_registry()
-    body = f'buffType 1\nbuffType 2\naiUseTime "{_AI_USE_TIME_VALUE}"\namount 3\n'
-    assert _brief(_run(registry, body)) == [(dg.V070, 2, 0, len("buffType"))]
+def _optional_filter_registry() -> Registry:
+    """Registry whose trigger branch declares an optional key the action repeats."""
+    structure = {
+        "name": "Action",
+        "extension": ".foo",
+        "children": [
+            {
+                "node": "condition_field",
+                "name": "trigger",
+                "type": "T",
+                "branches": {"OnHit": [_f("kind", "Integer")], "OnDelay": []},
+            },
+            _f("amount", "Integer"),
+            _f("kind", "Integer"),
+        ],
+    }
+    files = {
+        "s.json": json.dumps({"structures": [structure], "element_rules": []}),
+        "enums.json": json.dumps({"enums": [{"name": "T", "values": ["OnHit", "OnDelay"]}]}),
+    }
+    return load_registry_from_texts(files)
 
 
-def test_second_buff_type_exception_is_scoped_to_the_ability_structure() -> None:
-    registry = _ability_registry("Other")
-    body = f'buffType 1\naiUseTime "{_AI_USE_TIME_VALUE}"\namount 3\nbuffType 2\n'
-    assert [d.code for d in _run(registry, body)] == [dg.V070]
+def test_key_declared_by_trigger_and_action_may_use_only_the_later_slot() -> None:
+    registry = _optional_filter_registry()
+    assert _run(registry, 'trigger "OnHit"\namount 3\nkind 1\n') == []
+
+
+def test_key_declared_by_trigger_and_action_may_use_both_slots() -> None:
+    registry = _optional_filter_registry()
+    assert _run(registry, 'trigger "OnHit"\nkind 2\namount 3\nkind 1\n') == []
+
+
+def test_key_declared_by_trigger_and_action_still_reports_a_third_use() -> None:
+    registry = _optional_filter_registry()
+    body = 'trigger "OnHit"\nkind 2\namount 3\nkind 1\nkind 5\n'
+    assert _brief(_run(registry, body)) == [(dg.V070, 5, 0, len("kind"))]
 
 
 def _ordered() -> Registry:
@@ -877,9 +936,9 @@ def test_gated_out_field_does_not_count_for_order() -> None:
     registry = _registry(
         [_f("a", "Integer"), _f("old", "Integer", version="Rebellion194"), _f("b", "Integer")]
     )
-    assert _run(registry, "a 1\nold 2\nb 3\n") == []
+    assert _run(registry, "a 1\nold 2\nb 3\n", header="TXT2") == []
     # In 185 `old` is undefined (V020) and a/b keep their order.
-    diags = _run(registry, "a 1\nold 2\nb 3\n", version=GameVersion.REBELLION_185)
+    diags = _run(registry, "a 1\nold 2\nb 3\n", header="TXT2", version=GameVersion.REBELLION_185)
     assert [d.code for d in diags] == [dg.V020]
 
 
@@ -1237,7 +1296,6 @@ def test_reference_root_v080_total(reference_root: Path) -> None:
     assert not_owner == []
     assert dict(Counter(diag.code for _, diag in findings)) == {
         dg.V080: 132,
-        dg.V050: 58,
         dg.V010: 1,
         dg.V040: 3,
     }
@@ -1289,12 +1347,12 @@ def test_field_required_only_from_newer_version_is_not_required_in_older_file() 
     assert _run_all("old 1\nneed 4\ntail 3\n", 194) == []
 
 
-def test_current_label_and_txt_files_use_project_version() -> None:
+def test_current_label_files_use_project_version_and_txt_files_the_185_set() -> None:
     body = "old 1\nnew 2\nneed 3\ntail 4\n"
     assert _run_all(body, 194) == []
-    # No SinsArchiveVersion (TXT): the project's Game Version applies.
-    assert _run_all(body, None) == []
-    assert [d.code for d in _run_all("old 1\ntail 4\n", None)] == [dg.V040]
+    # No SinsArchiveVersion (TXT): the Rebellion 185 set applies.
+    assert [d.code for d in _run_all(body, None)] == [dg.V020, dg.V020]
+    assert _run_all("old 1\ntail 4\n", None) == []
 
 
 def test_lower_known_archive_versions_give_no_p004() -> None:
@@ -1501,15 +1559,6 @@ def test_owner_in_a_file_without_players_accepts_only_the_fixed_values() -> None
     assert [d.code for d in diags] == [dg.V050]
 
 
-def test_reference_root_galaxy_owner_findings_total(reference_root: Path) -> None:
-    owner_findings = [
-        (path, diag.range.start.line + 1)
-        for path, diag in _reference_root_findings(reference_root)
-        if diag.code == dg.V050 and path.endswith(".galaxy") and diag.message.startswith("owner:")
-    ]
-    assert len(owner_findings) == 58, owner_findings[:5]
-
-
 def _shallow_block_registry() -> Registry:
     """Registry with a block that holds a count line, repeats and a trailing field."""
     return _registry(
@@ -1596,3 +1645,49 @@ def test_later_shallow_members_of_the_same_block_add_no_further_v080() -> None:
     diags = _run(_shallow_block_registry(), body)
     assert [d.code for d in diags] == [dg.V080]
     assert _v080(diags) == [(4, 1)]
+
+
+def _txt_gate_registry() -> Registry:
+    return _registry([_f("old", "Integer"), _f("new", "Integer", version="Rebellion193")])
+
+
+def test_txt_file_uses_the_rebellion_185_set() -> None:
+    registry = _txt_gate_registry()
+    assert _run(registry, "old 1\n", header="TXT") == []
+    codes = _brief(_run(registry, "old 1\nnew 2\n", header="TXT"))
+    assert [c[0] for c in codes] == [dg.V020]
+
+
+def test_txt2_file_without_archive_version_keeps_the_project_set() -> None:
+    registry = _txt_gate_registry()
+    assert _run(registry, "old 1\nnew 2\n", header="TXT2") == []
+
+
+def test_txt_galaxy_file_keeps_the_project_set() -> None:
+    registry = _registry([_f("old", "Integer"), _f("new", "Integer", version="Rebellion193")])
+    registry = load_registry_from_texts(
+        {
+            "s.json": json.dumps(
+                {
+                    "structures": [
+                        {
+                            "name": "Root",
+                            "extension": ".galaxy",
+                            "children": [
+                                _f("old", "Integer"),
+                                _f("new", "Integer", version="Rebellion193"),
+                            ],
+                        }
+                    ],
+                    "element_rules": [],
+                }
+            )
+        }
+    )
+    assert _run(registry, "old 1\nnew 2\n", header="TXT", name="a.galaxy") == []
+
+
+def test_txt_file_in_a_project_older_than_185_keeps_the_project_version() -> None:
+    registry = _txt_gate_registry()
+    codes = _brief(_run(registry, "old 1\nnew 2\n", header="TXT", version=GameVersion.DIPLOMACY))
+    assert [c[0] for c in codes] == [dg.V020]

@@ -337,15 +337,7 @@
                       {
                         "node": "field",
                         "name": "owner",
-                        "validation": "Any",
-                        "values": [
-                          "",
-                          "PlanetOwner",
-                          "NoOwner",
-                          "Pirate",
-                          "RandomMilitia"
-                        ],
-                        "values_from": "player.designName"
+                        "validation": "GalaxyDesign"
                       },
                       {
                         "node": "field",
@@ -902,15 +894,7 @@
             {
               "node": "field",
               "name": "owner",
-              "validation": "Any",
-              "values": [
-                "",
-                "PlanetOwner",
-                "NoOwner",
-                "Pirate",
-                "RandomMilitia"
-              ],
-              "values_from": "player.designName"
+              "validation": "GalaxyDesign"
             },
             {
               "node": "field",
@@ -1109,15 +1093,7 @@
         {
           "node": "field",
           "name": "owner",
-          "validation": "Any",
-          "values": [
-            "",
-            "PlanetOwner",
-            "NoOwner",
-            "Pirate",
-            "RandomMilitia"
-          ],
-          "values_from": "player.designName"
+          "validation": "GalaxyDesign"
         },
         {
           "node": "field",

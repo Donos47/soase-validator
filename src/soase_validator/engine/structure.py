@@ -108,15 +108,27 @@ class StructureCursor:
         counts: Count key mapped to its iterative field.
         repeats: Repeat key mapped to the iterative fields using it.
         seen: Keys of Definition nodes that matched a file node.
-        position: Key (plain name, or count key of an iterative field) mapped
-            to the index of its Definition node in ``active``.
+        slots: Key (plain name, or count key of an iterative field) mapped to
+            the indices of its Definition nodes in ``active``. A key that
+            several selected branches declare has one slot per declaration.
+        taken: Key mapped to the slots already used by a file node.
         first: Key mapped to the first file node that used it (for the
             duplicate check).
         placed: ``(file node, declared position)`` of every file node that
             takes a position in the declared order, in file order.
     """
 
-    __slots__ = ("active", "counts", "first", "placed", "plain", "position", "repeats", "seen")
+    __slots__ = (
+        "active",
+        "counts",
+        "first",
+        "placed",
+        "plain",
+        "repeats",
+        "seen",
+        "slots",
+        "taken",
+    )
 
     def __init__(self, active: list[DefNode]) -> None:
         """Index the active Definition nodes.
@@ -135,20 +147,26 @@ class StructureCursor:
         self.counts: dict[str, IterativeFieldDef] = {}
         self.repeats: dict[str, list[IterativeFieldDef]] = {}
         self.seen: set[str] = set()
-        self.position: dict[str, int] = {}
+        self.slots: dict[str, list[int]] = {}
+        self.taken: dict[str, set[int]] = {}
         self.first: dict[str, Node] = {}
         self.placed: list[tuple[Node, int]] = []
         for index, node in enumerate(active):
             if isinstance(node, IterativeFieldDef):
                 self.counts.setdefault(node.count_key, node)
                 self.repeats.setdefault(node.name, []).append(node)
-                self.position.setdefault(node.count_key, index)
+                self.slots.setdefault(node.count_key, []).append(index)
             else:
                 self.plain.setdefault(node.name, node)
-                self.position.setdefault(node.name, index)
+                self.slots.setdefault(node.name, []).append(index)
 
     def place(self, node: Node) -> Node | None:
         """Record a file node that matched a plain field or a count line.
+
+        A key with several declared slots takes the first free slot that
+        lies after the previously placed key, so an optional earlier
+        declaration can be skipped. When every slot is used the node is a
+        duplicate.
 
         Args:
             node: The matched file node.
@@ -160,11 +178,15 @@ class StructureCursor:
         Raises:
             None.
         """
-        earlier = self.first.get(node.key)
-        if earlier is not None:
-            return earlier
-        self.first[node.key] = node
-        self.placed.append((node, self.position[node.key]))
+        taken = self.taken.setdefault(node.key, set())
+        free = [slot for slot in self.slots[node.key] if slot not in taken]
+        if not free:
+            return self.first[node.key]
+        previous = self.placed[-1][1] if self.placed else -1
+        slot = next((s for s in free if s > previous), free[0])
+        taken.add(slot)
+        self.first.setdefault(node.key, node)
+        self.placed.append((node, slot))
         return None
 
     def out_of_order(self) -> list[tuple[Node, str, str]]:

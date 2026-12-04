@@ -63,18 +63,19 @@ Walk rules
   selected ``condition_field`` branch counts as sitting right after the
   selector, and an iterative field's count line plus its run of repeats
   occupies the field's declared position. Plain keys and count lines may
-  appear once per block; repeats inside a counted run are not duplicates.
+  appear once per declared slot; repeats inside a counted run are not duplicates.
   A duplicate takes no position (``SOASE-V070`` only), and an unknown key
   takes none either (``SOASE-V020`` only). Of the placed keys, a longest
   strictly increasing run of declared positions is "in order"; each other
   key gets one ``SOASE-V060``, so one misplaced key never blames the keys
   after it.
-* Second ``buffType``: in an Ability block, the second ``buffType`` line
-  after an ``aiUseTime`` line with the value
-  ``OnlyWhenManyTargetsInCombatDoNotHaveBuff`` is the field that branch
-  declares and is not a duplicate. A third ``buffType``, a second one before
-  the ``aiUseTime`` line, or one under any other ``aiUseTime`` value stays
-  ``SOASE-V070``.
+* Keys declared more than once: a key that several selected branches
+  declare (for example `buffType` in the `buffInstantActionType`,
+  `aiUseTime` and `aiUseTargetCondition` branches, or `damageType` in
+  the `OnDamageTaken` trigger and `DoDamage`) has one slot per
+  declaration. Each use takes the first free slot after the previously
+  placed key, so an earlier declaration may be skipped. A use beyond the
+  free slots is `SOASE-V070`.
 * Declared values: a field with ``values_from`` (a dotted key path from
   the file root, for example ``player.designName``) accepts its ``values``
   plus every quoted value found at that path anywhere in the file, so a
@@ -123,6 +124,7 @@ from soase_validator.engine.diagnostics import (
 )
 from soase_validator.engine.model import Diagnostic, Severity, Span
 from soase_validator.engine.parser import (
+    BINARY_HEADERS,
     BoolValue,
     HexValue,
     Node,
@@ -172,6 +174,7 @@ from soase_validator.engine.versions import (
     effective_version,
     gate_allows,
     introduced_in,
+    text_header_version,
 )
 
 _LOG = logging.getLogger(__name__)
@@ -181,10 +184,6 @@ ENTITY_TYPE_ENUM = "entityType"
 ENTITY_TYPE_KEY = "entityType"
 ARCHIVE_VERSION_KEY = "SinsArchiveVersion"
 ENTITY_EXTENSION = ".entity"
-AI_USE_TIME_BUFF_ROOT = "Ability"
-AI_USE_TIME_BUFF_KEY = "buffType"
-AI_USE_TIME_KEY = "aiUseTime"
-AI_USE_TIME_BUFF_VALUE = "OnlyWhenManyTargetsInCombatDoNotHaveBuff"
 
 
 @dataclass(frozen=True, slots=True)
@@ -274,34 +273,6 @@ def _walk_defs(nodes: Iterable[DefNode]) -> Iterable[DefNode]:
         elif isinstance(node, ConditionFieldDef):
             for branch in (node.branches or {}).values():
                 yield from _walk_defs(branch)
-
-
-def _is_ai_use_time_buff_type(node: Node, nodes: Sequence[Node], label: str) -> bool:
-    """Tell whether a repeated ``buffType`` is the one the ``aiUseTime`` branch declares.
-
-    Args:
-        node: The repeated plain key.
-        nodes: The block's child nodes.
-        label: Name of the block's structure.
-
-    Returns:
-        True for the second ``buffType`` of an Ability block that follows an
-        ``aiUseTime`` line with the value ``OnlyWhenManyTargetsInCombatDoNotHaveBuff``.
-
-    Raises:
-        None.
-    """
-    if label != AI_USE_TIME_BUFF_ROOT or node.key != AI_USE_TIME_BUFF_KEY:
-        return False
-    uses = [n for n in nodes if n.key == AI_USE_TIME_BUFF_KEY]
-    if len(uses) < 2 or uses[1] is not node:
-        return False
-    selector = next((n for n in nodes if n.key == AI_USE_TIME_KEY), None)
-    return (
-        selector is not None
-        and selector.key_span.line < node.key_span.line
-        and text_of(selector.value) == AI_USE_TIME_BUFF_VALUE
-    )
 
 
 def _member_text(value: Value | None) -> str | None:
@@ -486,9 +457,11 @@ class _Walker:
         """Choose the version whose rules apply to this file.
 
         A ``TXT2`` file is validated at its own ``SinsArchiveVersion`` level,
-        capped at the project's Game Version; ``TXT`` files, and files whose
-        version is missing, malformed, unknown or newer than the project, use
-        the project's Game Version.
+        capped at the project's Game Version. A ``TXT`` file other than
+        ``.galaxy`` uses the Rebellion 185 set (see ``text_header_version``).
+        A ``TXT2`` file whose version is missing, malformed, unknown or newer
+        than the project, and a ``.galaxy`` ``TXT`` file, use the project's
+        Game Version.
 
         Args:
             parsed: The parsed file.
@@ -499,6 +472,9 @@ class _Walker:
         Raises:
             None.
         """
+        if parsed.header == "TXT":
+            self.version = text_header_version(self.ctx.version, self.ctx.file.suffix)
+            return
         if parsed.header != "TXT2":
             return
         node = next((n for n in parsed.nodes if n.key == ARCHIVE_VERSION_KEY), None)
@@ -536,10 +512,12 @@ class _Walker:
                 continue
             since = introduced_in(node.version)
             if since is not None:
-                return (
-                    f"'{key}' was introduced in {display_name(since)}; "
-                    f"this file is SinsArchiveVersion {self.archive_version}"
+                label = (
+                    f"SinsArchiveVersion {self.archive_version}"
+                    if self.archive_version is not None
+                    else "a TXT file"
                 )
+                return f"'{key}' was introduced in {display_name(since)}; this file is {label}"
         return None
 
     def _defines(self, struct: StructureDef, key: str) -> bool:
@@ -691,7 +669,7 @@ class _Walker:
             None.
         """
         earlier = cursor.place(node)
-        if earlier is not None and not _is_ai_use_time_buff_type(node, nodes, label):
+        if earlier is not None:
             self.emit(
                 node.key_span,
                 V070,
@@ -1194,7 +1172,8 @@ def validate(parsed: ParsedFile, ctx: ValidationContext) -> list[Diagnostic]:
 
     Returns:
         Validator Diagnostics (``V`` and ``R`` families), in walk order.
-        Parser Diagnostics stay in ``parsed.diagnostics``. A file with an
+        Parser Diagnostics stay in ``parsed.diagnostics``. A binary-format
+        file yields an empty list. A file with an
         extension that has no Definition yields an empty list. A file whose
         extension has per-file screen Definitions is validated by
         :func:`soase_validator.engine.screens.validate_screen`. A file whose
@@ -1205,6 +1184,8 @@ def validate(parsed: ParsedFile, ctx: ValidationContext) -> list[Diagnostic]:
         None. Malformed input becomes Diagnostics; a malformed Definition
         ``constraint`` is reported by :func:`definition_warnings`.
     """
+    if parsed.header in BINARY_HEADERS:
+        return []
     if ctx.registry.has_screens(ctx.file.suffix):
         return validate_screen(parsed, ctx.registry, ctx.file, ctx.numeric, ctx.lookup)
     root = ctx.registry.structure_for_extension(ctx.file.suffix)

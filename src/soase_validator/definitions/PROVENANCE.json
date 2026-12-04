@@ -242,50 +242,26 @@
     {
       "structure": "Galaxy, GalaxyStarType, GalaxyPlanetType",
       "field": "owner",
-      "change": "replaced the XML member list with the values '', PlanetOwner, NoOwner, Pirate and RandomMilitia plus the file's own player designName values (values_from player.designName)",
+      "change": "validation Any with a fixed member list and the file's own player designName values -> GalaxyDesign, so the player designName values of the Chain's GalaxyScenarioDef are accepted as well; the file's own player blocks, PlanetOwner, NoOwner, RandomMilitia and the empty name keep resolving as before, and Pirate resolves as a GalaxyScenarioDef player",
       "game_version": "Rebellion 1.98",
-      "evidence": ".galaxy planet owner, 126 files: 3923 uses; 3217 are empty; 548 equal a designName declared by a top-level player block of the same file (declared after the planets); 100 are PlanetOwner x81, NoOwner x13, Pirate x4 or RandomMilitia x2; 58 in 6 files name Player3, Player5 or Player8 without a matching player block and are reported as SOASE-V050 (bad base game data). 22 files declare no player and use no owner other than empty. Declared names include Player0 to Player9, NewPlayer, NewPlayer0 to NewPlayer9, P0 to P5 and 0 to 5. PlanetOwner, NoOwner and RandomMilitia are not in the XML list; the XML members Player-0 to Player-9 and the unquoted-digit members do not occur as fixed values.",
+      "evidence": ".galaxy planet owner: the group-level owner of the same files is GalaxyDesign-typed and accepts GalaxyScenarioDef player names. The Rebellion 1.98 GalaxyScenarioDef declares Pirate as a player designName. A Known-Good Mod declares NPC players (playerType NPCPirateRaider) in its GalaxyScenarioDef and its planets name them as owner. Names that match no player block and no GalaxyScenarioDef player are reported as unresolved references (SOASE-R010) instead of SOASE-V050.",
       "verify": [
         {
           "structure": "Galaxy",
           "field": "owner",
-          "validation": "Any",
-          "values": [
-            "",
-            "PlanetOwner",
-            "NoOwner",
-            "Pirate",
-            "RandomMilitia"
-          ],
-          "values_from": "player.designName",
-          "count": 1
+          "validation": "GalaxyDesign",
+          "count": 2
         },
         {
           "structure": "GalaxyStarType",
           "field": "owner",
-          "validation": "Any",
-          "values": [
-            "",
-            "PlanetOwner",
-            "NoOwner",
-            "Pirate",
-            "RandomMilitia"
-          ],
-          "values_from": "player.designName",
+          "validation": "GalaxyDesign",
           "count": 1
         },
         {
           "structure": "GalaxyPlanetType",
           "field": "owner",
-          "validation": "Any",
-          "values": [
-            "",
-            "PlanetOwner",
-            "NoOwner",
-            "Pirate",
-            "RandomMilitia"
-          ],
-          "values_from": "player.designName",
+          "validation": "GalaxyDesign",
           "count": 1
         }
       ]
@@ -758,6 +734,23 @@
           "field": "starTextureName:9",
           "validation": "Texture",
           "unresolved": null,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "structure": "Ability, Buff",
+      "field": "damageType",
+      "change": "moved from the OnDamageTaken branch of instantActionTriggerType to the ConvertDamageToAntiMatter branch of buffInstantActionType, directly after instantActionTriggerType; the key stays optional",
+      "game_version": "Rebellion 1.98",
+      "evidence": ".entity: of the OnDamageTaken instant actions in the Reference Root and in Known-Good Mods, the only ones with a damageType line directly after the trigger are ConvertDamageToAntiMatter, in every file that uses that action; none of the other actions (ApplyBuffToSelf, ApplyBuffToTargetsInRadius, ClearRecordedDamage, DoDamage, PropagateWeaponDamageReceivedToTargetsInRadius, RecordDamage, RetaliateDamage) has one there. DoDamage declares its own damageType after damage. The original Definitions place the key in the OnDamageTaken trigger branch as optional; the data ties it to the action, by maintainer decision.",
+      "verify": [
+        {
+          "structure": "Ability",
+          "selector": "buffInstantActionType",
+          "branch": "ConvertDamageToAntiMatter",
+          "field": "damageType",
+          "type": "damageType",
           "count": 1
         }
       ]

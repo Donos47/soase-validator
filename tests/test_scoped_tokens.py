@@ -129,7 +129,9 @@ def test_a_token_resolved_without_a_layer_is_tracked_as_unprovided() -> None:
     assert [r.layer for r in tech] == [None]
 
 
-def test_reference_root_galaxy_design_names_all_resolve(reference_root: Path) -> None:
+def test_reference_root_galaxy_design_names_resolve_but_undeclared_players(
+    reference_root: Path,
+) -> None:
     layer = Layer("game", reference_root, "game", "ok")
     index = build_chain_index(Chain((layer,), True), VERSION, LayerCache(use_disk=False))
     registry = load_registry()
@@ -142,4 +144,5 @@ def test_reference_root_galaxy_design_names_all_resolve(reference_root: Path) ->
             d.message for d in found if d.code == dg.R010 and "GalaxyDesign" in d.message
         ]
 
-    assert unresolved == []
+    # Base game data: planets owned by players that no player block declares.
+    assert {m.split("'")[1] for m in unresolved} == {"Player3", "Player5", "Player8"}

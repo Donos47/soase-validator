@@ -105,6 +105,9 @@ _ALIASES: dict[str, GameVersion] = {
 
 #: Game Versions from oldest to newest. ``REBELLION_198`` starts from the
 #: Rebellion 194 capability set (plus overrides), so it ranks after 194.
+#: Extension whose ``TXT`` files keep the project version.
+TEXT_HEADER_EXEMPT_SUFFIX = ".galaxy"
+
 VERSION_ORDER: tuple[GameVersion, ...] = (
     _V.VANILLA,
     _V.ENTRENCHMENT,
@@ -197,6 +200,30 @@ def effective_version(archive_version: int | None, project: GameVersion) -> Game
     if level is _V.REBELLION_194 and project is _V.REBELLION_198:
         return project
     return level
+
+
+def text_header_version(project: GameVersion, suffix: str) -> GameVersion:
+    """Choose the ruleset version for a file with a ``TXT`` header.
+
+    A ``TXT`` file predates the ``TXT2`` format that carries a
+    ``SinsArchiveVersion``, so it uses the Rebellion 185 capability set when
+    the project is newer than that. ``.galaxy`` files keep the project version
+    because ``TXT`` galaxy files in the Rebellion 1.98 Reference Root hold
+    keys from newer sets.
+
+    Args:
+        project: The project's Game Version.
+        suffix: Extension of the file, with the dot.
+
+    Returns:
+        ``REBELLION_185`` for a project newer than it and a suffix other than
+        ``.galaxy``; otherwise the project version.
+    """
+    if suffix.casefold() == TEXT_HEADER_EXEMPT_SUFFIX or not is_newer_than(
+        project, _V.REBELLION_185
+    ):
+        return project
+    return _V.REBELLION_185
 
 
 def introduced_in(gate: str | None, data: VersionData | None = None) -> GameVersion | None:

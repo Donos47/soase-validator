@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from soase_validator.engine.parser import (
     BoolValue,
     ListValue,
@@ -92,3 +94,11 @@ def test_read_text_file_encodings(tmp_path: Path) -> None:
     assert read_text_file(f) == "TXT\n"
     f.write_bytes(b"TXT\n\xe9\n")
     assert read_text_file(f) == "TXT\n\xe9\n"
+
+
+@pytest.mark.parametrize("header", ["BIN", "BIN2"])
+def test_binary_format_header_is_ignored_without_diagnostics(header: str) -> None:
+    parsed = parse(f"{header}\r\n\x00\x01 garbage line\n\tmore\n")
+    assert parsed.header == header
+    assert parsed.nodes == []
+    assert parsed.diagnostics == []

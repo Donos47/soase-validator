@@ -29,6 +29,7 @@ import pytest
 
 from soase_validator.engine import diagnostics as dg
 from soase_validator.engine.parser import parse
+from soase_validator.engine.references import Found, NotFound, ReferenceLookup
 from soase_validator.engine.registry import load_registry
 from soase_validator.engine.validator import ValidationContext, validate
 from soase_validator.engine.versions import GameVersion
@@ -37,7 +38,10 @@ _REGISTRY = load_registry()
 
 
 def _run(
-    name: str, lines: list[str], version: GameVersion = GameVersion.REBELLION_198
+    name: str,
+    lines: list[str],
+    version: GameVersion = GameVersion.REBELLION_198,
+    lookup: ReferenceLookup | None = None,
 ) -> list[tuple[str, int]]:
     """Validate synthetic lines and return ``(code, one-based line)`` pairs.
 
@@ -45,6 +49,7 @@ def _run(
         name: File name; its extension selects the root structure.
         lines: File lines; tabs indent.
         version: The Project's Game Version.
+        lookup: Reference lookup; None reports no unresolved reference.
 
     Returns:
         The validator's findings. The parse must be clean.
@@ -52,7 +57,10 @@ def _run(
     path = Path(name)
     parsed = parse("\n".join(lines) + "\n", path, version)
     assert parsed.diagnostics == []
-    diags = validate(parsed, ValidationContext(_REGISTRY, version, path))
+    ctx = ValidationContext(_REGISTRY, version, path)
+    if lookup is not None:
+        ctx = ValidationContext(_REGISTRY, version, path, lookup=lookup)
+    diags = validate(parsed, ctx)
     return [(d.code, d.range.start.line + 1) for d in diags]
 
 
@@ -204,9 +212,29 @@ def test_planet_owner_naming_a_declared_player_is_accepted(owner: str) -> None:
     assert _run("Example.galaxy", _fixed_galaxy_with_player(owner, owner)) == []
 
 
+class _NothingDefined:
+    """Lookup of a complete Chain that defines no player."""
+
+    def resolve(self, kind: str, name: str, file_extension: str) -> NotFound:
+        """Report every player name as not found and resolve the rest."""
+        return NotFound() if kind == "GalaxyDesign" else Found()
+
+
 @pytest.mark.parametrize("owner", ["Player1", "P6", "p0", "Neutral"])
-def test_planet_owner_naming_no_declared_player_is_rejected(owner: str) -> None:
-    assert _run("Example.galaxy", _fixed_galaxy(owner)) == [(dg.V050, 22)]
+def test_planet_owner_naming_no_declared_player_is_unresolved(owner: str) -> None:
+    found = _run("Example.galaxy", _fixed_galaxy(owner), lookup=_NothingDefined())
+    assert [item for item in found if item[1] == 22] == [(dg.R010, 22)]
+
+
+def test_planet_owner_naming_a_player_of_the_chain_is_accepted() -> None:
+    class _Defined:
+        def resolve(self, kind: str, name: str, file_extension: str) -> Found | NotFound:
+            if kind == "GalaxyDesign" and name.casefold() == "npcplayer":
+                return Found()
+            return NotFound() if kind == "GalaxyDesign" else Found()
+
+    found = _run("Example.galaxy", _fixed_galaxy("NpcPlayer"), lookup=_Defined())
+    assert [item for item in found if item[1] == 22] == []
 
 
 def test_planet_owner_one_level_too_shallow_is_still_reported() -> None:
@@ -257,10 +285,13 @@ def test_rebellion_193_outlaw_sectors_format_is_valid_at_194() -> None:
     assert _run("Example.constants", lines) == []
 
 
-def test_rebellion_185_outlaw_sectors_format_stays_valid_only_at_185() -> None:
+def test_rebellion_185_outlaw_sectors_format_is_valid_in_txt_files_only() -> None:
     old = ["TXT", "GameplayConstants", *_OUTLAW_185]
     assert _run("Example.constants", old, GameVersion.REBELLION_185) == []
-    assert [c for c, _ in _run("Example.constants", old, GameVersion.REBELLION_198)] == [dg.V020]
+    assert _run("Example.constants", old, GameVersion.REBELLION_198) == []
+    labelled = ["TXT2", "SinsArchiveVersion 194", "GameplayConstants", *_OUTLAW_185]
+    found = _run("Example.constants", labelled, GameVersion.REBELLION_198)
+    assert [c for c, _ in found] == [dg.V020]
     new = ["TXT", "GameplayConstants", *_OUTLAW[:4]]
     assert {c for c, _ in _run("Example.constants", new, GameVersion.REBELLION_185)} == {dg.V020}
 
@@ -485,3 +516,87 @@ def test_race_relations_modifier_rejects_wrong_shapes() -> None:
     assert _run("Example.entity", text) == [(dg.V050, 7)]
     short = [ln.replace("raceRelationsModCount 2", "raceRelationsModCount 3") for ln in _PLAYER]
     assert [c for c, _ in _run("Example.entity", short)] == [dg.V030]
+
+
+def _buff_with_action(action: list[str]) -> list[str]:
+    return [
+        "TXT2",
+        "SinsArchiveVersion 194",
+        'entityType "Buff"',
+        'onReapplyDuplicateType "PrioritizeNewBuffs"',
+        'buffStackingLimitType "ForAllPlayers"',
+        "stackingLimit 1",
+        "allowFirstSpawnerToStack FALSE",
+        'buffExclusivityForAIType "NotExclusive"',
+        "isInterruptable FALSE",
+        "isChannelling FALSE",
+        "numInstantActions 1",
+        "instantAction",
+        *("\t" + line for line in action),
+        "numPeriodicActions 0",
+        "numOverTimeActions 0",
+        "numEntityModifiers 0",
+        "numEntityBoolModifiers 0",
+        "numFinishConditions 1",
+        "finishCondition",
+        '\tfinishConditionType "OwnerChanged"',
+    ]
+
+
+_ANTIMATTER_LEVELS = [
+    "antiMatterFromDamagePerc",
+    "\tLevel:0 0.050000",
+    "\tLevel:1 0.050000",
+    "\tLevel:2 0.050000",
+    "\tLevel:3 0.050000",
+]
+_RETALIATE_LEVELS = [
+    "damageRetaliationPerc",
+    "\tLevel:0 0.650000",
+    "\tLevel:1 0.650000",
+    "\tLevel:2 0.650000",
+    "\tLevel:3 0.650000",
+]
+_DAMAGE_LEVELS = [
+    "damage",
+    "\tLevel:0 25.000000",
+    "\tLevel:1 25.000000",
+    "\tLevel:2 25.000000",
+    "\tLevel:3 25.000000",
+]
+
+
+def test_convert_damage_to_anti_matter_takes_the_damage_type_after_its_trigger() -> None:
+    action = [
+        'buffInstantActionType "ConvertDamageToAntiMatter"',
+        'instantActionTriggerType "OnDamageTaken"',
+        'damageType "ENERGY"',
+        *_ANTIMATTER_LEVELS,
+    ]
+    assert _run("Example.entity", _buff_with_action(action)) == []
+
+
+def test_damage_type_after_the_trigger_is_rejected_for_other_actions() -> None:
+    action = [
+        'buffInstantActionType "RetaliateDamage"',
+        'instantActionTriggerType "OnDamageTaken"',
+        'damageType "ENERGY"',
+        *_RETALIATE_LEVELS,
+    ]
+    codes = {code for code, _ in _run("Example.entity", _buff_with_action(action))}
+    assert dg.V020 in codes
+
+
+def test_do_damage_on_damage_taken_takes_only_its_own_damage_type() -> None:
+    own = [
+        'buffInstantActionType "DoDamage"',
+        'instantActionTriggerType "OnDamageTaken"',
+        *_DAMAGE_LEVELS,
+        'damageAffectType "AFFECTS_SHIELDS_AND_HULL"',
+        'damageType "PHYSICAL"',
+        "isDamageShared FALSE",
+    ]
+    assert _run("Example.entity", _buff_with_action(own)) == []
+    leading = [*own[:2], 'damageType "PHYSICAL"', *own[2:]]
+    codes = {code for code, _ in _run("Example.entity", _buff_with_action(leading))}
+    assert dg.V070 in codes or dg.V060 in codes

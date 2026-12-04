@@ -113,13 +113,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -239,13 +233,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -452,13 +440,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -665,13 +647,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -875,13 +851,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -1026,13 +996,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -1160,13 +1124,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -1298,13 +1256,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -1447,13 +1399,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -1573,13 +1519,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -1711,13 +1651,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -1831,13 +1765,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -1951,13 +1879,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -2071,13 +1993,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -2203,13 +2119,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -2329,13 +2239,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -2449,13 +2353,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -2569,13 +2467,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -2689,13 +2581,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -2833,13 +2719,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -2976,13 +2856,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -3137,13 +3011,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -3263,13 +3131,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -3389,13 +3251,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -3515,13 +3371,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -3641,13 +3491,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -3761,13 +3605,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -3911,13 +3749,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -4037,13 +3869,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -4163,13 +3989,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -4295,13 +4115,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -4421,13 +4235,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -4559,13 +4367,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -4727,13 +4529,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -4865,13 +4661,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -5056,13 +4846,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -5194,13 +4978,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -5391,13 +5169,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -5523,13 +5295,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -5655,13 +5421,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -5799,13 +5559,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -5925,13 +5679,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -6063,13 +5811,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -6195,13 +5937,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -6339,13 +6075,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -6489,13 +6219,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -6639,13 +6363,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -6854,13 +6572,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -7063,13 +6775,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -7284,13 +6990,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -7422,13 +7122,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -7584,13 +7278,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -7787,13 +7475,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -7978,13 +7660,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -8104,13 +7780,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -8230,13 +7900,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -8362,13 +8026,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -8488,13 +8146,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -8632,13 +8284,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -8764,13 +8410,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -8902,13 +8542,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -9034,13 +8668,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -9175,13 +8803,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -9344,13 +8966,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -9359,6 +8975,11 @@
                   "OnColonizeAbilityUsed": []
                 },
                 "required": true
+              },
+              {
+                "node": "field",
+                "name": "damageType",
+                "type": "damageType"
               },
               {
                 "node": "structure_reference",
@@ -9470,13 +9091,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -9607,13 +9222,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -9739,13 +9348,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -9871,13 +9474,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -10015,13 +9612,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -10177,13 +9768,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -10339,13 +9924,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -10477,13 +10056,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -10633,13 +10206,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -10777,13 +10344,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -10909,13 +10470,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -11052,13 +10607,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -11195,13 +10744,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -11327,13 +10870,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -11447,13 +10984,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -11567,13 +11098,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -11687,13 +11212,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -11807,13 +11326,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -11939,13 +11452,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -12071,13 +11578,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -12215,13 +11716,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -12335,13 +11830,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -12455,13 +11944,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -12581,13 +12064,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -12725,13 +12202,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -12851,13 +12322,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -13030,13 +12495,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -13168,13 +12627,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -13288,13 +12741,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -13414,13 +12861,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -13540,13 +12981,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -13666,13 +13101,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -13786,13 +13215,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -13912,13 +13335,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -14038,13 +13455,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -14164,13 +13575,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -14284,13 +13689,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -14410,13 +13809,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -14536,13 +13929,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -14656,13 +14043,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -14782,13 +14163,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -14908,13 +14283,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -15040,13 +14409,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -15166,13 +14529,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
@@ -15292,13 +14649,7 @@
                       "structure": "GenericLevel"
                     }
                   ],
-                  "OnDamageTaken": [
-                    {
-                      "node": "field",
-                      "name": "damageType",
-                      "type": "damageType"
-                    }
-                  ],
+                  "OnDamageTaken": [],
                   "AlwaysPerform": [],
                   "OnAbilityUsed": [],
                   "OnHyperspaceExit": [],
