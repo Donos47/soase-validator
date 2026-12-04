@@ -1173,8 +1173,9 @@ def validate(parsed: ParsedFile, ctx: ValidationContext) -> list[Diagnostic]:
     Returns:
         Validator Diagnostics (``V`` and ``R`` families), in walk order.
         Parser Diagnostics stay in ``parsed.diagnostics``. A binary-format
-        file yields an empty list. A file with an
-        extension that has no Definition yields an empty list. A file whose
+        file yields an empty list. A `TXT2` file of a supported extension
+        with no `SinsArchiveVersion` gets `SOASE-V040` on its header line.
+        A file with an extension that has no Definition yields an empty list. A file whose
         extension has per-file screen Definitions is validated by
         :func:`soase_validator.engine.screens.validate_screen`. A file whose
         extension has one root structure with ``block`` nodes is validated by
@@ -1187,11 +1188,48 @@ def validate(parsed: ParsedFile, ctx: ValidationContext) -> list[Diagnostic]:
     if parsed.header in BINARY_HEADERS:
         return []
     if ctx.registry.has_screens(ctx.file.suffix):
-        return validate_screen(parsed, ctx.registry, ctx.file, ctx.numeric, ctx.lookup)
+        return [
+            *_missing_archive_version(parsed, ctx),
+            *validate_screen(parsed, ctx.registry, ctx.file, ctx.numeric, ctx.lookup),
+        ]
     root = ctx.registry.structure_for_extension(ctx.file.suffix)
     if root is not None and any(isinstance(node, BlockDef) for node in root.children):
-        return validate_blocks(parsed, root, ctx.file, ctx.numeric, ctx.lookup)
-    return _Walker(ctx).run(parsed)
+        return [
+            *_missing_archive_version(parsed, ctx),
+            *validate_blocks(parsed, root, ctx.file, ctx.numeric, ctx.lookup),
+        ]
+    findings = _Walker(ctx).run(parsed)
+    if root is None:
+        return findings
+    return [*_missing_archive_version(parsed, ctx), *findings]
+
+
+def _missing_archive_version(parsed: ParsedFile, ctx: ValidationContext) -> list[Diagnostic]:
+    """Report a ``TXT2`` file that has no top-level ``SinsArchiveVersion``.
+
+    Args:
+        parsed: The parsed file.
+        ctx: Registry, Game Version and file path.
+
+    Returns:
+        One ``SOASE-V040`` Diagnostic on the header line, or an empty list
+        when the header is not ``TXT2`` or the key is present.
+
+    Raises:
+        None.
+    """
+    if parsed.header != "TXT2" or any(n.key == ARCHIVE_VERSION_KEY for n in parsed.nodes):
+        return []
+    span = Span(0, 0, 0, len(parsed.header))
+    return [
+        Diagnostic(
+            ctx.file,
+            span.to_range(),
+            CODE_CATALOGUE[V040].severity,
+            V040,
+            f"Required field '{ARCHIVE_VERSION_KEY}' is missing in the file",
+        )
+    ]
 
 
 __all__ = [

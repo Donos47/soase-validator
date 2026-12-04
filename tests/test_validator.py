@@ -289,9 +289,10 @@ def test_enum_membership_and_written_form() -> None:
 
 def test_enum_member_is_version_gated() -> None:
     registry = _registry([{"node": "field", "name": "k", "type": "kind"}], enums=_KIND_ENUM)
-    assert _run(registry, 'k "B"\n', header="TXT2") == []
-    diags = _run(registry, 'k "B"\n', header="TXT2", version=GameVersion.REBELLION_185)
-    assert _brief(diags) == [(dg.V050, 1, 2, 5)]
+    body = 'SinsArchiveVersion 194\nk "B"\n'
+    assert _run(registry, body, header="TXT2") == []
+    diags = _run(registry, body, header="TXT2", version=GameVersion.REBELLION_185)
+    assert _brief(diags) == [(dg.V050, 2, 2, 5)]
 
 
 def test_inline_values_are_enumeration_members() -> None:
@@ -309,13 +310,15 @@ def test_field_and_structure_gates_define_keys() -> None:
         ],
         extra=[{"name": "Gated", "version": "Rebellion194", "children": []}],
     )
-    ok = _run(registry, "old 1\nnew 2\nblk\n", header="TXT2")
+    ok = _run(registry, "SinsArchiveVersion 194\nold 1\nnew 2\nblk\n", header="TXT2")
     assert ok == []
     v185 = _run(registry, "old 1\nnew 2\nblk\n", version=GameVersion.REBELLION_185)
     assert _brief(v185) == [(dg.V020, 2, 0, 3), (dg.V020, 3, 0, 3)]
     # A gated-out required field is not required (and not reported missing).
     assert _run(registry, "old 1\n", version=GameVersion.REBELLION_185) == []
-    assert [d.code for d in _run(registry, "old 1\n", header="TXT2")] == [dg.V040]
+    assert [d.code for d in _run(registry, "SinsArchiveVersion 194\nold 1\n", header="TXT2")] == [
+        dg.V040
+    ]
 
 
 def test_required_field_missing_is_reported_on_the_file_header() -> None:
@@ -713,9 +716,9 @@ def test_particle_sequences_validate_with_bundled_definitions() -> None:
         "\tNumAffectors 0\n"
         "\tlength 1.000000\n"
     )
-    assert _run(registry, body, header="TXT2", name="x.particle") == []
+    assert _run(registry, "SinsArchiveVersion 194\n" + body, header="TXT2", name="x.particle") == []
     wrong = body.replace("NumEmitters 0", "NumEmitters 1")
-    diags = _run(registry, wrong, header="TXT2", name="x.particle")
+    diags = _run(registry, "SinsArchiveVersion 194\n" + wrong, header="TXT2", name="x.particle")
     assert [d.code for d in diags] == [dg.V030]
 
 
@@ -936,9 +939,10 @@ def test_gated_out_field_does_not_count_for_order() -> None:
     registry = _registry(
         [_f("a", "Integer"), _f("old", "Integer", version="Rebellion194"), _f("b", "Integer")]
     )
-    assert _run(registry, "a 1\nold 2\nb 3\n", header="TXT2") == []
+    assert _run(registry, "SinsArchiveVersion 194\na 1\nold 2\nb 3\n", header="TXT2") == []
     # In 185 `old` is undefined (V020) and a/b keep their order.
-    diags = _run(registry, "a 1\nold 2\nb 3\n", header="TXT2", version=GameVersion.REBELLION_185)
+    body = "SinsArchiveVersion 194\na 1\nold 2\nb 3\n"
+    diags = _run(registry, body, header="TXT2", version=GameVersion.REBELLION_185)
     assert [d.code for d in diags] == [dg.V020]
 
 
@@ -1016,7 +1020,9 @@ def test_bundled_particle_order_is_enforced() -> None:
         "\tNumEmitters 0\n"
         "\tNumAffectors 0\n"
     )
-    diags = _run(load_registry(), body, header="TXT2", name="x.particle")
+    diags = _run(
+        load_registry(), "SinsArchiveVersion 194\n" + body, header="TXT2", name="x.particle"
+    )
     assert [d.code for d in diags] == [dg.V060]
     assert "'length'" in diags[0].message
 
@@ -1658,9 +1664,9 @@ def test_txt_file_uses_the_rebellion_185_set() -> None:
     assert [c[0] for c in codes] == [dg.V020]
 
 
-def test_txt2_file_without_archive_version_keeps_the_project_set() -> None:
+def test_txt2_file_with_unknown_archive_version_keeps_the_project_set() -> None:
     registry = _txt_gate_registry()
-    assert _run(registry, "old 1\nnew 2\n", header="TXT2") == []
+    assert _run(registry, "SinsArchiveVersion 999\nold 1\nnew 2\n", header="TXT2") == []
 
 
 def test_txt_galaxy_file_keeps_the_project_set() -> None:
@@ -1691,3 +1697,21 @@ def test_txt_file_in_a_project_older_than_185_keeps_the_project_version() -> Non
     registry = _txt_gate_registry()
     codes = _brief(_run(registry, "old 1\nnew 2\n", header="TXT", version=GameVersion.DIPLOMACY))
     assert [c[0] for c in codes] == [dg.V020]
+
+
+def test_txt2_file_without_archive_version_is_reported_on_the_header() -> None:
+    registry = _registry([_f("a", "Integer")])
+    diags = _run(registry, "a 1\n", header="TXT2")
+    assert _brief(diags) == [(dg.V040, 0, 0, len("TXT2"))]
+    assert "SinsArchiveVersion" in diags[0].message
+    assert _run(registry, "SinsArchiveVersion 194\na 1\n", header="TXT2") == []
+
+
+def test_txt_file_without_archive_version_is_not_reported() -> None:
+    registry = _registry([_f("a", "Integer")])
+    assert _run(registry, "a 1\n", header="TXT") == []
+
+
+def test_missing_archive_version_is_not_reported_for_an_unsupported_extension() -> None:
+    registry = _registry([_f("a", "Integer")])
+    assert _run(registry, "a 1\n", header="TXT2", name="a.unknownext") == []

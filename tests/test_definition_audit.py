@@ -600,3 +600,20 @@ def test_do_damage_on_damage_taken_takes_only_its_own_damage_type() -> None:
     leading = [*own[:2], 'damageType "PHYSICAL"', *own[2:]]
     codes = {code for code, _ in _run("Example.entity", _buff_with_action(leading))}
     assert dg.V070 in codes or dg.V060 in codes
+
+
+def test_restore_anti_matter_perc_takes_instant_trigger_delay_and_amount() -> None:
+    action = [
+        'buffInstantActionType "RestoreAntiMatterPerc"',
+        'instantActionTriggerType "OnDelay"',
+        "delayTime 0.000000",
+        "antiMatterPerc",
+        "\tLevel:0 1.000000",
+        "\tLevel:1 1.000000",
+        "\tLevel:2 1.000000",
+        "\tLevel:3 1.000000",
+    ]
+    assert _run("Example.entity", _buff_with_action(action)) == []
+    without_amount = action[:3]
+    codes = {code for code, _ in _run("Example.entity", _buff_with_action(without_amount))}
+    assert dg.V040 in codes
