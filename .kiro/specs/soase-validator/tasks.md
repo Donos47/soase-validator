@@ -383,7 +383,7 @@ Conventions for every task:
     - Update the `SOASE-M010` row in `design.md`
     - _Requirements: 15.3.6, 15.8_
 
-- [ ] 10. Checkpoint - Ensure all tests pass
+- [x] 10. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 11. Completion, hover and go-to-definition
@@ -540,7 +540,7 @@ Conventions for every task:
     - Check that `import soase_validator` works, the three entry points start and answer (LSP and MCP initialize), no network use occurs, and the repository tree contains no game asset extensions (`.mesh`, `.dds`, `.ogg`, base game `.entity` sets)
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 12.6_
 
-- [ ] 18. Final checkpoint - Ensure all tests pass
+- [x] 18. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes

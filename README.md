@@ -352,6 +352,12 @@ configuration, `M` manifest, `D` Definition load, `X` internal.
 Planned, not yet available:
 
 - Research tier cost standardization
+- Add syntax highlighting and validation for: 
+  - .window
+  - .playerthemes
+  - .manifest
+- Add syntax hightlighting only for .mesh
+- if possible, make entity links clickable in popups that define where they come from
 - Review and revise code severities, numbering, and descriptions. 
 
 ## Game files
