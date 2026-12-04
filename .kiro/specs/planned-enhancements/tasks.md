@@ -178,13 +178,22 @@ Conventions for every task:
     - Make the Definition walk in `completion.py` handle `block` nodes (the shape of `.playerThemes` and the per-screen `.window` Definitions), sharing one block descent with `screens.py` where that avoids duplication
     - Tests: hover and go-to-definition on a value inside a block, a value outside blocks unaffected, an unresolved name gives no popup, entity files unaffected
     - _Requirements: 6.1, 6.2, 6.4_
-  - [~] 13.3 Declare the audited keys as references
-    - In `definitions/player_themes.json` and `definitions/window.json`, and in any other Definition where 13.1 found a file-naming key typed as a plain string, declare the keys as references of the matching kind and record each change in `PROVENANCE.json`
-    - Apply the unresolved-reference report only to keys 13.1 clears (Requirement 6.5); the others get popups and links only
-    - Tests per Definition touched: a popup with link for a resolved value, go-to-definition, no popup for an unresolved name, unchanged results for files that resolve, and `tests/test_bundled_definitions.py` and the golden baseline still pass
+  - [ ] 13.3 Add the Font, PipelineEffect and TextureAnimation reference kinds
+    - Add the three kinds to `RefKind` and `FILE_REFERENCE_RULES` using the folders, extensions and name handling the audit recorded in `reference/file-references-audit.md` (`Font/*.font`, `PipelineEffect/*.fx`, `TextureAnimations/*.texanim`; a pipeline effect value spells its extension; drive-letter paths reduce to file names)
+    - Check whether the Layer cache stores kinds and bump its format version if it does; make the Definition loader and `REFERENCE_KINDS` accept the new validation types
+    - Tests per kind: a name resolves in the Project and in a parent Layer, an unknown name does not, extension handling, a drive-letter path value, and the cache refresh
+    - Do not add brush animation names (Requirement 6.10)
+    - _Requirements: 6.4, 6.7, 6.10_
+  - [ ] 13.4 Check declared references inside block Definitions
+    - Give `screens.validate_screen` and `validate_blocks` the chain lookup that `validator.validate` uses and check declared reference fields against it, reporting an unresolved value with the existing unresolved-reference code and severity; an empty value is not reported; record each lookup in the same dependency tracker as the entity path so edits to a referenced file revalidate the screen
+    - Tests: resolved name, unresolved name, empty value, incomplete Chain (no unresolved report, as for entity files), and unchanged results for screens with no reference field
+    - _Requirements: 6.5, 6.8_
+  - [ ] 13.5 Declare the audited keys as references
+    - In `definitions/window.json`, `player_themes.json`, `galaxy.json`, `galaxy_scenario_def.json`, `constants.json`, `starscape.json`, `particle.json`, `sound_data.json` and any other Definition the audit lists, declare each key as a reference of the kind the audit recorded, using the maintainer's decisions: the `sharedCapitalShip` keys are `Entity`, `homePlanetType` is `GalaxyDesign`; leave the pictureGroup, themeGroup, `overrideRaceName` race-token and `textureAnimationSpawnType` keys undeclared as the audit found no kind for them; record each change in `PROVENANCE.json`
+    - Every key whose surveyed values all resolve gets the unresolved-reference report (Requirement 6.8); keys with unresolved surveyed values get popups and links only
+    - Tests per Definition touched: a popup with link for a resolved value, go-to-definition, no popup for an unresolved name, unchanged results for files that resolve, and `tests/test_bundled_definitions.py` and the golden baseline still pass; run the Reference Root golden tests and report any new Diagnostic they produce instead of editing the baseline
     - Check front-end parity (CLI, MCP and LSP) for a changed validation result
-    - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6_
-
+    - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.8, 6.9_
 - [ ] 14. Release 0.3.1
   - [~] 14.1 Document and release 0.3.1
     - Describe the research mismatch Diagnostic and how to disable it, and the popups and links for every file reference, in the root `README.md` and in `vscode-extension/README.md`
@@ -222,7 +231,9 @@ Conventions for every task:
     { "id": 15, "tasks": ["13.1"] },
     { "id": 16, "tasks": ["13.2"] },
     { "id": 17, "tasks": ["13.3"] },
-    { "id": 18, "tasks": ["14.1"] }
+    { "id": 18, "tasks": ["13.4"] },
+    { "id": 19, "tasks": ["13.5"] },
+    { "id": 20, "tasks": ["14.1"] }
   ]
 }
 ```

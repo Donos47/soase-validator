@@ -102,6 +102,10 @@ The README's diagnostic code review item is out of scope. The maintainer is doin
 4. THE feature SHALL resolve a name the same way the Engine resolves the same reference kind elsewhere, including any extension handling of that kind.
 5. WHERE the survey shows that every value of a key in the Reference Root and the Known-Good Mods resolves, THE Engine SHALL report an unresolved value of that key like any other unresolved reference of that kind; otherwise THE feature SHALL stop and report for that key instead of enforcing the rule.
 6. THE popup text SHALL NOT expose a machine-specific absolute path other than inside the link target.
+7. THE Engine SHALL resolve font names (`Font/*.font`), pipeline effect names (`PipelineEffect/*.fx`) and texture animation names (`TextureAnimations/*.texanim`) as reference kinds, so that keys holding them produce popups and links like other file references.
+8. THE Engine SHALL enforce the unresolved-reference report for every key whose surveyed values, in the Reference Root and in the Known-Good Mods, all resolve, regardless of how few distinct values the key has.
+9. THE `sharedCapitalShip` keys of `.window` files SHALL resolve as entity names, and `homePlanetType` of `.galaxy` files SHALL resolve as a galaxy design name defined in the galaxy scenario definition.
+10. THE feature SHALL NOT resolve brush animation names (`animation-<Name>` headers in `.brushanimations` files) in this specification.
 
 ## Implementation Order
 
@@ -112,7 +116,7 @@ The README's diagnostic code review item is out of scope. The maintainer is doin
 
 ## Open Questions
 
-0. Requirement 6: which of the file-naming keys of `.window` files name a kind the Engine resolves today (brushes, textures, sounds)? Resolved by the audit in task 13.1.
+0. Requirement 6, criterion 10: brush animation names (4 keys in two `.window` files, defined in one `.brushanimations` file) have no popup until a later specification adds a name source for header-suffix names.
 
 1. Requirement 2: what is a Manifest Entry exactly, and does the existing manifest parser expose each entry's span for hover? To be resolved in the design.
 2. Requirement 5: does the plugin's research cost settings match the Research Cost Block exactly? Resolved by the survey in acceptance criterion 1.
