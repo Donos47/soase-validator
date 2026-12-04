@@ -326,6 +326,19 @@ npm run test
 
 Newest first. Releases without a date are not yet published.
 
+### 0.3.2 - 2026-12-04
+
+#### Fixed
+
+- Accept a key that several selected branches declare once per declaration. The second `buffType` of an Ability, in the `aiUseTime` branch, in the `aiUseTargetCondition` `HasBuff` branch or in both, no longer gives `SOASE-V070`, and a `DoDamage` with the `OnDamageTaken` trigger no longer gives `SOASE-V060` for its own `damageType`.
+- Accept the player names of the Chain's `GalaxyScenarioDef` as the `owner` of a planet in a `.galaxy` file. A name that no player block and no `GalaxyScenarioDef` declares is now reported as `SOASE-R010` instead of `SOASE-V050`.
+- Ignore files in the binary format: a file whose first line is `BIN` or `BIN2` is not parsed and gives no Diagnostics.
+- Validate files with a `TXT` header, other than `.galaxy`, with the Rebellion 185 rules when the project is newer. Fields added in Rebellion 193, such as the minor faction fields of `SpawnShipsAtPlanet`, are no longer reported as missing in them.
+
+#### Changed
+
+- `damageType` directly after the `OnDamageTaken` trigger is accepted for `ConvertDamageToAntiMatter` only.
+
 ### 0.3.1 - 2026-12-04
 
 #### Added
