@@ -37,7 +37,8 @@ def test_resolved_name_names_the_providing_layer_and_quoted_range(tmp_path: Path
     result = manifest_hover("entity.manifest", text, Position(2, 14), [_index(tmp_path / "base")])
 
     assert result is not None
-    assert result.contents == "File `a.entity` is provided by Layer `base`."
+    uri = (tmp_path / "base" / "GameInfo" / "a.entity").as_uri()
+    assert result.contents == f"File [a.entity]({uri}) is provided by Layer `base`."
     assert result.range == Range(Position(2, 11), Position(2, 21))
 
 
@@ -50,8 +51,10 @@ def test_name_in_higher_layer_overrides_lower_layer(tmp_path: Path) -> None:
     result = manifest_hover("entity.manifest", text, Position(2, 12), indexes)
 
     assert result is not None
+    uri = (tmp_path / "mod" / "GameInfo" / "A.ENTITY").as_uri()
     assert result.contents == (
-        "File `a.entity` is provided by Layer `mod`. It overrides the same name in Layer `base`."
+        f"File [a.entity]({uri}) is provided by Layer `mod`."
+        " It overrides the same name in Layer `base`."
     )
 
 
@@ -128,7 +131,9 @@ def test_every_manifest_type_resolves_by_file_existence(
         manifest, text.replace(name, "Nope"), Position(2, len(name_key) + 3), indexes
     )
 
-    assert found is not None and "is provided by Layer `base`" in found.contents
+    assert found is not None
+    assert (tmp_path / "base" / file).as_uri() in found.contents
+    assert "is provided by Layer `base`" in found.contents
     assert missing is not None and missing.contents == "No Layer provides `Nope`."
 
 
@@ -148,4 +153,23 @@ def test_engine_hover_dispatches_manifest_files(tmp_path: Path) -> None:
     result = engine.hover(manifest, manifest.read_text(encoding="utf-8"), Position(2, 14))
 
     assert result is not None
-    assert result.contents == "File `a.entity` is provided by Layer `project`."
+    uri = (project / "GameInfo" / "a.entity").as_uri()
+    assert result.contents == f"File [a.entity]({uri}) is provided by Layer `project`."
+
+
+def test_link_targets_a_file_with_spaces_and_brackets_and_prose_has_no_path(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "my mods (x) [y]"
+    file = _write(root, "GameInfo/a [b] (c).entity")
+    text = _manifest("entityNameCount", "entityName", "a [b] (c).entity")
+
+    result = manifest_hover("entity.manifest", text, Position(2, 14), [_index(root)])
+
+    assert result is not None
+    uri = file.as_uri().replace("(", "%28").replace(")", "%29")
+    assert result.contents == (
+        f"File [a \\[b\\] (c).entity]({uri}) is provided by Layer `{root.name}`."
+    )
+    prose = result.contents.replace(uri, "")
+    assert "my mods" not in prose.replace(root.name, "")

@@ -29,6 +29,7 @@ from pathlib import Path, PurePath
 
 from soase_validator.engine.config import ManifestPrefs
 from soase_validator.engine.diagnostics import M010, M020, M030, M040
+from soase_validator.engine.links import link
 from soase_validator.engine.model import Diagnostic, HoverResult, Position, Range, Severity
 from soase_validator.engine.parser import Node, StringValue, parse
 from soase_validator.engine.refindex import (
@@ -876,22 +877,23 @@ def manifest_hover(
             return HoverResult(_unresolved_text(entry.name), span)
         top = found[-1][0].layer.name
         below = found[-2][0].layer.name if len(found) > 1 else None
-        return HoverResult(_provided_text(entry.name, top, below), span)
+        return HoverResult(_provided_text(entry.name, found[-1][1], top, below), span)
     return None
 
 
-def _provided_text(name: str, layer: str, overrides: str | None) -> str:
+def _provided_text(name: str, file: Path, layer: str, overrides: str | None) -> str:
     """Build the popup text for a name that a Layer provides.
 
     Args:
         name: The listed name.
+        file: The file in the highest providing Layer.
         layer: Name of the highest providing Layer.
         overrides: Name of the next lower providing Layer, if any.
 
     Returns:
-        The popup text.
+        The popup text, with the name linked to the file.
     """
-    body = f"File `{name}` is provided by Layer `{layer}`."
+    body = f"File {link(name, file)} is provided by Layer `{layer}`."
     if overrides is not None:
         body += f" It overrides the same name in Layer `{overrides}`."
     return body
