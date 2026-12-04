@@ -138,3 +138,16 @@ def test_a_plan_problem_fails_and_writes_nothing(
     assert code == 1
     assert "tier 9" in captured.err
     assert file.read_bytes() == before
+
+
+def test_an_invalid_unrelated_setting_does_not_block_the_plan(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = _project(tmp_path, _OFF_COST)
+    (root / "soase.json").write_text(json.dumps({"numeric": 3}), encoding="utf-8")
+
+    code = main(["research", "standardize", str(root)], _engine(tmp_path))
+
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "BaseCost.credits: 900.000000 -> 800.000000" in out

@@ -792,3 +792,15 @@ def test_research_standardize_rejects_invalid_settings_and_writes_nothing(
     assert result["backups"] == []
     assert file.read_text(encoding="utf-8") == before
     assert not Path(str(file) + ".old").exists()
+
+
+def test_research_standardize_ignores_invalid_unrelated_settings(tmp_path: Path) -> None:
+    engine = _engine(tmp_path)
+    (tmp_path / "soase.json").write_text(json.dumps({"numeric": 3}), encoding="utf-8")
+    off = _TIER_2_STANDARD.replace("credits 800.000000", "credits 1.000000")
+    _write(tmp_path, "a.entity", _research_subject(off))
+
+    result = _call(engine, "research_standardize", {"path": str(tmp_path)})
+
+    assert "error" not in result
+    assert [e["key"] for e in result["edits"]] == ["BaseCost.credits"]

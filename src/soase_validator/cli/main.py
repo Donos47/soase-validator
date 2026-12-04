@@ -406,11 +406,7 @@ def _run_research_standardize(args: argparse.Namespace, engine: Engine) -> int:
     """
     project = Path(args.path)
     try:
-        invalid = [
-            problem
-            for problem in engine.resolve_settings(project).problems
-            if problem.setting.startswith("research")
-        ]
+        invalid = engine.research_settings_problems(project)
         if invalid:
             for problem in invalid:
                 _print_error(f"{problem.setting}: {problem.message}")

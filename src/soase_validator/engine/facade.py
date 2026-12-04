@@ -751,6 +751,25 @@ class Engine:
             self.on_file_saved(record.manifest_path)
         return records
 
+    def research_settings_problems(self, project: Path) -> list[config.ConfigProblem]:
+        """List the invalid ``research`` settings that make a research plan unreliable.
+
+        Problems with other settings do not affect research costs and are
+        not listed.
+
+        Args:
+            project: A directory or file of the Project.
+
+        Returns:
+            The problems whose setting name starts with ``research``; empty
+            when the research settings are valid.
+        """
+        return [
+            problem
+            for problem in self.resolve_settings(project).problems
+            if problem.setting.startswith("research")
+        ]
+
     def research_plan(self, project: Path) -> ResearchPlan:
         """Plan the standardization of research subject costs.
 

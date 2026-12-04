@@ -423,7 +423,7 @@ def create_server(engine: Engine | None = None) -> MCPServer:
             write: Write the changes instead of only reporting them.
         """
         location = Path(path)
-        config_problems = backend.resolve_settings(location).problems
+        config_problems = backend.research_settings_problems(location)
         if config_problems:
             return {
                 "error": "invalid settings; nothing was written",
