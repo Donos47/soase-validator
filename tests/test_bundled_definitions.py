@@ -311,7 +311,35 @@ def test_manifest_rules_content() -> None:
         assert all(isinstance(n, str) for n in rule.get("neverGoverned", []))
 
 
+def test_unlisted_by_base_game_lists_are_names_only() -> None:
+    rules = _read("manifest_rules.json")
+    for manifest, rule in rules.items():
+        names = rule["unlistedByBaseGame"]
+        folded = [n.casefold() for n in names]
+        assert len(folded) == len(set(folded)), manifest
+        extensions = rule["governs"].get("extensions", [])
+        for name in names:
+            assert "/" not in name and "\\" not in name, name
+            has_extension = name.casefold().endswith(tuple(e.casefold() for e in extensions))
+            assert has_extension == rule["includesExtension"], name
+        never = {n.casefold() for n in rule.get("neverGoverned", [])}
+        full = {f"{n}{e}".casefold() for n in folded for e in ("", *extensions)}
+        assert never.isdisjoint(full), manifest
+
+
 def test_versions_file_present() -> None:
     versions = _read("versions.json")
     assert versions["audit_status"]["rebellion-1.98"] == "audited"
     assert "overrides" in versions
+
+
+def test_version_gate_verification_is_recorded() -> None:
+    from soase_validator.engine.versions import GATE_TOKENS, GameVersion, capabilities
+
+    versions = _read("versions.json")
+    assert set(versions["unverified"]) <= GATE_TOKENS
+    assert set(versions["evidence"]) == GATE_TOKENS
+    for token in versions["unverified"]:
+        assert versions["evidence"][token].startswith("unverified")
+    assert versions["overrides"] == {}
+    assert capabilities(GameVersion.REBELLION_198) == capabilities(GameVersion.REBELLION_194)

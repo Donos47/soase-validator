@@ -9,5 +9,24 @@
     "rebellion-1.98": "audited"
   },
   "overrides": {},
-  "unverified": []
+  "unverified": [
+    "EntrenchmentOnly",
+    "NotRebellion",
+    "NotDiplomacyOrRebellion",
+    "Rebellion185",
+    "Rebellion194"
+  ],
+  "evidence": {
+    "Vanilla": "excluded from 1.98: allowing it makes real files fail ordering checks",
+    "Entrenchment": "satisfied by 1.98: removing it makes real files fail",
+    "Diplomacy": "satisfied by 1.98: removing it makes real files fail",
+    "DiplomacyOnly": "excluded from 1.98: allowing it makes real files fail on unknown keys",
+    "Rebellion": "satisfied by 1.98: removing it makes real files fail",
+    "Rebellion193": "satisfied by 1.98: removing it makes real files fail",
+    "Rebellion185": "unverified: no real file separates a 185 rule from a 193 rule",
+    "Rebellion194": "unverified: no Definition carries this token",
+    "EntrenchmentOnly": "unverified: no real file uses a key it gates",
+    "NotRebellion": "unverified: no real file uses a key it gates",
+    "NotDiplomacyOrRebellion": "unverified: no real file uses a key it gates"
+  }
 }

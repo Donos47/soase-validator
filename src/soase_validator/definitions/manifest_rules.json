@@ -5,14 +5,45 @@
     "includesExtension": true,
     "example": "X.entity",
     "governs": {"directory": "GameInfo", "extensions": [".entity"]},
-    "unlistedByBaseGame": []
+    "unlistedByBaseGame": [
+      "AbilityConvertMines.entity",
+      "AbilityPirateEmbargo.entity",
+      "AbilitySacrifice.entity",
+      "AbilityTargetAntimatterTanks.entity",
+      "AbilityTargetBackupGenerators.entity",
+      "AbilityTargetComputerCore.entity",
+      "AbilityTargetShieldGenerators.entity",
+      "BuffConvertMinesSelf.entity",
+      "BuffConvertMinesTarget.entity",
+      "BuffSettlersBonus.entity",
+      "BuffTargetAntimatterTanksSelf.entity",
+      "BuffTargetAntimatterTanksTarget.entity",
+      "BuffTargetBackupGeneratorsSelf.entity",
+      "BuffTargetBackupGeneratorsTarget.entity",
+      "BuffTargetComputerCoreSelf.entity",
+      "BuffTargetComputerCoreTarget.entity",
+      "BuffTargetShieldGeneratorsSelf.entity",
+      "BuffTargetShieldGeneratorsTarget.entity",
+      "RESEARCHSUBJECT_ABILITYACCESS_SACRIFICE.entity",
+      "RESEARCHSUBJECT_CORVETTEACCESS_TECH.entity",
+      "RESEARCHSUBJECT_PACTBONUS_MISSILE.entity",
+      "RESEARCHSUBJECT_PACTBONUS_SHIPSTRUCTUREMAX.entity",
+      "RESEARCHSUBJECT_PACTBONUS_SHIPSTRUCTUREREGEN.entity",
+      "RESEARCHSUBJECT_PACTBONUS_STRIKECRAFT.entity",
+      "RESEARCHSUBJECT_PACTUNLOCK_MISSILE.entity",
+      "RESEARCHSUBJECT_PACTUNLOCK_SHIPSTRUCTUREMAX.entity",
+      "RESEARCHSUBJECT_PACTUNLOCK_SHIPSTRUCTUREREGEN.entity",
+      "RESEARCHSUBJECT_PACTUNLOCK_STRIKECRAFT.entity",
+      "RESEARCHSUBJECT_TITANFACTORYACCESS_TECH.entity"
+    ]
   },
   "brush.manifest": {
     "countKey": "brushFileCount",
     "nameKey": "brushFile",
     "includesExtension": true,
     "example": "X.brushes",
-    "governs": {"directory": "Window", "extensions": [".brushes"]}
+    "governs": {"directory": "Window", "extensions": [".brushes"]},
+    "unlistedByBaseGame": []
   },
   "galaxy.manifest": {
     "countKey": "fileCount",
@@ -20,27 +51,40 @@
     "includesExtension": false,
     "example": "Name",
     "governs": {"directory": "Galaxy", "extensions": [".galaxy"]},
-    "neverGoverned": ["FrontEnd.galaxy"]
+    "neverGoverned": ["FrontEnd.galaxy"],
+    "unlistedByBaseGame": [
+      "RandomTemplate",
+      "Star of War Fair",
+      "Tutorial-AdvancedDefense",
+      "Tutorial-AdvancedInterface",
+      "Tutorial-AdvancedResourcing",
+      "Tutorial-BasicGameplay",
+      "Tutorial-Diplomacy",
+      "Tutorial-Resourcing"
+    ]
   },
   "playerPictures.manifest": {
     "countKey": "fileCount",
     "nameKey": "fileName",
     "includesExtension": true,
     "example": "X.playerPictures",
-    "governs": {"directory": "Window", "extensions": [".playerPictures"]}
+    "governs": {"directory": "Window", "extensions": [".playerPictures"]},
+    "unlistedByBaseGame": []
   },
   "playerThemes.manifest": {
     "countKey": "fileCount",
     "nameKey": "fileName",
     "includesExtension": true,
     "example": "X.playerThemes",
-    "governs": {"directory": "Window", "extensions": [".playerThemes"]}
+    "governs": {"directory": "Window", "extensions": [".playerThemes"]},
+    "unlistedByBaseGame": []
   },
   "skybox.manifest": {
     "countKey": "meshFileCount",
     "nameKey": "meshFileName",
     "includesExtension": true,
     "example": "SkyboxBackdrop2.MESH",
-    "governs": {"identifiedBy": "skyboxbackdropdata.meshName"}
+    "governs": {"identifiedBy": "skyboxbackdropdata.meshName"},
+    "unlistedByBaseGame": []
   }
 }

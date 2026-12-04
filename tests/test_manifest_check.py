@@ -342,3 +342,44 @@ def test_front_end_galaxy_is_exempt_in_a_lower_layer_manifest_too(tmp_path):
     _write(overlay, "Galaxy/frontend.galaxy")
 
     assert manifest_check([_index(base, "mod"), _index(overlay)]) == []
+
+
+def test_bundled_unlisted_entity_is_not_reported_but_another_unlisted_entity_is(tmp_path):
+    rule = rule_for("entity.manifest")
+    assert rule is not None and rule.unlisted_by_base_game
+    listed_by_rule = rule.unlisted_by_base_game[0]
+    root = tmp_path / "mod"
+    _write(root, "entity.manifest", _entities([]))
+    _write(root, f"GameInfo/{listed_by_rule.upper()}")
+    _write(root, "GameInfo/NotOnTheList.entity")
+
+    found = manifest_check([_index(root)])
+
+    assert [d.file.name for d in found] == ["NotOnTheList.entity"]
+
+
+def test_bundled_unlisted_galaxy_is_matched_without_extension(tmp_path):
+    rule = rule_for("galaxy.manifest")
+    assert rule is not None and rule.unlisted_by_base_game
+    name = rule.unlisted_by_base_game[0]
+    root = tmp_path / "mod"
+    _write(root, "galaxy.manifest", _manifest("fileCount", "fileName", []))
+    _write(root, f"Galaxy/{name}.galaxy")
+    _write(root, "Galaxy/NotOnTheList.galaxy")
+
+    found = manifest_check([_index(root)])
+
+    assert [d.file.name for d in found] == ["NotOnTheList.galaxy"]
+
+
+def test_bundled_unlisted_name_of_one_manifest_does_not_exempt_another_type(tmp_path):
+    rule = rule_for("galaxy.manifest")
+    assert rule is not None and rule.unlisted_by_base_game
+    name = rule.unlisted_by_base_game[0]
+    root = tmp_path / "mod"
+    _write(root, "entity.manifest", _entities([]))
+    _write(root, f"GameInfo/{name}.entity")
+
+    found = manifest_check([_index(root)])
+
+    assert [d.file.name for d in found] == [f"{name}.entity"]
