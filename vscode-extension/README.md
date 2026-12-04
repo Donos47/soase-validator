@@ -29,10 +29,19 @@ The extension registers the language `soase` for these file extensions:
   an error, a missing key is a warning, and a `.window` file that matches no
   screen Definition is reported as `SOASE-V090`.
 - `.playerThemes` files are validated against a closed set of keys.
-- `.manifest` files are colored. Hovering a manifest entry shows which Layer
-  provides the file. Manifest checks and sync are also available as
+- `.manifest` files are colored. Hovering a quoted entry name shows which Layer
+  provides the file, and the Layer it overrides when a lower Layer provides the
+  same name. This works for every manifest type (entity, brush, galaxy,
+  playerPictures, playerThemes and skybox). An entry that no Layer provides gets
+  a popup saying so. When a declared Layer is missing or unusable, an
+  unresolved entry gets no popup and no unresolved-entry diagnostic, and the
+  manifest carries the `SOASE-C030` notice. Manifest checks and sync are also
+  available as
   `soase-validator manifest check` and `soase-validator manifest sync` from the
   command line.
+- The file name in a reference popup or a manifest popup is a link to the file
+  in the providing Layer. Selecting it opens the same file as go-to-definition.
+  When no file provides the name, it is plain text.
 - `.mesh` files are colored when the file is text. Binary meshes are not opened
   as text by VS Code, so they are never colored or validated.
 
@@ -173,6 +182,12 @@ These are forwarded to the server, using the `soase.json` key names:
 - `soase-validator.reportOverrides`
 - `soase-validator.suppressLimitedReferenceNotice`
 
+The research cost settings (`research.tiers`) are not an editor setting. Set
+them in `soase.json`; see
+[Research costs](../README.md#research-costs). The command
+`soase-validator research standardize <path> [--write]` and the MCP tool
+`research_standardize` apply them, and the extension has no command for it.
+
 Layer aliases (`aliases`) are not an editor setting. The server reads them only
 from the user-level `config.json`, which `soase-validator config show` locates.
 The `soase-validator config` command has no subcommand that writes aliases, so
@@ -303,6 +318,80 @@ npm run test
 - `npm run test` compiles, then runs the unit and property tests and the VS Code
   host tests.
 
+## Changelog
+
+Newest first. Releases without a date are not yet published.
+
+### 0.3.0 - 2026-12-04
+
+#### Added
+
+- Validate `.window` files with a Definition for each screen file. A `.window` file with no matching screen Definition is reported as `SOASE-V090`.
+- Validate `.playerThemes` files against a closed set of keys.
+- Syntax coloring in VS Code for `.window`, `.playerThemes`, `.manifest` and text `.mesh` files.
+- Hover popups on every manifest type that name the Layer providing the entry.
+- Clickable file names in reference and manifest popups that open the file in the providing Layer.
+- `research.tiers` settings for the Research Cost Block of each research tier.
+- The `research standardize` command and the `research_standardize` MCP tool, which set research costs in the Project Layer (dry run by default).
+
+#### Changed
+
+- `.mesh` files are never validated.
+
+#### Fixed
+
+- `SOASE-M020` is no longer reported for manifest entries when the Chain is incomplete.
+- `SOASE-C030` is reported on manifest files when the Chain is incomplete.
+
+#### Security
+
+- Updated development dependencies of the VS Code extension to resolve the critical `cross-spawn` advisory.
+
+### 0.2.1 - 2026-11-10
+
+#### Added
+
+- `versions` lists the Game Version gate tokens that the Rebellion 1.98 data cannot verify, with the readings documented in `docs/version-gates.md`.
+
+#### Changed
+
+- The packaged VS Code README names ZombiesRus5 and records the permission for the credited works.
+
+#### Fixed
+
+- `SOASE-M010` is no longer reported for base game entity and galaxy files that the base game manifests leave unlisted.
+
+### 0.2.0 - 2026-11-08
+
+#### Added
+
+- Syntax coloring in VS Code for supported SoaSE files, using a TextMate grammar that works without the language server.
+
+#### Fixed
+
+- A Texture name written as `.dds` or `.tga` resolves to the file with the other extension in `Textures`.
+- Removed an invalid member from the Galaxy `recommendedGameType` values.
+
+### 0.1.1 - 2026-11-10
+
+#### Added
+
+- A `NOTICE` file crediting ZombiesRus5, GoaFan77, Stardock Entertainment and Ironclad Games.
+- The VS Code extension icon.
+
+#### Changed
+
+- `LICENSE` states the scope of the MIT License.
+
+### 0.1.0 - 2026-11-08
+
+Beta release candidate.
+
+#### Added
+
+- The Engine, the `soase-validator` command-line tool, the `soase-validator-lsp` language server and the `soase-validator-mcp` MCP server.
+- Validation of text mod files against bundled Definitions, reference resolution across a Chain of Layers, manifest check and sync, and completion, hover and go-to-definition.
+- A VS Code extension that starts the language server through `uvx`, exposes the `soase.json` settings in the editor, and works in VS Code 1.131 or later and in Kiro.
 ## Credits
 
 This extension builds on the work of others.

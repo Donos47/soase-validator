@@ -94,6 +94,7 @@ soase-validator config set-reference-root ROOT [--game-version V] [--path P] [--
 soase-validator config show [--path P]
 soase-validator manifest check [--path P]
 soase-validator manifest sync [--path P] [--write] [--remove-stale]
+soase-validator research standardize PATH [--write]
 soase-validator versions
 ```
 
@@ -102,6 +103,15 @@ soase-validator versions
 - `manifest sync` is a dry run that prints a diff. With `--write` it saves each
   changed manifest after copying the old one to `<name>.old`. It adds missing
   names and removes stale entries only with `--remove-stale`.
+- `research standardize` sets the Research Cost Block of the research subjects
+  in the Project Layer at `PATH` to the `research.tiers` settings (see
+  [Research costs](#research-costs)). It is a dry run that prints the planned
+  changes. With `--write` it saves each changed file after copying the old one
+  to `<name>.old`. Parent Layers and Reference Roots are never changed. The exit
+  status is 0 when the costs are already standard, after a dry run and after a
+  successful write. It is 1, with nothing written, when a `research.tiers`
+  setting is invalid, when the plan reports a problem, or when reading or writing
+  fails.
 
 - `validate` checks files and directories with the same Engine as the MCP
   `validate_file` and `validate_directory` tools, so the Diagnostics are
@@ -162,6 +172,7 @@ unless you pass `--overwrite`.
 | `manifest.exemptUnreferenced` | Patterns exempt from `SOASE-M020` | none |
 | `reportOverrides` | Report Project files that override a lower Layer (`SOASE-C040`) | `false` |
 | `suppressLimitedReferenceNotice` | Hide `SOASE-C030` | `false` |
+| `research.tiers` | Research Cost Block values per research tier, 0 to 7 (see [Research costs](#research-costs)) | the base game values per tier |
 
 Relative paths in a file resolve against the directory holding that file. A
 leading `~` and `%VAR%`, `$VAR` and `${VAR}` references are expanded.
@@ -170,6 +181,53 @@ A parent Layer directory may carry its own `soase.json` with an `extends` list
 of further Layers. Those are spliced beneath it, and cycles are reported as
 `SOASE-C010`. The Chain is built only from configuration; the game's
 `EnabledMods.txt` is never read.
+
+### Research costs
+
+`research.tiers` in `soase.json` sets the Research Cost Block that
+`research standardize` writes for each research tier, 0 to 7. Each tier is an
+object with these keys:
+
+| Key | Meaning |
+| --- | --- |
+| `baseUpgradeTime` | `BaseUpgradeTime` |
+| `perLevelUpgradeTime` | `PerLevelUpgradeTime` |
+| `baseCost` | `BaseCost`, an object with `credits`, `metal` and `crystal` |
+| `perLevelCostIncrease` | `PerLevelCostIncrease`, an object with `credits`, `metal` and `crystal` |
+
+The defaults are the plugin's values, which equal the most common base game
+value for each tier:
+
+| Tier | `baseUpgradeTime` | `perLevelUpgradeTime` | `baseCost` (credits, metal, crystal) | `perLevelCostIncrease` (credits, metal, crystal) |
+| --- | --- | --- | --- | --- |
+| 0 | 40 | 5 | 400, 0, 25 | 100, 0, 25 |
+| 1 | 45 | 5 | 600, 50, 100 | 100, 25, 25 |
+| 2 | 50 | 5 | 800, 100, 175 | 100, 25, 25 |
+| 3 | 60 | 5 | 1000, 150, 250 | 100, 25, 25 |
+| 4 | 75 | 10 | 1200, 200, 325 | 100, 25, 25 |
+| 5 | 90 | 10 | 1400, 250, 400 | 100, 25, 25 |
+| 6 | 105 | 10 | 1600, 300, 475 | 100, 25, 25 |
+| 7 | 120 | 10 | 1800, 350, 550 | 100, 25, 25 |
+
+An override replaces only the keys it names. Every other key keeps the value
+from the next source in the precedence order below, or the default. This
+example changes the tier 2 base credits and the tier 3 upgrade time:
+
+```json
+{
+  "research": {
+    "tiers": {
+      "2": { "baseCost": { "credits": 900 } },
+      "3": { "baseUpgradeTime": 70 }
+    }
+  }
+}
+```
+
+A tier or key that does not exist, a value that is not a number and a
+`research` or `tiers` entry that is not an object are config problems. They
+appear in `soase-validator config show`, and `research standardize` writes
+nothing while one exists.
 
 ### Where settings come from
 
@@ -211,7 +269,11 @@ the Layers you declare. A name that none of those Layers provides is reported as
 configure a Reference Root that provides it. If a configured Layer or Reference
 Root directory is missing or unusable, the Chain is incomplete: unresolved
 references are not reported, and a single `SOASE-C030` notice per file lists the
-missing Layers. With a Reference Root and parent Layers configured, references
+missing Layers. The same holds for manifests: `manifest check` and
+`validate_file` do not report a manifest entry that no Layer provides
+(`SOASE-M020`), and `validate_file` adds the `SOASE-C030` notice to a
+`.manifest` file. The manifest hover popup shows nothing for an entry that no
+available Layer provides. With a Reference Root and parent Layers configured, references
 resolve across the whole Chain, the highest Layer winning, and `manifest check`
 considers files and manifests from every Layer.
 
@@ -268,6 +330,16 @@ The language server (`soase-validator-lsp`) speaks LSP over stdio. It provides
 diagnostics, completion, hover help, go-to-definition and a quick fix that adds
 a file missing from its manifest.
 
+Hovering a reference in an entity file shows the file that provides it, and
+hovering a quoted name in a manifest shows the Layer that provides that entry.
+Manifest popups work for every manifest type (entity, brush, galaxy,
+playerPictures, playerThemes and skybox). The popup names the highest Layer that
+provides the file and, when a lower Layer provides the same name, the Layer it
+overrides. A name that no Layer provides gets a popup saying so, unless the
+Chain is incomplete. The file name in a reference or manifest popup is a link to
+the file in the providing Layer, and it opens the same file as go-to-definition.
+When no file provides the name, the name is plain text.
+
 For VS Code's built-in MCP support, add the server to `.vscode/mcp.json`:
 
 ```json
@@ -306,6 +378,7 @@ Tools:
 | `get_config` | Effective configuration and Chain |
 | `set_reference_root` | Set the Reference Root of a Game Version |
 | `edit_layers` | Add, remove, move or reorder parent Layers |
+| `research_standardize` | Plan, and with `write` apply, research cost standardization in the Project Layer (dry run by default) |
 | `versions` | Game Versions with audit status |
 
 The server also serves each structure Definition as a resource at
@@ -359,16 +432,83 @@ configuration, `M` manifest, `D` Definition load, `X` internal.
 
 Planned, not yet available:
 
-- Research tier cost standardization
-- Add syntax highlighting and validation for: 
-  - .window
-  - .playerthemes
-  - .manifest
-- Add syntax hightlighting only for .mesh
-- if possible, make entity links clickable in popups that define where they come from
-- Review and revise code severities, numbering, and descriptions.
-- consolidate MCP tools to reduce token overhead  
+- Review and revise Diagnostic code severities, numbering and descriptions.
+- Consolidate MCP tools to reduce token overhead.
 
+## Changelog
+
+Newest first. Releases without a date are not yet published.
+
+### 0.3.0 - 2026-12-04
+
+#### Added
+
+- Validate `.window` files with a Definition for each screen file. A `.window` file with no matching screen Definition is reported as `SOASE-V090`.
+- Validate `.playerThemes` files against a closed set of keys.
+- Syntax coloring in VS Code for `.window`, `.playerThemes`, `.manifest` and text `.mesh` files.
+- Hover popups on every manifest type that name the Layer providing the entry.
+- Clickable file names in reference and manifest popups that open the file in the providing Layer.
+- `research.tiers` settings for the Research Cost Block of each research tier.
+- The `research standardize` command and the `research_standardize` MCP tool, which set research costs in the Project Layer (dry run by default).
+
+#### Changed
+
+- `.mesh` files are never validated.
+
+#### Fixed
+
+- `SOASE-M020` is no longer reported for manifest entries when the Chain is incomplete.
+- `SOASE-C030` is reported on manifest files when the Chain is incomplete.
+
+#### Security
+
+- Updated development dependencies of the VS Code extension to resolve the critical `cross-spawn` advisory.
+
+### 0.2.1 - 2026-11-10
+
+#### Added
+
+- `versions` lists the Game Version gate tokens that the Rebellion 1.98 data cannot verify, with the readings documented in `docs/version-gates.md`.
+
+#### Changed
+
+- The packaged VS Code README names ZombiesRus5 and records the permission for the credited works.
+
+#### Fixed
+
+- `SOASE-M010` is no longer reported for base game entity and galaxy files that the base game manifests leave unlisted.
+
+### 0.2.0 - 2026-11-08
+
+#### Added
+
+- Syntax coloring in VS Code for supported SoaSE files, using a TextMate grammar that works without the language server.
+
+#### Fixed
+
+- A Texture name written as `.dds` or `.tga` resolves to the file with the other extension in `Textures`.
+- Removed an invalid member from the Galaxy `recommendedGameType` values.
+
+### 0.1.1 - 2026-11-10
+
+#### Added
+
+- A `NOTICE` file crediting ZombiesRus5, GoaFan77, Stardock Entertainment and Ironclad Games.
+- The VS Code extension icon.
+
+#### Changed
+
+- `LICENSE` states the scope of the MIT License.
+
+### 0.1.0 - 2026-11-08
+
+Beta release candidate.
+
+#### Added
+
+- The Engine, the `soase-validator` command-line tool, the `soase-validator-lsp` language server and the `soase-validator-mcp` MCP server.
+- Validation of text mod files against bundled Definitions, reference resolution across a Chain of Layers, manifest check and sync, and completion, hover and go-to-definition.
+- A VS Code extension that starts the language server through `uvx`, exposes the `soase.json` settings in the editor, and works in VS Code 1.131 or later and in Kiro.
 ## Game files
 
 This project does not distribute game assets or base game files. To resolve
