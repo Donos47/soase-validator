@@ -28,6 +28,12 @@ Codes produced
     Invalid value, a block where a value is expected, or a value where a
     block is expected (on the value, or on the key when there is no value).
 
+``SOASE-R010``
+    Value of a field that declares a reference kind and that the lookup
+    reports as not found (on the value). An empty value, a value the lookup
+    cannot decide (incomplete Chain) and the other exemptions of
+    ``references.is_unresolved_reference`` report nothing.
+
 Walk rules
 ----------
 * Only the top-level ``SinsArchiveVersion`` of a ``TXT2`` file is accepted
@@ -41,10 +47,16 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
-from soase_validator.engine.diagnostics import CODE_CATALOGUE, V020, V040, V050, V090
+from soase_validator.engine.diagnostics import CODE_CATALOGUE, R010, V020, V040, V050, V090
 from soase_validator.engine.model import Diagnostic, Severity, Span
-from soase_validator.engine.parser import Node, ParsedFile
+from soase_validator.engine.parser import Node, ParsedFile, StringValue
 from soase_validator.engine.primitives import PRIMITIVE_CHECKS, NumericPrefs, PrimitiveResult
+from soase_validator.engine.references import (
+    REFERENCE_KINDS,
+    NullReferenceLookup,
+    ReferenceLookup,
+    is_unresolved_reference,
+)
 from soase_validator.engine.registry import BlockDef, FieldDef, Registry, StructureDef
 from soase_validator.engine.registry import Node as DefNode
 
@@ -92,13 +104,22 @@ def _describe(path: tuple[str, ...]) -> str:
 class _ScreenWalker:
     """Single-use state for one ``validate_screen`` call."""
 
-    def __init__(self, subject: str, file: Path, numeric: NumericPrefs) -> None:
+    def __init__(
+        self,
+        subject: str,
+        file: Path,
+        numeric: NumericPrefs,
+        lookup: ReferenceLookup,
+        roots: Sequence[Node] = (),
+    ) -> None:
         """Create a walker.
 
         Args:
             subject: Words naming the Definition in messages.
             file: File being validated, stamped on every Diagnostic.
             numeric: Numeric strictness preferences.
+            lookup: Reference lookup for declared reference fields.
+            roots: Top-level nodes of the file.
 
         Returns:
             None.
@@ -109,6 +130,8 @@ class _ScreenWalker:
         self.subject = subject
         self.file = file
         self.numeric = numeric
+        self.lookup = lookup
+        self.roots = roots
         self.diags: list[Diagnostic] = []
         self.paths: dict[str, list[tuple[str, ...]]] = {}
 
@@ -224,7 +247,11 @@ class _ScreenWalker:
         if node.value is None:
             self.emit(node.key_span, V050, f"'{node.key}' needs a value")
             return
-        check = PRIMITIVE_CHECKS.get(definition.validation or "")
+        kind = definition.validation or ""
+        if kind in REFERENCE_KINDS:
+            self._reference(node, kind)
+            return
+        check = PRIMITIVE_CHECKS.get(kind)
         if check is None:
             return
         try:
@@ -232,6 +259,26 @@ class _ScreenWalker:
         except ValueError:
             return
         self._report(span, node.key, result)
+
+    def _reference(self, node: Node, kind: str) -> None:
+        """Check a reference field's value against the Chain.
+
+        Args:
+            node: The file node.
+            kind: The reference kind, the field's validation type.
+
+        Returns:
+            None.
+
+        Raises:
+            None.
+        """
+        span = node.value_span or node.key_span
+        if not isinstance(node.value, StringValue):
+            self.emit(span, V050, f"{node.key}: expected a quoted {kind} name")
+            return
+        if is_unresolved_reference(node, kind, self.file, self.lookup, self.roots):
+            self.emit(span, R010, f"Unresolved {kind} reference '{node.value.text}'")
 
     def _report(self, span: Span, key: str, result: PrimitiveResult) -> None:
         """Record a failed primitive result as ``SOASE-V050``.
@@ -252,7 +299,11 @@ class _ScreenWalker:
 
 
 def validate_blocks(
-    parsed: ParsedFile, root: StructureDef, file: Path, numeric: NumericPrefs
+    parsed: ParsedFile,
+    root: StructureDef,
+    file: Path,
+    numeric: NumericPrefs,
+    lookup: ReferenceLookup | None = None,
 ) -> list[Diagnostic]:
     """Validate a file against a structure that lists its keys by header path.
 
@@ -261,6 +312,8 @@ def validate_blocks(
         root: Structure whose children are keys and ``block`` nodes.
         file: Path of the file, stamped on every Diagnostic.
         numeric: Numeric strictness preferences.
+        lookup: Reference lookup for fields that declare a reference kind; the
+            default reports every reference as unknown, so none is reported.
 
     Returns:
         The Diagnostics found.
@@ -271,7 +324,7 @@ def validate_blocks(
     header_end = len(parsed.header) if parsed.header else 0
     anchor = Span(0, 0, 0, header_end)
     subject = f"screen {file.stem}" if root.screen else f"Definition {root.name}"
-    walker = _ScreenWalker(subject, file, numeric)
+    walker = _ScreenWalker(subject, file, numeric, lookup or NullReferenceLookup(), parsed.nodes)
     _index_paths(root.children, (), walker.paths)
     nodes = [
         node
@@ -283,7 +336,11 @@ def validate_blocks(
 
 
 def validate_screen(
-    parsed: ParsedFile, registry: Registry, file: Path, numeric: NumericPrefs
+    parsed: ParsedFile,
+    registry: Registry,
+    file: Path,
+    numeric: NumericPrefs,
+    lookup: ReferenceLookup | None = None,
 ) -> list[Diagnostic]:
     """Validate a file against the Definition of its screen.
 
@@ -293,6 +350,8 @@ def validate_screen(
         file: Path of the file; its extension and stem select the Definition
             and it is stamped on every Diagnostic.
         numeric: Numeric strictness preferences.
+        lookup: Reference lookup for fields that declare a reference kind; the
+            default reports every reference as unknown, so none is reported.
 
     Returns:
         The Diagnostics found. A file name with no screen Definition gives one
@@ -304,11 +363,11 @@ def validate_screen(
     root = registry.structure_for_screen(file.suffix, file.stem)
     if root is None:
         header_end = len(parsed.header) if parsed.header else 0
-        walker = _ScreenWalker(f"screen {file.stem}", file, numeric)
+        walker = _ScreenWalker(f"screen {file.stem}", file, numeric, NullReferenceLookup())
         walker.emit(
             Span(0, 0, 0, header_end),
             V090,
             f"No screen Definition for '{file.name}'; the file name must be the name of a screen",
         )
         return walker.diags
-    return validate_blocks(parsed, root, file, numeric)
+    return validate_blocks(parsed, root, file, numeric, lookup)
