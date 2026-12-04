@@ -63,7 +63,7 @@ Conventions for every task:
     - Minor bump in `pyproject.toml`, `SERVER_VERSION` in `lsp/server.py` and `uv lock`
     - _Requirements: 1.2_
 
-- [ ] 4. Checkpoint: run the full Python and extension test suites and report
+- [x] 4. Checkpoint: run the full Python and extension test suites and report
 
 - [ ] 5. Manifest hover and unresolved entries
   - [x] 5.1 Confirm the existing manifest checks
@@ -89,9 +89,9 @@ Conventions for every task:
     - Property 5: a manifest hover and go-to-definition resolve to the same file
     - _Requirements: 2.4, 2.5, 4.2, 4.3_
 
-- [ ] 7. Checkpoint: run the full Python and extension test suites and report
+- [x] 7. Checkpoint: run the full Python and extension test suites and report
 
-- [ ] 8. Research costs
+- [x] 8. Research costs
   - [x] 8.1 Survey research subjects
     - Tally the Research Cost Block keys and values per research tier in the Reference Root, and read the plugin's research cost settings from the jar (class files only); record in `reference/research-cost-survey.md` and `reference/plugin-bytecode-findings.md`
     - Stop and report if the base game has no single value set per tier
@@ -110,7 +110,7 @@ Conventions for every task:
   - [x] 8.5 Add the MCP tool
     - `research_standardize(path, write=False)`, calling the same Engine functions as the CLI
     - _Requirements: 5.8_
-  - [ ] 8.6 Document this change and settle the version
+  - [x] 8.6 Document this change and settle the version
     - Make all remaining documentation changes in this one task so no other task edits the READMEs. Cover, in the root `README.md`, `vscode-extension/README.md` and any settings documentation:
       - manifest hover popups on every manifest type, naming the Layer that provides each entry
       - clickable file links in reference and manifest popups
@@ -128,9 +128,36 @@ Conventions for every task:
     - Property 4: the CLI and the MCP tool return the same plan
     - _Requirements: 5.8_
 
-- [ ] 9. Final checkpoint
+- [x] 9. Final checkpoint
   - Run `ruff check`, `ruff format --check`, `pytest`, `pip-audit`, and the extension compile, lint and test; update the README "Future improvements" section to match what shipped, and report
 
+- [x] 10. Resolve the critical npm audit finding
+  - [x] 10.1 Fix the `cross-spawn` advisory in the Extension dev dependencies
+    - Identify the dependency path to the critical `cross-spawn` finding (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh) with `npm ls cross-spawn` and `npm audit`
+    - Resolve it without a breaking change to the Extension's build and test tooling: prefer updating the parent dev dependency (for example `eslint`) to a release that depends on a fixed `cross-spawn`, or an npm `overrides` entry to a fixed 7.x release if the parent range allows it; do not use `npm audit fix --force`
+    - Check current versions on the npm registry, keep ranges that include the latest release, and keep `dependencies` at `vscode-languageclient` only
+    - Run `npm audit` and report the remaining findings by severity; run `npm run compile`, `npm run lint`, `npm run test` and `npm run package`
+    - The Extension version stays 0.3.0; rebuild `dist/soase-validator-0.3.0.vsix` because 0.3.0 has not been released
+    - _Requirements: 5.9_
+
+- [x] 11. Changelog and Future improvements
+  - [x] 11.1 Update the README "Future improvements" section and add a changelog
+    - Remove the completed items from "Future improvements" and keep only items that remain
+    - Add a `## Changelog` section to the root `README.md` (Keep a Changelog layout: newest first, `Added`, `Changed`, `Fixed`, `Security` groups as they apply) if none exists
+    - Backfill every earlier release from the git history and tags (`git tag`, `git log`, the version bumps in `pyproject.toml` and `vscode-extension/package.json`), keeping the Python package and the Extension entries distinct where their versions differ
+    - Add the 0.3.0 entry: new file types and Definitions, manifest hover, links, incomplete-chain manifest fix, research settings, command and MCP tool, and the npm dependency security fix from task 10
+    - Entries describe user-visible changes only; no task numbers, no survey counts, no machine paths
+    - _Requirements: 5.9_
+  - [x] 11.2 Merge the changelog releases and copy it into the Extension README
+    - Merge the per-artefact entries into one entry per version number in the root `README.md` Changelog, with no Python package versus VS Code extension split; where the two artefacts have different dates for the same version, use one date and say which in the report
+    - Keep the 0.3.0 entry as Unreleased and include the `cross-spawn` security fix
+    - Add the same changelog to `vscode-extension/README.md` as a `## Changelog` section, kept identical in content to the root README
+    - Rebuild `dist/soase-validator-0.3.0.vsix` with `npm run package`, since the Extension README is packaged and 0.3.0 has not been released
+    - _Requirements: 5.9_
+  - [x] 11.3 Mark 0.3.0 as released and rebuild the VSIX
+    - Replace the Unreleased marker on the 0.3.0 changelog entry with today's date in both `README.md` and `vscode-extension/README.md`, keeping the two changelogs identical
+    - Rebuild `dist/soase-validator-0.3.0.vsix` with `npm run package`, since the Extension README is packaged
+    - _Requirements: 5.9_
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. All property-based tests (2.5, 6.3, 8.7, 8.8) are optional; the unit tests inside the core tasks are not.
@@ -153,7 +180,11 @@ Conventions for every task:
     { "id": 6, "tasks": ["4"] },
     { "id": 7, "tasks": ["6.3", "7"] },
     { "id": 8, "tasks": ["8.6"] },
-    { "id": 9, "tasks": ["9"] }
+    { "id": 9, "tasks": ["9"] },
+    { "id": 10, "tasks": ["10.1"] },
+    { "id": 11, "tasks": ["11.1"] },
+    { "id": 12, "tasks": ["11.2"] },
+    { "id": 13, "tasks": ["11.3"] }
   ]
 }
 ```
