@@ -60,6 +60,7 @@ from soase_validator.engine.diagnostics import (
     C050,
     CODE_CATALOGUE,
     M010,
+    V100,
     X001,
     filter_disabled,
 )
@@ -87,6 +88,7 @@ from soase_validator.engine.model import (
     Position,
     Range,
     Severity,
+    Span,
 )
 from soase_validator.engine.parser import parse, read_text_file
 from soase_validator.engine.refindex import Entry, LayerIndex, RealFileSystem, RefKind, update_file
@@ -96,7 +98,7 @@ from soase_validator.engine.registry import (
     load_registry,
     structure_to_json,
 )
-from soase_validator.engine.research import ResearchPlan
+from soase_validator.engine.research import ResearchPlan, format_cost
 from soase_validator.engine.validator import (
     ENTITY_EXTENSION,
     ValidationContext,
@@ -865,6 +867,8 @@ class Engine:
                     state.chain, path, suppressed=settings.suppress_limited_notice
                 )
             )
+        if path.suffix.casefold() == ENTITY_EXTENSION:
+            out.extend(_research_mismatch(state.chain, settings, path, text))
         if settings.report_overrides:
             out.extend(_override_notes(state.chain_index.indexes, path))
         self._manifest_diagnostics(state)
@@ -1163,6 +1167,52 @@ def _chain_problems(chain: Chain, file: Path) -> list[Diagnostic]:
         severity = info.severity if info is not None else Severity.WARNING
         found.append(Diagnostic(file, Range(start, start), severity, problem.code, problem.message))
     return found
+
+
+def _research_mismatch(
+    chain: Chain, settings: ResolvedSettings, file: Path, text: str | None
+) -> list[Diagnostic]:
+    """Report a Project research subject whose costs differ from the settings.
+
+    Args:
+        chain: The Chain of the Project.
+        settings: Resolved settings.
+        file: The validated ``.entity`` file.
+        text: The current text, or None to read the file.
+
+    Returns:
+        One information Diagnostic on the ``Tier`` line naming each differing
+        key; empty when the file is not in a Project Layer, is not a
+        research subject, cannot be compared, or a research setting is
+        invalid.
+
+    Raises:
+        OSError: If the file cannot be read.
+    """
+    target = _absolute(file)
+    holders = [layer for layer in chain.layers if _is_below(layer.path, target)]
+    if not holders:
+        return []
+    innermost = max(holders, key=lambda layer: len(_absolute(layer.path).parts))
+    if innermost.kind != "project":
+        return []
+    if any(problem.setting.startswith("research") for problem in settings.problems):
+        return []
+    source = read_text_file(file) if text is None else text
+    comparison = research_module.compare_research_subject(source, settings.research)
+    if comparison.problem is not None or not comparison.differences:
+        return []
+    parts = [
+        f"{d.key} is {d.current}, configured {format_cost(d.wanted)}"
+        for d in comparison.differences
+    ]
+    message = (
+        f"Research costs differ from the configured costs of tier {comparison.tier}: "
+        + "; ".join(parts)
+        + ". Run research standardize to apply the configured costs."
+    )
+    span = Span(comparison.tier_line, 0, comparison.tier_line, comparison.tier_end)
+    return [Diagnostic(file, span.to_range(), Severity.INFO, V100, message)]
 
 
 def _override_notes(indexes: tuple[LayerIndex, ...], file: Path) -> list[Diagnostic]:

@@ -229,6 +229,11 @@ A tier or key that does not exist, a value that is not a number and a
 appear in `soase-validator config show`, and `research standardize` writes
 nothing while one exists.
 
+A research subject in the Project Layer whose Research Cost Block differs from
+the setting for its tier is reported as the information Diagnostic
+`SOASE-V100` on its `Tier` line. Add `SOASE-V100` to `disabledCodes` to
+turn it off.
+
 ### Where settings come from
 
 Each setting is resolved on its own, highest precedence first:
@@ -411,6 +416,7 @@ Codes are stable. Hide a code with `disabledCodes`.
 | `SOASE-V070` | error | Duplicate key in a block |
 | `SOASE-V080` | info | Unexpected indentation |
 | `SOASE-V090` | error | No screen Definition for the file name |
+| `SOASE-V100` | info | Research costs differ from the configured tier costs |
 | `SOASE-R010` | error | Unresolved reference |
 | `SOASE-C010` | error | Layer chain cycle |
 | `SOASE-C020` | warning | Layer missing or unusable |

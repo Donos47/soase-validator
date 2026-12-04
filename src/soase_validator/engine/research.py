@@ -55,6 +55,50 @@ class ResearchEdit:
 
 
 @dataclass(frozen=True, slots=True)
+class CostDifference:
+    """One Research Cost Block value that differs from its setting.
+
+    Attributes:
+        key: The key path, such as ``BaseCost.metal``.
+        line: Zero-based line of the value.
+        current: The value text in the file.
+        wanted: The configured value.
+        old_line: The current line without its line ending.
+        new_line: The line with the configured value.
+    """
+
+    key: str
+    line: int
+    current: str
+    wanted: float
+    old_line: str
+    new_line: str
+
+
+@dataclass(frozen=True, slots=True)
+class ResearchComparison:
+    """The outcome of comparing one entity file with the research settings.
+
+    Attributes:
+        is_subject: Whether the root structure is ``ResearchSubject``.
+        tier: The integer Tier, or None.
+        tier_line: Zero-based line of the ``Tier`` key.
+        tier_end: Zero-based exclusive end column of the ``Tier`` value.
+        differences: The differing values, ordered by line.
+        problem: Why the subject cannot be compared, or None.
+        unconfigured: Whether the problem is a tier with no configured value.
+    """
+
+    is_subject: bool
+    tier: int | None = None
+    tier_line: int = 0
+    tier_end: int = 0
+    differences: tuple[CostDifference, ...] = ()
+    problem: str | None = None
+    unconfigured: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class ResearchPlan:
     """The outcome of planning a research standardization.
 
@@ -215,6 +259,68 @@ def _subject_candidates(project: Path, chain: Chain | None) -> Iterator[Path]:
                 yield file
 
 
+def compare_research_subject(text: str, prefs: ResearchPrefs) -> ResearchComparison:
+    """Compare the Research Cost Block of one entity file with the settings.
+
+    This is the single comparison behind ``research_plan`` and the research
+    cost mismatch Diagnostic.
+
+    Args:
+        text: The decoded text of an entity file.
+        prefs: The effective research tier costs.
+
+    Returns:
+        The comparison. ``is_subject`` is False for a file that is not a
+        research subject. ``problem`` is set, and ``differences`` is empty,
+        when the subject cannot be compared.
+    """
+    lines = text.split("\n")
+    top = _top_level(lines)
+    entity_type = top.get("entityType")
+    if entity_type is None or entity_type[1].strip().strip('"') != RESEARCH_SUBJECT:
+        return ResearchComparison(False)
+
+    tier_entry = top.get("Tier")
+    if tier_entry is None or _INTEGER.fullmatch(tier_entry[1].strip()) is None:
+        return ResearchComparison(True, problem="research subject has no integer Tier")
+    tier = int(tier_entry[1].strip())
+    tier_line = tier_entry[0]
+    tier_end = len(lines[tier_line].rstrip("\r").rstrip())
+    cost = prefs.tiers.get(tier)
+    if cost is None:
+        return ResearchComparison(
+            True,
+            tier,
+            tier_line,
+            tier_end,
+            problem=f"no research cost is configured for tier {tier}",
+            unconfigured=True,
+        )
+
+    differences: list[CostDifference] = []
+    for key, wanted in _targets(cost):
+        located = _locate(lines, top, key)
+        if located is None:
+            return ResearchComparison(
+                True, tier, tier_line, tier_end, problem=f"research subject has no {key} value line"
+            )
+        index, old_value = located
+        if _NUMBER.fullmatch(old_value) is None:
+            return ResearchComparison(
+                True, tier, tier_line, tier_end, problem=f"{key} is not a number"
+            )
+        if _same_number(old_value, wanted):
+            continue
+        line = lines[index].rstrip("\r")
+        differences.append(
+            CostDifference(
+                key, index, old_value, wanted, line, _replace_value(line, old_value, wanted)
+            )
+        )
+    differences.sort(key=lambda difference: difference.line)
+    return ResearchComparison(True, tier, tier_line, tier_end, tuple(differences))
+
+
 def _plan_file(
     file: Path, text: str, prefs: ResearchPrefs
 ) -> tuple[bool, list[ResearchEdit], str | None]:
@@ -229,34 +335,14 @@ def _plan_file(
         Whether the file is a research subject, its edits, and a problem
         message when it is a subject that cannot be planned.
     """
-    lines = text.split("\n")
-    top = _top_level(lines)
-    entity_type = top.get("entityType")
-    if entity_type is None or entity_type[1].strip().strip('"') != RESEARCH_SUBJECT:
+    comparison = compare_research_subject(text, prefs)
+    if not comparison.is_subject:
         return False, [], None
-
-    tier_entry = top.get("Tier")
-    if tier_entry is None or _INTEGER.fullmatch(tier_entry[1].strip()) is None:
-        return True, [], f"{file}: research subject has no integer Tier"
-    tier = int(tier_entry[1].strip())
-    cost = prefs.tiers.get(tier)
-    if cost is None:
-        return True, [], f"{file}: no research cost is configured for tier {tier}"
-
-    targets = _targets(cost)
-    edits: list[ResearchEdit] = []
-    for key, wanted in targets:
-        located = _locate(lines, top, key)
-        if located is None:
-            return True, [], f"{file}: research subject has no {key} value line"
-        index, old_value = located
-        if _NUMBER.fullmatch(old_value) is None:
-            return True, [], f"{file}: {key} is not a number"
-        if _same_number(old_value, wanted):
-            continue
-        line = lines[index].rstrip("\r")
-        edits.append(ResearchEdit(file, index, key, line, _replace_value(line, old_value, wanted)))
-    edits.sort(key=lambda edit: edit.line)
+    if comparison.problem is not None:
+        return True, [], f"{file}: {comparison.problem}"
+    edits = [
+        ResearchEdit(file, d.line, d.key, d.old_line, d.new_line) for d in comparison.differences
+    ]
     return True, edits, None
 
 
