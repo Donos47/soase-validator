@@ -305,6 +305,9 @@ class FileReferenceRule:
             a name that spells the extension does not resolve.
         any_extension: True when a name with any extension names that exact
             file; otherwise only the rule's own extensions are recognised.
+        sibling_extensions: True when a name that spells one of the rule's
+            extensions also matches the same stem with each other rule
+            extension in the same folder.
         localized: True when the directory also exists per language below
             ``Localizations``.
     """
@@ -313,6 +316,7 @@ class FileReferenceRule:
     extensions: tuple[str, ...]
     extension_in: frozenset[str] | None = None
     any_extension: bool = False
+    sibling_extensions: bool = False
     localized: bool = False
 
 
@@ -325,7 +329,9 @@ FILE_REFERENCE_RULES: Mapping[RefKind, FileReferenceRule] = {
     RefKind.SOUND_FILE: FileReferenceRule("Sound", (".ogg",), localized=True),
     RefKind.MESH: FileReferenceRule("Mesh", (".mesh",), frozenset({".particle"})),
     RefKind.PARTICLE: FileReferenceRule("Particle", (".particle",)),
-    RefKind.TEXTURE: FileReferenceRule("Textures", (".dds", ".tga"), any_extension=True),
+    RefKind.TEXTURE: FileReferenceRule(
+        "Textures", (".dds", ".tga"), any_extension=True, sibling_extensions=True
+    ),
 }
 
 
@@ -563,7 +569,19 @@ def file_reference_keys(
     may_carry = rule.extension_in is None or file_extension.casefold() in rule.extension_in
     if may_carry:
         suffix = PurePath(base).suffix
-        if base.endswith(rule.extensions) or (rule.any_extension and suffix):
+        if base.endswith(rule.extensions):
+            exact = tuple(prefix + base for prefix in prefixes)
+            if not rule.sibling_extensions:
+                return exact
+            stem = base[: -len(suffix)]
+            siblings = tuple(
+                prefix + stem + extension
+                for prefix in prefixes
+                for extension in rule.extensions
+                if extension != suffix
+            )
+            return exact + siblings
+        if rule.any_extension and suffix:
             return tuple(prefix + base for prefix in prefixes)
     return tuple(prefix + base + extension for prefix in prefixes for extension in rule.extensions)
 

@@ -507,7 +507,7 @@ Conventions for every task:
     - **Property 34: Audit classification and coverage sets**
     - **Validates: Requirements 13.2, 13.3, 13.4**
 
-  - [ ] 16.4 Run the Rebellion 1.98 audit and correct the Definitions
+  - [x] 16.4 Run the Rebellion 1.98 audit and correct the Definitions
     - Run the audit with `--reference-root` or `SOASE_REFERENCE_ROOT_REBELLION_198` using the path the user supplies (ask the user for it if it is not configured), reading it in place and writing reports only to the git-ignored output directory
     - Fix each Definition gap in the bundled JSON, record every correction with the Game Version and evidence in `PROVENANCE.json`, and re-run until the audit reports zero errors
     - Do not copy any reference file or content into the repository

@@ -119,7 +119,8 @@ def test_update_file_ignores_paths_outside_scope() -> None:
         ("Mesh", "Ship.MESH", ".entity", ("mesh/ship.mesh.mesh",)),
         ("Particle", "Ability_Fx", ".entity", ("particle/ability_fx.particle",)),
         ("Texture", "Icon", ".brushes", ("textures/icon.dds", "textures/icon.tga")),
-        ("Texture", "Icon.TGA", ".particle", ("textures/icon.tga",)),
+        ("Texture", "Icon.TGA", ".particle", ("textures/icon.tga", "textures/icon.dds")),
+        ("Texture", "smoke1.dds", ".particle", ("textures/smoke1.dds", "textures/smoke1.tga")),
         ("Texture", "Icon.png", ".particle", ("textures/icon.png",)),
     ],
 )
@@ -158,8 +159,43 @@ def test_texture_resolves_either_extension_or_exact_name() -> None:
     assert find_file([index], "Texture", "ICON") == ROOT / "Textures/Icon.dds"
     assert find_file([index], "Texture", "Flare.tga") == ROOT / "Textures/Flare.TGA"
     assert find_file([index], "Texture", "Icon.dds") == ROOT / "Textures/Icon.dds"
-    assert find_file([index], "Texture", "Flare.dds") is None
     assert find_file([index], "Texture", "Missing") is None
+
+
+def test_texture_with_explicit_extension_matches_the_sibling_extension() -> None:
+    index = build_layer_index(
+        _layer(),
+        _fs(
+            "Textures/Smoke1.tga",
+            "Textures/Other/Smoke2.tga",
+            "Textures/Icon.dds",
+            "Mesh/Smoke3.MESH",
+        ),
+    )
+    assert find_file([index], "Texture", "smoke1.dds", ".particle") == ROOT / "Textures/Smoke1.tga"
+    assert find_file([index], "Texture", "Icon.tga", ".particle") == ROOT / "Textures/Icon.dds"
+    assert find_file([index], "Texture", r"C:\a\smoke1.dds") == ROOT / "Textures/Smoke1.tga"
+
+
+@pytest.mark.parametrize(
+    ("kind", "name"),
+    [
+        ("Texture", "Smoke9.dds"),
+        ("Texture", "Smoke2.dds"),
+        ("Texture", "Smoke1.png"),
+        ("Texture", "Textures/Smoke1.dds"),
+        ("Mesh", "Smoke3.dds"),
+        ("Particle", "Smoke1.dds"),
+    ],
+)
+def test_sibling_extension_is_limited_to_the_same_stem_folder_and_kind(
+    kind: str, name: str
+) -> None:
+    index = build_layer_index(
+        _layer(),
+        _fs("Textures/Smoke1.tga", "Textures/Other/Smoke2.tga", "Mesh/Smoke3.MESH"),
+    )
+    assert find_file([index], kind, name, ".particle") is None
 
 
 @pytest.mark.parametrize(

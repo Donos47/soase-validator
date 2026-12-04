@@ -482,6 +482,30 @@
           ]
         }
       ]
+    },
+    {
+      "structure": "Galaxy",
+      "field": "recommendedGameType",
+      "change": "removed enum member FiveTeamsOfTwo\" (stray quote)",
+      "game_version": "Rebellion 1.98",
+      "evidence": "The XML Definition lists FiveTeamsOfTwo\" next to FiveTeamsOfTwo, so the converter copied a typo. English.str defines IDS_GalaxyScenarioGameType_FiveTeamsOfTwo, which confirms the member name without the quote, and no .galaxy file uses the quoted form. The member without the quote stays.",
+      "verify": [
+        {
+          "enum": "Galaxy.recommendedGameTypeCount.recommendedGameType",
+          "members": [
+            "Solo",
+            "FFA",
+            "TwoTeamsOfTwo",
+            "TwoTeamsOfThree",
+            "ThreeTeamsOfThree",
+            "FourTeamsOfTwo",
+            "TwoTeamsOfFive",
+            "FiveTeamsOfTwo",
+            "ThreeTeamsOfTwo",
+            "TwoTeamsOfFour"
+          ]
+        }
+      ]
     }
   ]
 }
