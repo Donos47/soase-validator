@@ -33,7 +33,7 @@ def test_catalogue_contains_required_codes() -> None:
         "SOASE-P001", "SOASE-P002", "SOASE-P003", "SOASE-P004",
         "SOASE-V010", "SOASE-V020", "SOASE-V030", "SOASE-V040",
         "SOASE-V050", "SOASE-V060", "SOASE-V070", "SOASE-V080",
-        "SOASE-V090",
+        "SOASE-V090", "SOASE-V100",
         "SOASE-R010",
         "SOASE-C010", "SOASE-C020", "SOASE-C030", "SOASE-C040", "SOASE-C050",
         "SOASE-M010", "SOASE-M020", "SOASE-M030", "SOASE-M040",

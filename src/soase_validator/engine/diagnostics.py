@@ -44,6 +44,7 @@ V060 = "SOASE-V060"
 V070 = "SOASE-V070"
 V080 = "SOASE-V080"
 V090 = "SOASE-V090"
+V100 = "SOASE-V100"
 # Reference codes.
 R010 = "SOASE-R010"
 # Chain and configuration codes.
@@ -96,6 +97,7 @@ CODE_CATALOGUE: dict[str, CodeInfo] = {
         _info(V070, Severity.ERROR, "Duplicate key in a block"),
         _info(V080, Severity.INFO, "Unexpected indentation"),
         _info(V090, Severity.ERROR, "No screen Definition for the file name"),
+        _info(V100, Severity.INFO, "Research costs differ from the configured tier costs"),
         _info(R010, Severity.ERROR, "Unresolved reference"),
         _info(C010, Severity.ERROR, "Layer chain cycle"),
         _info(C020, Severity.WARNING, "Layer missing or unusable"),

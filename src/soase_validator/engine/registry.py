@@ -75,6 +75,9 @@ class FieldDef:
         values_from: Dotted key path from the file root (for example
             ``player.designName``) naming string values declared elsewhere in
             the same file; those values are allowed in addition to ``values``.
+        unresolved: ``"ignore"`` for a reference field whose unresolved
+            values are not reported (popups and links still resolve); None
+            for the default, which reports them.
     """
 
     name: str
@@ -86,6 +89,7 @@ class FieldDef:
     help: str | None = None
     constraint: str | None = None
     values_from: str | None = None
+    unresolved: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -375,6 +379,24 @@ def _key_path(raw: Mapping[str, Any], key: str) -> str | None:
     return value
 
 
+def _unresolved_mode(raw: Mapping[str, Any]) -> str | None:
+    """Read the optional ``unresolved`` attribute of a field.
+
+    Args:
+        raw: Source mapping.
+
+    Returns:
+        ``"ignore"`` or None.
+
+    Raises:
+        _BadElementError: If the value is present and is not ``"ignore"``.
+    """
+    value = _opt_str(raw, "unresolved")
+    if value is not None and value != "ignore":
+        raise _BadElementError("attribute 'unresolved' must be \"ignore\"")
+    return value
+
+
 def _bool(raw: Mapping[str, Any], key: str) -> bool:
     """Read an optional boolean attribute, defaulting to False.
 
@@ -517,6 +539,7 @@ class _Loader:
                 values=_values(raw),
                 constraint=_opt_str(raw, "constraint"),
                 values_from=_key_path(raw, "values_from"),
+                unresolved=_unresolved_mode(raw),
                 **common,
             )
         if kind == "iterative_field":

@@ -82,7 +82,8 @@
                   {
                     "node": "field",
                     "name": "alternateGroup",
-                    "validation": "Any"
+                    "validation": "Sound",
+                    "unresolved": "ignore"
                   }
                 ],
                 "Effect": [
@@ -139,7 +140,8 @@
                   {
                     "node": "field",
                     "name": "alternateGroup",
-                    "validation": "Any"
+                    "validation": "Sound",
+                    "unresolved": "ignore"
                   }
                 ],
                 "Dialogue": [
@@ -196,7 +198,8 @@
                   {
                     "node": "field",
                     "name": "alternateGroup",
-                    "validation": "Any"
+                    "validation": "Sound",
+                    "unresolved": "ignore"
                   }
                 ]
               }
@@ -362,7 +365,8 @@
               {
                 "node": "field",
                 "name": "alternateGroup",
-                "validation": "Any"
+                "validation": "Sound",
+                "unresolved": "ignore"
               }
             ],
             "Effect": [
@@ -419,7 +423,8 @@
               {
                 "node": "field",
                 "name": "alternateGroup",
-                "validation": "Any"
+                "validation": "Sound",
+                "unresolved": "ignore"
               }
             ],
             "Dialogue": [
@@ -476,7 +481,8 @@
               {
                 "node": "field",
                 "name": "alternateGroup",
-                "validation": "Any"
+                "validation": "Sound",
+                "unresolved": "ignore"
               }
             ]
           }

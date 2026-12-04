@@ -39,6 +39,10 @@ The extension registers the language `soase` for these file extensions:
   available as
   `soase-validator manifest check` and `soase-validator manifest sync` from the
   command line.
+- Hovering any value that names a file, in entity files and in `.window`,
+  `.playerThemes`, `.galaxy`, `.galaxyScenarioDef`, `.constants`,
+  `.starscapedata`, `.particle` and `.sounddata` files, shows the file that
+  provides it.
 - The file name in a reference popup or a manifest popup is a link to the file
   in the providing Layer. Selecting it opens the same file as go-to-definition.
   When no file provides the name, it is plain text.
@@ -321,6 +325,21 @@ npm run test
 ## Changelog
 
 Newest first. Releases without a date are not yet published.
+
+### 0.3.1 - 2026-12-04
+
+#### Added
+
+- Report a research subject in the Project Layer whose costs differ from the settings for its tier as the information Diagnostic `SOASE-V100`.
+- Report unresolved names (`SOASE-R010`) for values that name a file in `.playerThemes`, `.window`, `.galaxy`, `.galaxyScenarioDef`, `.constants`, `.starscapedata`, `.particle` and `.sounddata` files. The keys `browseName`, `browseDescription`, `browsePictureName`, `textureAnimationName` and `alternateGroup` give popups and links only.
+- Resolve the names of fonts (`Font/*.font`), pipeline effects (`PipelineEffect/*.fx`) and texture animations (`TextureAnimations/*.texanim`) as references.
+- Hover and completion inside block Definitions (`.window` screens and `.playerThemes`), and hover for particle emitter contents.
+
+#### Fixed
+
+- Hover popups with a link and go-to-definition for `.playerThemes` texture names.
+- Hover popups with a link and go-to-definition for `.window` brush, string id, font and entity names.
+- Hover popups with a link and go-to-definition for the file-naming values of `.galaxy`, `.galaxyScenarioDef`, `.constants`, `.starscapedata`, `.particle` and `.sounddata` files.
 
 ### 0.3.0 - 2026-12-04
 

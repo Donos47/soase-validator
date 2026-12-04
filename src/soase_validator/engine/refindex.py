@@ -47,6 +47,9 @@ class RefKind(StrEnum):
     GALAXY_DESIGN = "GalaxyDesign"
     GALAXY_TEMPLATE = "GalaxyTemplate"
     ORBIT_BODY_TYPE = "GalaxyOrbitBodyType"
+    FONT = "Font"
+    PIPELINE_EFFECT = "PipelineEffect"
+    TEXTURE_ANIMATION = "TextureAnimation"
 
 
 @dataclass(frozen=True, slots=True)
@@ -310,6 +313,9 @@ class FileReferenceRule:
             extension in the same folder.
         localized: True when the directory also exists per language below
             ``Localizations``.
+        name_form: ``"either"`` when a name may spell or omit the extension,
+            ``"stem"`` when a name never spells it, ``"spelled"`` when a name
+            always spells one of the rule's extensions.
     """
 
     directory: str
@@ -318,6 +324,7 @@ class FileReferenceRule:
     any_extension: bool = False
     sibling_extensions: bool = False
     localized: bool = False
+    name_form: str = "either"
 
 
 LOCALIZATIONS_DIRECTORY = "localizations"
@@ -331,6 +338,11 @@ FILE_REFERENCE_RULES: Mapping[RefKind, FileReferenceRule] = {
     RefKind.PARTICLE: FileReferenceRule("Particle", (".particle",)),
     RefKind.TEXTURE: FileReferenceRule(
         "Textures", (".dds", ".tga"), any_extension=True, sibling_extensions=True
+    ),
+    RefKind.FONT: FileReferenceRule("Font", (".font",), name_form="stem"),
+    RefKind.PIPELINE_EFFECT: FileReferenceRule("PipelineEffect", (".fx",), name_form="spelled"),
+    RefKind.TEXTURE_ANIMATION: FileReferenceRule(
+        "TextureAnimations", (".texanim",), name_form="spelled"
     ),
 }
 
@@ -552,8 +564,9 @@ def file_reference_keys(
 
     Returns:
         The candidate keys into ``LayerIndex.files`` in lookup order (any one
-        existing resolves the name), or None when the kind is not a
-        file-reference kind.
+        existing resolves the name), an empty tuple when the name has a form
+        the kind never uses, or None when the kind is not a file-reference
+        kind.
     """
     try:
         rule = FILE_REFERENCE_RULES.get(RefKind(kind))
@@ -566,6 +579,14 @@ def file_reference_keys(
     else:
         prefixes = (f"{rule.directory.casefold()}/",)
     base = file_name_of(name).casefold()
+    if rule.name_form == "stem":
+        return tuple(
+            prefix + base + extension for prefix in prefixes for extension in rule.extensions
+        )
+    if rule.name_form == "spelled":
+        if not base.endswith(rule.extensions):
+            return ()
+        return tuple(prefix + base for prefix in prefixes)
     may_carry = rule.extension_in is None or file_extension.casefold() in rule.extension_in
     if may_carry:
         suffix = PurePath(base).suffix

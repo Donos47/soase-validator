@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The README section "Future improvements" lists planned items. This specification turns them into five requirements. Each can be built independently. Every rule about a value shape, key, count or file layout must be derived from evidence before it is implemented (see the `reference-verification` rule). Anything the evidence does not settle is listed under Open Questions and is not decided here.
+The README section "Future improvements" lists planned items. This specification turns them into six requirements. Each can be built independently. Every rule about a value shape, key, count or file layout must be derived from evidence before it is implemented (see the `reference-verification` rule). Anything the evidence does not settle is listed under Open Questions and is not decided here.
 
 The README's diagnostic code review item is out of scope. The maintainer is doing it manually.
 
@@ -84,6 +84,28 @@ The README's diagnostic code review item is out of scope. The maintainer is doin
 7. IF a setting is invalid, THEN THE Standardize Command SHALL exit non-zero and write nothing.
 8. THE MCP server SHALL expose the same operation as a tool that calls the same Engine function as the CLI and returns the same result, with the same dry-run default.
 9. WHEN the new settings or command ship, THE package version and `SERVER_VERSION` SHALL be incremented as set out in `tech.md`, and the README and `soase.json` documentation SHALL be updated.
+10. WHEN a research subject in the Project Layer has a Research Cost Block value that differs from the effective setting for its tier, THE Engine SHALL report one Diagnostic of severity information for that subject, in `validate_file` and `validate_directory`.
+11. THE Diagnostic SHALL name the differing keys with their current and configured values, SHALL be anchored to the `Tier` line of the subject, and SHALL NOT be reported for a subject whose values all match.
+12. THE Diagnostic SHALL use a new stable code in the validator family, listed in the Diagnostic catalogue and the README Diagnostic codes table, and SHALL be removable through the existing `disabledCodes` setting.
+13. THE Diagnostic SHALL NOT be reported for files in a Reference Root or a parent Layer, for a subject whose tier has no configured value, or when a research setting is invalid. The Diagnostics for an invalid setting stay as they are.
+14. THE Standardize Command and the Diagnostic SHALL use the same comparison, so that after the command writes, the Diagnostic is no longer reported for the written files.
+
+### Requirement 6: Popups and links for every file reference
+
+**User Story:** As a mod developer, I want every value that names a file to produce a popup and a link, so that I can see which Layer provides each file and open it.
+
+#### Acceptance Criteria
+
+1. WHEN a user hovers a value that names a file in any file type the Engine supports, including `.playerThemes` and `.window`, THE Server SHALL return a popup that names the file and the Layer that provides it, with the file name as a link, in the same form as the popup for entity references.
+2. WHEN a user requests go-to-definition on such a value, THE Server SHALL return the file from the highest Layer that provides it.
+3. THE set of keys that name files SHALL be derived from an audit of every bundled Definition against the Reference Root, and each such key SHALL be declared as a reference of the matching kind in its Definition. A key whose value names a file but whose kind is not one the Engine resolves SHALL be reported to the maintainer instead of being given a guessed kind.
+4. THE feature SHALL resolve a name the same way the Engine resolves the same reference kind elsewhere, including any extension handling of that kind.
+5. WHERE the survey shows that every value of a key in the Reference Root and the Known-Good Mods resolves, THE Engine SHALL report an unresolved value of that key like any other unresolved reference of that kind; otherwise THE feature SHALL stop and report for that key instead of enforcing the rule.
+6. THE popup text SHALL NOT expose a machine-specific absolute path other than inside the link target.
+7. THE Engine SHALL resolve font names (`Font/*.font`), pipeline effect names (`PipelineEffect/*.fx`) and texture animation names (`TextureAnimations/*.texanim`) as reference kinds, so that keys holding them produce popups and links like other file references.
+8. THE Engine SHALL enforce the unresolved-reference report for every key whose surveyed values, in the Reference Root and in the Known-Good Mods, all resolve, regardless of how few distinct values the key has.
+9. THE `sharedCapitalShip` keys of `.window` files SHALL resolve as entity names, and `homePlanetType` of `.galaxy` files SHALL resolve as a galaxy design name defined in the galaxy scenario definition.
+10. THE feature SHALL NOT resolve brush animation names (`animation-<Name>` headers in `.brushanimations` files) in this specification.
 
 ## Implementation Order
 
@@ -93,6 +115,8 @@ The README's diagnostic code review item is out of scope. The maintainer is doin
 4. Requirement 5 (settings, Engine function, CLI command, MCP tool), which is independent and has a survey step first.
 
 ## Open Questions
+
+0. Requirement 6, criterion 10: brush animation names (4 keys in two `.window` files, defined in one `.brushanimations` file) have no popup until a later specification adds a name source for header-suffix names.
 
 1. Requirement 2: what is a Manifest Entry exactly, and does the existing manifest parser expose each entry's span for hover? To be resolved in the design.
 2. Requirement 5: does the plugin's research cost settings match the Research Cost Block exactly? Resolved by the survey in acceptance criterion 1.

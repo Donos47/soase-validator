@@ -131,6 +131,29 @@ def research_apply(plan: ResearchPlan) -> list[BackupRecord]: ...
 - `research_apply` writes with `<name>.old` backups and atomic replacement, using the same helpers as `manifest_apply`. Those helpers move to a shared private module only if reuse needs it, with no behavior change to `manifest_apply`.
 - `Engine.research_plan` and `Engine.research_apply` wrap them with the usual exception handling.
 
+### Research mismatch Diagnostic
+
+- A new information-severity code in the validator family (`SOASE-V` plus the next free number) is added to `CODE_CATALOGUE` in `engine/diagnostics.py` and to the README Diagnostic codes table.
+- The comparison lives in `engine/research.py` as one pure function that takes a parsed research subject and `ResearchPrefs` and returns the differing keys with current and configured values. `research_plan` builds its edits from it, and the validator calls it to build the Diagnostic, so the two cannot disagree.
+- `validate_file` reports it for a Project Layer `.entity` whose root structure is `ResearchSubject`. It is anchored to the `Tier` line, one Diagnostic per subject, and names each differing key with its current and configured values.
+- It is skipped for Reference Root and parent Layer files, for a tier with no configured value, and when the resolved settings contain a research `ConfigProblem`. `disabledCodes` already removes it.
+- `validate_directory` reports it through the same path. No new CLI command, MCP tool or setting is added.
+
+### Popups and links for every file reference
+
+- An audit (task 13.1) lists every key of every bundled Definition whose value names a file and is not declared as a reference of the matching kind. `textureName` in `.playerThemes` is one: it is typed `String`, so it gets no popup. The `.window` screen Definitions type their brush and similar names as `String` too.
+- Those keys are declared as references of the kind the audit settles, using the validation types the Engine already resolves (`REFERENCE_KINDS` in `refindex.py`). The unresolved-reference report applies only to keys whose surveyed values all resolve (Requirement 6.5).
+- `completion.py` walks Definition nodes without handling `block` nodes, which is why a value inside a block produces no popup today. The change teaches its Definition walk (`_find_definition`, `_target`, `_View.block_at` and the key and value completion paths) to enter `block` nodes, sharing one descent with `screens.py` where that avoids duplication.
+- Font, pipeline effect and texture animation names are file kinds: each is a new `RefKind` with a `FileReferenceRule` in `FILE_REFERENCE_RULES` (`Font` with `.font`, `PipelineEffect` with `.fx`, `TextureAnimations` with `.texanim`), using the extension handling the audit found (a pipeline effect value spells `.fx`; some texture animation values in mods are drive-letter paths, which `file_name_of` already reduces to a file name). Adding kinds checks whether the Layer cache stores kinds and bumps its format version if it does.
+- Brush animation names are deferred: they are the suffix of `animation-<Name>` block headers, which `NameSource` cannot read (it reads a value inside a named block).
+- `homePlanetType` resolves as `GalaxyDesign` (the `designName` of a `planetType` in the galaxy scenario definition) and the `sharedCapitalShip` keys as `Entity`, as the maintainer decided; ambiguity in the audit came from entity and mesh names sharing stems.
+- `screens.validate_screen` and `validate_blocks` do not receive the `ChainIndex`, so declared references there would give popups only. They receive the lookup the same way `validator.validate` does, and check a declared reference field against it, reporting an unresolved value with the existing unresolved-reference code and severity. An empty value is not reported, as for reference fields elsewhere.
+- Hover and go-to-definition then use the existing reference resolution (`_resolve_value`) and the link helper unchanged.
+- Popup-only keys: a field declared with a reference validation type is always checked by the validator, so a key whose surveyed values do not all resolve needs a per-field switch. A `field` node takes an optional attribute `"unresolved": "ignore"`. `FieldDef.unresolved` carries it (the loader rejects any other value with a load warning), and both walkers (`validator._check_value` through `_Rule.unresolved`, and `screens._value`) skip the unresolved-reference report for that field while keeping the shape check. Hover, go-to-definition and completion read only the validation type, so the field still gets a popup and a link. The popup-only fields are `browseName`, `browseDescription` and `browsePictureName` in `.galaxy`, `alternateGroup` in `.sounddata` and `textureAnimationName` in `.particle`; every other declared key reports unresolved names.
+- Keys with no value in the Reference Root whose Known-Good Mod values all resolve (`starTextureName:2` to `:9` in `.starscapedata`, `buttonsBackdropDetail` in `.window`) are enforced, by the rule that every key whose surveyed values all resolve is enforced.
+- `param` in `.galaxyScenarioDef` is declared `GalaxyDesign` only in the three branches that already declare it. Its other branches hold decimals and empty strings, so the audit's per-key tally mixed branches and no kind is added there.
+- `completion.py` also enters a block that follows a repeated selector line (`EmitterType "Point"` followed by `EmitterContents` in `.particle`): `_View.enter` looks among the children of an active repeat, choosing the branch by the nearest preceding line of that repeat.
+- Each change is recorded in `PROVENANCE.json`: `audit_corrections` entries with `verify` lists for the non-handwritten Definitions, `reference_keys` per kind for `window.json` and `player_themes.json`, and `reference_declarations_not_made` for the keys left undeclared.
 ### CLI and MCP
 
 - CLI: `soase-validator research standardize <path> [--write]`. Output lists each changed file and value and ends with the dry-run hint, as `manifest sync` does.
@@ -211,6 +234,12 @@ Field names, numeric types and whether values keep their file formatting (for ex
 *For any* Project, a plan without `--write` leaves every file's bytes unchanged and creates no backup.
 
 **Validates: Requirements 5.6**
+
+### Property 7: The Diagnostic and the Standardize Command agree
+
+*For any* Project and valid research settings, a research subject receives the mismatch Diagnostic if and only if `research_plan` plans at least one edit for it, and after `research_apply` no subject receives it.
+
+**Validates: Requirements 5.10, 5.14**
 
 ## Error Handling
 

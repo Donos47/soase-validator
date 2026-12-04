@@ -355,7 +355,7 @@
           "node": "field",
           "name": "PipelineEffectID",
           "required": true,
-          "validation": "Any"
+          "validation": "PipelineEffect"
         },
         {
           "node": "field",
@@ -373,7 +373,8 @@
           "node": "field",
           "name": "textureAnimationName",
           "required": true,
-          "validation": "Any"
+          "validation": "TextureAnimation",
+          "unresolved": "ignore"
         },
         {
           "node": "field",
@@ -606,7 +607,7 @@
           "node": "field",
           "name": "PipelineEffectID",
           "required": true,
-          "validation": "Any"
+          "validation": "PipelineEffect"
         },
         {
           "node": "field",
@@ -624,7 +625,8 @@
           "node": "field",
           "name": "textureAnimationName",
           "required": true,
-          "validation": "Any"
+          "validation": "TextureAnimation",
+          "unresolved": "ignore"
         },
         {
           "node": "field",
@@ -935,7 +937,7 @@
           "node": "field",
           "name": "PipelineEffectID",
           "required": true,
-          "validation": "Any"
+          "validation": "PipelineEffect"
         },
         {
           "node": "field",
@@ -953,7 +955,8 @@
           "node": "field",
           "name": "textureAnimationName",
           "required": true,
-          "validation": "Any"
+          "validation": "TextureAnimation",
+          "unresolved": "ignore"
         },
         {
           "node": "field",

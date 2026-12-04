@@ -33,52 +33,52 @@
         {
           "node": "field",
           "name": "starTextureName:0",
-          "validation": "Any"
+          "validation": "Texture"
         },
         {
           "node": "field",
           "name": "starTextureName:1",
-          "validation": "Any"
+          "validation": "Texture"
         },
         {
           "node": "field",
           "name": "starTextureName:2",
-          "validation": "Any"
+          "validation": "Texture"
         },
         {
           "node": "field",
           "name": "starTextureName:3",
-          "validation": "Any"
+          "validation": "Texture"
         },
         {
           "node": "field",
           "name": "starTextureName:4",
-          "validation": "Any"
+          "validation": "Texture"
         },
         {
           "node": "field",
           "name": "starTextureName:5",
-          "validation": "Any"
+          "validation": "Texture"
         },
         {
           "node": "field",
           "name": "starTextureName:6",
-          "validation": "Any"
+          "validation": "Texture"
         },
         {
           "node": "field",
           "name": "starTextureName:7",
-          "validation": "Any"
+          "validation": "Texture"
         },
         {
           "node": "field",
           "name": "starTextureName:8",
-          "validation": "Any"
+          "validation": "Texture"
         },
         {
           "node": "field",
           "name": "starTextureName:9",
-          "validation": "Any"
+          "validation": "Texture"
         }
       ]
     },

@@ -46,6 +46,7 @@ from soase_validator.engine.parser import (
     parse,
 )
 from soase_validator.engine.registry import (
+    BlockDef,
     ConditionFieldDef,
     ConditionReferenceDef,
     EnumDef,
@@ -322,7 +323,10 @@ class _View:
             )
             struct = self.entity_structure(text) if text else None
         else:
-            struct = self.registry.structure_for_extension(ext)
+            if self.registry.has_screens(ext):
+                struct = self.registry.structure_for_screen(ext, self.ctx.file.stem)
+            else:
+                struct = self.registry.structure_for_extension(ext)
             if struct is not None and not self.allowed(struct.version):
                 struct = None
         return (struct.children, struct.name) if struct is not None else None
@@ -371,6 +375,8 @@ class _View:
             if definition.name != node.key:
                 continue
             target: str | None = None
+            if isinstance(definition, BlockDef):
+                return definition.children, definition.name
             if isinstance(definition, IterativeFieldDef):
                 if definition.children:
                     return definition.children, definition.name
@@ -385,7 +391,57 @@ class _View:
             if struct is None or not self.allowed(struct.version):
                 return None
             return struct.children, struct.name
+        return self._enter_repeat_member(active, node, siblings)
+
+    def _enter_repeat_member(
+        self, active: Sequence[DefNode], node: Node, siblings: Sequence[Node]
+    ) -> tuple[Sequence[DefNode], str] | None:
+        """Find the Definitions of a block that follows a repeated selector line.
+
+        A repeat such as ``EmitterType`` is written as value lines, each
+        followed by a sibling block whose structure its selector value
+        chooses. The block's Definition sits among the repeat's children.
+
+        Args:
+            active: Active Definitions of the block that holds the node.
+            node: The block node.
+            siblings: The nodes next to it.
+
+        Returns:
+            The child Definitions and a name for the block, or None when no
+            repeat describes the node.
+        """
+        position = next((i for i, n in enumerate(siblings) if n is node), None)
+        if position is None:
+            return None
+        for repeat in active:
+            if not isinstance(repeat, IterativeFieldDef) or not repeat.children:
+                continue
+            members = self.expand(repeat.children, self._selector_view(repeat, siblings, position))
+            for member in members:
+                if member.name == node.key and isinstance(member, StructureReferenceDef):
+                    return self.enter(members, node, siblings)
         return None
+
+    @staticmethod
+    def _selector_view(
+        repeat: IterativeFieldDef, siblings: Sequence[Node], position: int
+    ) -> list[Node]:
+        """Pick the selector line of a repeat that precedes a node.
+
+        Args:
+            repeat: The repeat Definition.
+            siblings: The nodes at the repeat's level.
+            position: Index in ``siblings`` of the block being entered.
+
+        Returns:
+            The nearest preceding line of the repeat's key, so that selector
+            lookup sees that line and not an earlier repeat.
+        """
+        for earlier in reversed(siblings[:position]):
+            if earlier.key == repeat.name:
+                return [earlier]
+        return []
 
     def block_at(self, ancestors: Sequence[Node]) -> tuple[Sequence[DefNode], str] | None:
         """Find the Definitions of the block inside a chain of ancestors.
@@ -498,6 +554,8 @@ def _validation_type(definition: DefNode, key: str) -> str:
             if key == definition.count_key:
                 return f"Count of {definition.name}"
             return definition.validation or definition.type or "Block"
+        case BlockDef():
+            return "Block"
         case StructureReferenceDef():
             return f"Block ({definition.structure})"
         case ConditionReferenceDef():

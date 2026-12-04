@@ -3690,7 +3690,7 @@
         {
           "node": "field",
           "name": "occupationVictoryPlanetName",
-          "validation": "Any"
+          "validation": "GalaxyDesign"
         },
         {
           "node": "field",

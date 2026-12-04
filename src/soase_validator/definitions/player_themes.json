@@ -7,7 +7,7 @@
       "children": [
         {"node": "field", "name": "themeCount", "validation": "Integer", "required": true},
         {"node": "block", "name": "Icon", "required": true, "children": [
-          {"node": "field", "name": "textureName", "validation": "String", "required": true},
+          {"node": "field", "name": "textureName", "validation": "Texture", "required": true},
           {"node": "field", "name": "startTopLeft", "validation": "Position", "constraint": "count=2", "required": true},
           {"node": "field", "name": "width", "validation": "Integer", "required": true},
           {"node": "field", "name": "height", "validation": "Integer", "required": true},
@@ -16,7 +16,7 @@
           {"node": "field", "name": "verticalStride", "validation": "Integer", "required": true}
         ]},
         {"node": "block", "name": "IconOverlay", "required": true, "children": [
-          {"node": "field", "name": "textureName", "validation": "String", "required": true},
+          {"node": "field", "name": "textureName", "validation": "Texture", "required": true},
           {"node": "field", "name": "startTopLeft", "validation": "Position", "constraint": "count=2", "required": true},
           {"node": "field", "name": "width", "validation": "Integer", "required": true},
           {"node": "field", "name": "height", "validation": "Integer", "required": true},
@@ -25,7 +25,7 @@
           {"node": "field", "name": "verticalStride", "validation": "Integer", "required": true}
         ]},
         {"node": "block", "name": "Picture", "required": true, "children": [
-          {"node": "field", "name": "textureName", "validation": "String", "required": true},
+          {"node": "field", "name": "textureName", "validation": "Texture", "required": true},
           {"node": "field", "name": "startTopLeft", "validation": "Position", "constraint": "count=2", "required": true},
           {"node": "field", "name": "width", "validation": "Integer", "required": true},
           {"node": "field", "name": "height", "validation": "Integer", "required": true},
@@ -34,7 +34,7 @@
           {"node": "field", "name": "verticalStride", "validation": "Integer", "required": true}
         ]},
         {"node": "block", "name": "PlanetIcon", "required": true, "children": [
-          {"node": "field", "name": "textureName", "validation": "String", "required": true},
+          {"node": "field", "name": "textureName", "validation": "Texture", "required": true},
           {"node": "field", "name": "startTopLeft", "validation": "Position", "constraint": "count=2", "required": true},
           {"node": "field", "name": "width", "validation": "Integer", "required": true},
           {"node": "field", "name": "height", "validation": "Integer", "required": true},

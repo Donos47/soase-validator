@@ -80,6 +80,8 @@ Walk rules
   plus every quoted value found at that path anywhere in the file, so a
   planet ``owner`` may name a player declared after the planets. Matching
   is case-sensitive. A file with no such values accepts only ``values``.
+* Popup-only references: a reference field with ``unresolved: ignore`` keeps
+  its shape check, but an unresolved name is not reported.
 * File-local names: a reference name that the validated file itself declares
   at a key path listed in ``FILE_LOCAL_NAME_SOURCES`` for its kind and the
   file's extension resolves without asking the lookup. Matching is
@@ -106,7 +108,6 @@ import logging
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol
 
 from soase_validator.engine.diagnostics import (
     CODE_CATALOGUE,
@@ -121,7 +122,6 @@ from soase_validator.engine.diagnostics import (
     V080,
 )
 from soase_validator.engine.model import Diagnostic, Severity, Span
-from soase_validator.engine.nameindex import FILE_LOCAL_NAME_SOURCES, scoped_token
 from soase_validator.engine.parser import (
     BoolValue,
     HexValue,
@@ -138,7 +138,18 @@ from soase_validator.engine.primitives import (
     check_orientation,
     validate_constraint,
 )
-from soase_validator.engine.refindex import RefKind, file_name_of, is_absolute_reference
+from soase_validator.engine.references import (
+    REFERENCE_KINDS,
+    UNRESOLVED_NAME_TYPES,
+    Found,
+    NotFound,
+    NullReferenceLookup,
+    ReferenceLookup,
+    ResolveResult,
+    Unknown,
+    declared_values,
+    is_unresolved_reference,
+)
 from soase_validator.engine.registry import (
     BlockDef,
     ConditionFieldDef,
@@ -165,32 +176,6 @@ from soase_validator.engine.versions import (
 
 _LOG = logging.getLogger(__name__)
 
-#: Validation types whose values are names resolved through a ReferenceLookup.
-#: The kind passed to ``resolve`` is the validation type itself. These map
-#: one to one onto the Reference Index kinds in design.md (entities, brushes,
-#: string IDs, sounds, sound files, meshes, particles, textures, explosions, galaxy
-#: designs, galaxy templates, orbit body types).
-REFERENCE_KINDS = frozenset(
-    {
-        "Entity",
-        "Brush",
-        "StringInfo",
-        "Sound",
-        "SoundFile",
-        "Mesh",
-        "Particle",
-        "Texture",
-        "Explosion",
-        "GalaxyDesign",
-        "GalaxyTemplate",
-        "GalaxyOrbitBodyType",
-    }
-)
-
-#: Validation types holding a quoted name that has no Reference Index kind in
-#: design.md. They are checked for shape only and never resolved.
-UNRESOLVED_NAME_TYPES = frozenset({"MeshPoint"})
-
 #: Enumeration listing the ``entityType`` values.
 ENTITY_TYPE_ENUM = "entityType"
 ENTITY_TYPE_KEY = "entityType"
@@ -200,72 +185,6 @@ AI_USE_TIME_BUFF_ROOT = "Ability"
 AI_USE_TIME_BUFF_KEY = "buffType"
 AI_USE_TIME_KEY = "aiUseTime"
 AI_USE_TIME_BUFF_VALUE = "OnlyWhenManyTargetsInCombatDoNotHaveBuff"
-
-
-@dataclass(frozen=True, slots=True)
-class Found:
-    """A reference that resolved.
-
-    Attributes:
-        detail: Optional payload (for example the providing Layer).
-    """
-
-    detail: object | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class NotFound:
-    """A reference that is absent from a complete Chain."""
-
-
-@dataclass(frozen=True, slots=True)
-class Unknown:
-    """A reference that cannot be decided (incomplete Chain)."""
-
-
-ResolveResult = Found | NotFound | Unknown
-
-
-class ReferenceLookup(Protocol):
-    """Resolves reference values to names in the Chain."""
-
-    def resolve(self, kind: str, name: str, file_extension: str = "") -> ResolveResult:
-        """Resolve a reference.
-
-        Args:
-            kind: Reference kind, the validation type (for example ``Brush``).
-            name: The referenced name; comparison is case-insensitive.
-            file_extension: Extension of the referencing file, for example
-                ``.particle``; decides whether a file name may carry its
-                extension.
-
-        Returns:
-            ``Found``, ``NotFound`` or ``Unknown``.
-
-        Raises:
-            None.
-        """
-        ...
-
-
-class NullReferenceLookup:
-    """Lookup used when no Chain is available: every reference is unknown."""
-
-    def resolve(self, kind: str, name: str, file_extension: str = "") -> ResolveResult:
-        """Return ``Unknown`` for every reference.
-
-        Args:
-            kind: Reference kind (unused).
-            name: Referenced name (unused).
-            file_extension: Referencing file extension (unused).
-
-        Returns:
-            Always ``Unknown``.
-
-        Raises:
-            None.
-        """
-        return Unknown()
 
 
 @dataclass(frozen=True, slots=True)
@@ -297,6 +216,7 @@ class _Rule:
     validation: str | None
     values: tuple[str, ...] | None
     constraint: str | None
+    unresolved: str | None = None
 
 
 def definition_warnings(registry: Registry) -> tuple[LoadWarning, ...]:
@@ -900,7 +820,13 @@ class _Walker:
         values = definition.values
         if definition.values_from is not None:
             values = (*(values or ()), *self._declared_values(definition.values_from))
-        return _Rule(definition.type, definition.validation, values, definition.constraint)
+        return _Rule(
+            definition.type,
+            definition.validation,
+            values,
+            definition.constraint,
+            definition.unresolved,
+        )
 
     def _declared_values(self, path: str) -> tuple[str, ...]:
         """Collect the string values a key path names anywhere in the file.
@@ -919,15 +845,7 @@ class _Walker:
         """
         cached = self._declared.get(path)
         if cached is None:
-            level: Sequence[Node] = self._roots
-            *blocks, leaf = path.split(".")
-            for key in blocks:
-                level = [child for node in level if node.key == key for child in node.children]
-            cached = tuple(
-                node.value.text
-                for node in level
-                if node.key == leaf and isinstance(node.value, StringValue)
-            )
+            cached = declared_values(self._roots, path)
             self._declared[path] = cached
         return cached
 
@@ -1187,7 +1105,7 @@ class _Walker:
                 result = PrimitiveResult(True)
             self._report(node, result)
         elif validation in REFERENCE_KINDS or validation in UNRESOLVED_NAME_TYPES:
-            self._check_name(node, validation or "")
+            self._check_name(node, validation or "", rule.unresolved != "ignore")
 
     def _report(self, node: Node, result: PrimitiveResult) -> None:
         """Record a failed primitive result as ``SOASE-V050``.
@@ -1238,71 +1156,14 @@ class _Walker:
                 f"{node.key}: {shown!r} is not a valid value for {self.version.value}",
             )
 
-    def _declared_in_file(self, kind: str, name: str) -> bool:
-        """Tell whether the validated file itself declares a name.
-
-        The key paths come from ``FILE_LOCAL_NAME_SOURCES`` for the kind and
-        the file's extension. Names compare case-insensitively.
-
-        Args:
-            kind: The validation type.
-            name: The referenced name.
-
-        Returns:
-            True when one of the file's own declarations equals the name.
-
-        Raises:
-            None.
-        """
-        by_extension = FILE_LOCAL_NAME_SOURCES.get(RefKind(kind), {})
-        wanted = name.casefold()
-        return any(
-            declared.casefold() == wanted
-            for path in by_extension.get(self.ctx.file.suffix.casefold(), ())
-            for declared in self._declared_values(path)
-        )
-
-    def _is_scoped_token(self, node: Node, kind: str) -> bool:
-        """Tell whether a name is a scoped token in the node's context.
-
-        Args:
-            node: The reference node; its value is a quoted string.
-            kind: The validation type.
-
-        Returns:
-            True when ``SCOPED_TOKENS`` lists the name for the file's
-            extension, the node's key path and a sibling value.
-
-        Raises:
-            None.
-        """
-        path: list[str] = []
-        scan: Node | None = node
-        while scan is not None:
-            path.append(scan.key)
-            scan = scan.parent
-        siblings = {
-            n.key: n.value.text
-            for n in (node.parent.children if node.parent is not None else self._roots)
-            if isinstance(n.value, StringValue)
-        }
-        return (
-            scoped_token(
-                RefKind(kind),
-                node.value.text if isinstance(node.value, StringValue) else "",
-                self.ctx.file.suffix.casefold(),
-                tuple(reversed(path)),
-                siblings,
-            )
-            is not None
-        )
-
-    def _check_name(self, node: Node, kind: str) -> None:
+    def _check_name(self, node: Node, kind: str, report_unresolved: bool = True) -> None:
         """Validate a quoted reference name and resolve it.
 
         Args:
             node: The file node.
             kind: The validation type.
+            report_unresolved: False for a field declared with
+                ``unresolved: ignore``; the shape check still applies.
 
         Returns:
             None.
@@ -1313,23 +1174,9 @@ class _Walker:
         if not isinstance(node.value, StringValue):
             self.emit(_value_span(node), V050, f"{node.key}: expected a quoted {kind} name")
             return
-        if kind not in REFERENCE_KINDS or not node.value.text:
-            # An empty name means "none" and is never resolved.
-            return
-        if (
-            kind == "Texture"
-            and is_absolute_reference(node.value.text)
-            and file_name_of(node.value.text) == node.value.text
+        if report_unresolved and is_unresolved_reference(
+            node, kind, self.ctx.file, self.ctx.lookup, self._roots
         ):
-            # Relative paths are not resolved; drive-letter paths resolve by
-            # file name.
-            return
-        if self._declared_in_file(kind, node.value.text):
-            return
-        result = self.ctx.lookup.resolve(kind, node.value.text, self.ctx.file.suffix.casefold())
-        if isinstance(result, NotFound) and self._is_scoped_token(node, kind):
-            return
-        if isinstance(result, NotFound):
             self.emit(
                 _value_span(node),
                 R010,
@@ -1359,10 +1206,10 @@ def validate(parsed: ParsedFile, ctx: ValidationContext) -> list[Diagnostic]:
         ``constraint`` is reported by :func:`definition_warnings`.
     """
     if ctx.registry.has_screens(ctx.file.suffix):
-        return validate_screen(parsed, ctx.registry, ctx.file, ctx.numeric)
+        return validate_screen(parsed, ctx.registry, ctx.file, ctx.numeric, ctx.lookup)
     root = ctx.registry.structure_for_extension(ctx.file.suffix)
     if root is not None and any(isinstance(node, BlockDef) for node in root.children):
-        return validate_blocks(parsed, root, ctx.file, ctx.numeric)
+        return validate_blocks(parsed, root, ctx.file, ctx.numeric, ctx.lookup)
     return _Walker(ctx).run(parsed)
 
 
