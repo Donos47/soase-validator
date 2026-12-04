@@ -791,6 +791,12 @@ class Engine:
                     state.chain, path, suppressed=settings.suppress_limited_notice
                 )
             )
+        elif path.suffix.casefold() == MANIFEST_EXTENSION:
+            out.extend(
+                limited_checks_notice(
+                    state.chain, path, suppressed=settings.suppress_limited_notice
+                )
+            )
         if settings.report_overrides:
             out.extend(_override_notes(state.chain_index.indexes, path))
         self._manifest_diagnostics(state)
@@ -884,7 +890,12 @@ class Engine:
         """
         with self._lock:
             if state.manifest_diagnostics is None:
-                found = manifest_check(state.chain_index.indexes, state.settings.manifest, self._fs)
+                found = manifest_check(
+                    state.chain_index.indexes,
+                    state.settings.manifest,
+                    self._fs,
+                    complete=state.chain_index.complete,
+                )
                 grouped: dict[str, list[Diagnostic]] = {}
                 for diagnostic in found:
                     grouped.setdefault(_key(diagnostic.file), []).append(diagnostic)

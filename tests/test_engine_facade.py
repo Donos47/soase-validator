@@ -250,6 +250,50 @@ def test_incomplete_chain_reports_layer_problem_and_limited_notice(tmp_path: Pat
     assert _codes(found) == [dg.C020, dg.C030]
 
 
+def _manifest_project(root: Path, **settings: object) -> Path:
+    _config(root, **settings)
+    return _write(root, "entity.manifest", 'TXT\nentityNameCount 1\nentityName "gone.entity"\n')
+
+
+def test_incomplete_chain_manifest_gets_limited_notice_and_no_m020(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    manifest = _manifest_project(project, layers=["../missing"])
+    engine = _engine(tmp_path)
+
+    assert _codes(engine.validate_file(manifest)) == [dg.C030]
+    assert dg.M020 not in _codes(engine.manifest_check(project))
+
+
+def test_incomplete_chain_manifest_notice_honours_suppression(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    manifest = _manifest_project(
+        project, layers=["../missing"], suppressLimitedReferenceNotice=True
+    )
+    engine = _engine(tmp_path)
+
+    assert engine.validate_file(manifest) == []
+
+
+def test_complete_chain_manifest_still_reports_m020_and_no_notice(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    manifest = _manifest_project(project)
+    engine = _engine(tmp_path)
+
+    assert _codes(engine.validate_file(manifest)) == [dg.M020]
+    assert _codes(engine.manifest_check(project)) == [dg.M020]
+
+
+def test_incomplete_chain_manifest_plan_still_removes_stale_entry(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    manifest = _manifest_project(project, layers=["../missing"])
+    engine = _engine(tmp_path)
+
+    plan = engine.manifest_plan(project, remove_stale=True)
+
+    assert [edit.removed for edit in plan.edits] == [("gone.entity",)]
+    assert plan.edits[0].manifest_path == manifest
+
+
 def test_internal_error_returns_partial_diagnostics_and_logs_to_stderr(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

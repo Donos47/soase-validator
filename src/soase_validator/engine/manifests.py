@@ -566,6 +566,7 @@ def manifest_check(
     indexes: Sequence[LayerIndex],
     prefs: ManifestPrefs | None = None,
     fs: FileSystem | None = None,
+    complete: bool = True,
 ) -> list[Diagnostic]:
     """Check the manifests and files of a Chain.
 
@@ -579,6 +580,8 @@ def manifest_check(
             kind ``project``.
         prefs: Manifest preferences; defaults apply when omitted.
         fs: The file system; defaults to the real one.
+        complete: False when a declared Layer is missing or unusable; the
+            unresolved-entry check ``SOASE-M020`` is then skipped.
 
     Returns:
         The Diagnostics, grouped by manifest type in rule order.
@@ -596,7 +599,7 @@ def manifest_check(
             if index.layer.kind == "project":
                 owned = _owned_manifest(governing, index, position, fs)
                 if owned is not None:
-                    result.extend(_manifest_hygiene(indexes, owned, prefs))
+                    result.extend(_manifest_hygiene(indexes, owned, prefs, complete))
     return result
 
 
@@ -706,7 +709,10 @@ def _unlisted(
 
 
 def _manifest_hygiene(
-    indexes: Sequence[LayerIndex], owned: GoverningManifest, prefs: ManifestPrefs
+    indexes: Sequence[LayerIndex],
+    owned: GoverningManifest,
+    prefs: ManifestPrefs,
+    complete: bool = True,
 ) -> list[Diagnostic]:
     """Check one Project manifest for count, duplicate and dangling entries.
 
@@ -714,6 +720,8 @@ def _manifest_hygiene(
         indexes: Layer indexes, lowest first.
         owned: The Project's manifest.
         prefs: Manifest preferences.
+        complete: False when a declared Layer is missing or unusable; the
+            ``SOASE-M020`` check is then skipped.
 
     Returns:
         ``SOASE-M030``, ``SOASE-M040`` and ``SOASE-M020`` Diagnostics.
@@ -738,8 +746,10 @@ def _manifest_hygiene(
             found.append(
                 _line_diagnostic(owned, entry.line, entry.raw, M040, message, Severity.INFO)
             )
-        elif not _exempt(prefs.exempt_unreferenced, entry.name) and not _resolves(
-            indexes, rule, entry.name
+        elif (
+            complete
+            and not _exempt(prefs.exempt_unreferenced, entry.name)
+            and not _resolves(indexes, rule, entry.name)
         ):
             message = f"{entry.name} listed in {rule.manifest} matches no file in any Layer."
             found.append(
