@@ -232,7 +232,8 @@ nothing while one exists.
 A research subject in the Project Layer whose Research Cost Block differs from
 the setting for its tier is reported as the information Diagnostic
 `SOASE-V100` on its `Tier` line. Add `SOASE-V100` to `disabledCodes` to
-turn it off.
+turn it off. `research standardize` uses the same comparison, so the
+Diagnostic is gone for the files it writes.
 
 ### Where settings come from
 
@@ -335,8 +336,11 @@ The language server (`soase-validator-lsp`) speaks LSP over stdio. It provides
 diagnostics, completion, hover help, go-to-definition and a quick fix that adds
 a file missing from its manifest.
 
-Hovering a reference in an entity file shows the file that provides it, and
-hovering a quoted name in a manifest shows the Layer that provides that entry.
+Hovering a value that names a file shows the file that provides it. This covers
+references in entity files and in the other file types that name files, such as
+`.window`, `.playerThemes`, `.galaxy`, `.galaxyScenarioDef`, `.constants`,
+`.starscapedata`, `.particle` and `.sounddata`. Hovering a quoted name in a
+manifest shows the Layer that provides that entry.
 Manifest popups work for every manifest type (entity, brush, galaxy,
 playerPictures, playerThemes and skybox). The popup names the highest Layer that
 provides the file and, when a lower Layer provides the same name, the Layer it
@@ -344,6 +348,7 @@ overrides. A name that no Layer provides gets a popup saying so, unless the
 Chain is incomplete. The file name in a reference or manifest popup is a link to
 the file in the providing Layer, and it opens the same file as go-to-definition.
 When no file provides the name, the name is plain text.
+Names of brush animations have no popup yet.
 
 For VS Code's built-in MCP support, add the server to `.vscode/mcp.json`:
 
@@ -444,6 +449,21 @@ Planned, not yet available:
 ## Changelog
 
 Newest first. Releases without a date are not yet published.
+
+### 0.3.1 - 2026-12-04
+
+#### Added
+
+- Report a research subject in the Project Layer whose costs differ from the settings for its tier as the information Diagnostic `SOASE-V100`.
+- Report unresolved names (`SOASE-R010`) for values that name a file in `.playerThemes`, `.window`, `.galaxy`, `.galaxyScenarioDef`, `.constants`, `.starscapedata`, `.particle` and `.sounddata` files. The keys `browseName`, `browseDescription`, `browsePictureName`, `textureAnimationName` and `alternateGroup` give popups and links only.
+- Resolve the names of fonts (`Font/*.font`), pipeline effects (`PipelineEffect/*.fx`) and texture animations (`TextureAnimations/*.texanim`) as references.
+- Hover and completion inside block Definitions (`.window` screens and `.playerThemes`), and hover for particle emitter contents.
+
+#### Fixed
+
+- Hover popups with a link and go-to-definition for `.playerThemes` texture names.
+- Hover popups with a link and go-to-definition for `.window` brush, string id, font and entity names.
+- Hover popups with a link and go-to-definition for the file-naming values of `.galaxy`, `.galaxyScenarioDef`, `.constants`, `.starscapedata`, `.particle` and `.sounddata` files.
 
 ### 0.3.0 - 2026-12-04
 
