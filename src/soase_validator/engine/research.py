@@ -152,6 +152,39 @@ def format_cost(value: float) -> str:
     return f"{value:.6f}"
 
 
+def format_research_plan(plan: ResearchPlan) -> str:
+    """Render the edits of a plan, grouped by file.
+
+    Args:
+        plan: The plan.
+
+    Returns:
+        One line per file followed by one indented ``key: old -> new`` line
+        per edit, each ending in a newline; empty when there are no edits.
+    """
+    lines: list[str] = []
+    current: Path | None = None
+    for edit in plan.edits:
+        if edit.file != current:
+            current = edit.file
+            lines.append(str(edit.file))
+        lines.append(f"  {edit.key}: {_value_of(edit.old)} -> {_value_of(edit.new)}")
+    return "".join(f"{line}\n" for line in lines)
+
+
+def _value_of(line: str) -> str:
+    """Extract the value token of a key and value line.
+
+    Args:
+        line: An indented or top-level key and value line.
+
+    Returns:
+        The second token, or the stripped line when it has none.
+    """
+    parts = line.split()
+    return parts[1] if len(parts) > 1 else line.strip()
+
+
 def _subject_candidates(project: Path, chain: Chain | None) -> Iterator[Path]:
     """Yield the entity files of the Project Layers.
 
@@ -337,6 +370,7 @@ __all__ = [
     "ResearchEdit",
     "ResearchPlan",
     "format_cost",
+    "format_research_plan",
     "research_apply",
     "research_plan",
 ]

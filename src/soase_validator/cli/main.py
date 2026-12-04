@@ -15,6 +15,7 @@ from soase_validator.engine.chain import ChainProblem
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.manifests import format_plan
 from soase_validator.engine.model import Diagnostic, Severity
+from soase_validator.engine.research import format_research_plan
 from soase_validator.engine.versions import (
     DEFAULT_REBELLION,
     GameVersion,
@@ -390,6 +391,50 @@ def _run_manifest_sync(args: argparse.Namespace, engine: Engine) -> int:
     return 0
 
 
+def _run_research_standardize(args: argparse.Namespace, engine: Engine) -> int:
+    """Run ``research standardize``: print the planned changes and optionally write.
+
+    Args:
+        args: The parsed arguments.
+        engine: The Engine.
+
+    Returns:
+        0 on success, including a dry run with pending changes; 1 when a
+        research setting is invalid, when the plan has problems, or when
+        planning or writing fails. Nothing is written in the failing cases
+        that are detected before writing.
+    """
+    project = Path(args.path)
+    try:
+        invalid = [
+            problem
+            for problem in engine.resolve_settings(project).problems
+            if problem.setting.startswith("research")
+        ]
+        if invalid:
+            for problem in invalid:
+                _print_error(f"{problem.setting}: {problem.message}")
+            return 1
+        plan = engine.research_plan(project)
+        if plan.problems:
+            for message in plan.problems:
+                _print_error(message)
+            return 1
+        if not plan.edits:
+            print("Research costs are standard.")
+            return 0
+        print(format_research_plan(plan), end="")
+        if not args.write:
+            print("Dry run: nothing written. Use --write to apply.")
+            return 0
+        for record in engine.research_apply(plan):
+            print(f"Wrote {record.manifest_path} (backup: {record.backup_path})")
+    except (ValueError, OSError) as error:
+        _print_error(str(error))
+        return 1
+    return 0
+
+
 def _run_versions(args: argparse.Namespace, engine: Engine) -> int:
     """Run ``versions``: list Game Versions with their audit status.
 
@@ -507,6 +552,20 @@ def build_parser() -> argparse.ArgumentParser:
         "--remove-stale", action="store_true", help="also remove entries that match no file"
     )
     sync.set_defaults(handler=_run_manifest_sync)
+
+    research = commands.add_parser("research", help="standardize research subject costs")
+    research_commands = research.add_subparsers(
+        dest="research_command", metavar="<subcommand>", required=True
+    )
+    standardize = research_commands.add_parser(
+        "standardize",
+        help="set research subject costs to the configured tier values (dry run by default)",
+    )
+    standardize.add_argument("path", help="project directory")
+    standardize.add_argument(
+        "--write", action="store_true", help="write the changes, saving <name>.old backups"
+    )
+    standardize.set_defaults(handler=_run_research_standardize)
 
     versions = commands.add_parser(
         "versions", help="list Game Versions with audit status and unverified gate tokens"
