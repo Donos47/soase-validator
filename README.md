@@ -50,7 +50,13 @@ Text mod files are checked against bundled declarative Definitions. Supported
 file types include `.entity` (by its `entityType`), `.galaxy`, `.brushes`,
 `.sounddata`, `.str`, `.constants`, `.galaxyScenarioDef`, `.particle`,
 `.explosiondata`, `.randomeventdefs`, `.starscapedata`, `.skyboxbackdropdata`,
-`.asteroidDef`, `.groups` and `.planetItemTypeCount`.
+`.asteroidDef`, `.groups`, `.planetItemTypeCount`, `.window` and
+`.playerThemes`.
+
+`.window` files are validated per screen file: an unknown or misplaced key is an
+error, a missing key is a warning, and a `.window` file with no matching screen
+Definition is reported as `SOASE-V090`. `.playerThemes` files are validated
+against a closed set of keys.
 
 The checks cover:
 
@@ -238,8 +244,9 @@ To start a new mod project, ask the agent to run the `configure` tool, or run
 This repository ships a VS Code extension in
 [`vscode-extension/`](vscode-extension/README.md). It starts the language server
 for you, exposes the `soase.json` settings in the editor and colors the
-supported file types (syntax coloring follows token shape only and works
-without the language server). It works in VS Code 1.131 or later and in
+supported file types, including `.manifest` and text `.mesh` files (syntax
+coloring follows token shape only and works without the language server).
+Binary meshes are not opened as text by VS Code and are never validated. It works in VS Code 1.131 or later and in
 Kiro, and it requires [uv](https://docs.astral.sh/uv/).
 
 The extension is installed from a `.vsix` file, in VS Code and in Kiro:

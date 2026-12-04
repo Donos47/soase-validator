@@ -22,15 +22,24 @@ Visual Studio Marketplace or Open VSX.
 
 The extension registers the language `soase` for these file extensions:
 `.entity`, `.galaxy`, `.brushes`, `.sounddata`, `.str`, `.constants`,
-`.galaxyScenarioDef`, `.particle` and `.explosiondata`.
+`.galaxyScenarioDef`, `.particle`, `.explosiondata`, `.window`,
+`.playerThemes`, `.manifest` and `.mesh`.
 
-`*.manifest` files are not associated with the extension, and no `*.manifest`
-document is sent to the server. Manifest support through the extension is
-deferred. Use `soase-validator manifest check` and `soase-validator manifest
-sync` from the command line meanwhile.
+- `.window` files are validated per screen file. An unknown or misplaced key is
+  an error, a missing key is a warning, and a `.window` file that matches no
+  screen Definition is reported as `SOASE-V090`.
+- `.playerThemes` files are validated against a closed set of keys.
+- `.manifest` files are colored. Hovering a manifest entry shows which Layer
+  provides the file. Manifest checks and sync are also available as
+  `soase-validator manifest check` and `soase-validator manifest sync` from the
+  command line.
+- `.mesh` files are colored when the file is text. Binary meshes are not opened
+  as text by VS Code, so they are never colored or validated.
 
 The extension activates when you open one of these files, or open a folder that
-contains a `soase.json` or one of these files. In an untrusted workspace the
+contains a `soase.json` or a file of one of the types from `.entity` through
+`.explosiondata`. Opening a `.window`, `.playerThemes`, `.manifest` or `.mesh`
+file activates it too, because those open as the `soase` language. In an untrusted workspace the
 server is not started, because the server command and the settings name
 executables and file paths. It starts once you trust the workspace, without a
 window reload.
