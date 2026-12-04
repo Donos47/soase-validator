@@ -184,6 +184,8 @@ ENTITY_TYPE_ENUM = "entityType"
 ENTITY_TYPE_KEY = "entityType"
 ARCHIVE_VERSION_KEY = "SinsArchiveVersion"
 ENTITY_EXTENSION = ".entity"
+#: Number of selector values a hint lists before it gives a count (message layout only).
+HINT_VALUE_LIMIT = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -710,28 +712,49 @@ class _Walker:
         if newer:
             self.emit(node.key_span, V020, newer)
             return
-        hint = self._branch_hint(defs, node.key)
+        hint = self._branch_hint(defs, node)
         suffix = f" ({hint})" if hint else ""
         self.emit(node.key_span, V020, f"Unknown key '{node.key}' in {label}{suffix}")
 
-    def _branch_hint(self, defs: Iterable[DefNode], key: str) -> str | None:
-        """Name the branch that defines a key, if one does.
+    def _branch_hint(self, defs: Iterable[DefNode], node: Node) -> str | None:
+        """Explain which selector values define an unknown key.
 
         Args:
             defs: Unexpanded Definition nodes of the block.
-            key: The unknown key.
+            node: The unknown key's node; its siblings give the value the
+                file selected.
 
         Returns:
-            Text such as ``only when type is "Foo"``, or None.
+            Text naming the selector and the values whose branch defines the
+            key (all of them, or the first ``HINT_VALUE_LIMIT`` followed by a
+            count), the value the file used when that value selects no
+            branch, or None when no branch defines the key.
 
         Raises:
             None.
         """
-        for node in defs:
-            if isinstance(node, ConditionFieldDef) and node.branches:
-                for value, branch in node.branches.items():
-                    if any(d.name == key and self.allowed(d.version) for d in branch):
-                        return f"defined only when {node.name} is {value}"
+        siblings = node.parent.children if node.parent is not None else self._roots
+        for selector in defs:
+            if not (isinstance(selector, ConditionFieldDef) and selector.branches):
+                continue
+            values = [
+                value
+                for value, branch in selector.branches.items()
+                if any(d.name == node.key and self.allowed(d.version) for d in branch)
+            ]
+            if not values:
+                continue
+            chosen = next((n for n in siblings if n.key == selector.name), None)
+            used = text_of(chosen.value) if chosen is not None else None
+            if used is not None and used not in selector.branches:
+                return f"{selector.name} '{used}' is not a value that selects a branch"
+            if len(values) == 1:
+                return f"defined only when {selector.name} is {values[0]}"
+            shown = ", ".join(values[:HINT_VALUE_LIMIT])
+            if len(values) > HINT_VALUE_LIMIT:
+                shown += f" and {len(values) - HINT_VALUE_LIMIT} more"
+            prefix = f"not defined when {selector.name} is {used}; " if used else ""
+            return f"{prefix}defined when {selector.name} is one of {shown}"
         return None
 
     def _check_node(

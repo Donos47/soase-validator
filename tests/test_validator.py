@@ -1715,3 +1715,72 @@ def test_txt_file_without_archive_version_is_not_reported() -> None:
 def test_missing_archive_version_is_not_reported_for_an_unsupported_extension() -> None:
     registry = _registry([_f("a", "Integer")])
     assert _run(registry, "a 1\n", header="TXT2", name="a.unknownext") == []
+
+
+def _hint_registry() -> Registry:
+    structure = {
+        "name": "Root",
+        "extension": ".foo",
+        "children": [
+            {
+                "node": "condition_field",
+                "name": "kind",
+                "type": "K",
+                "branches": {
+                    "A": [_f("shared", "Integer"), _f("onlya", "Integer")],
+                    "B": [_f("shared", "Integer")],
+                    "C": [_f("other", "Integer")],
+                },
+            }
+        ],
+    }
+    files = {
+        "s.json": json.dumps({"structures": [structure], "element_rules": []}),
+        "enums.json": json.dumps({"enums": [{"name": "K", "values": ["A", "B", "C"]}]}),
+    }
+    return load_registry_from_texts(files)
+
+
+def _unknown_message(body: str) -> str:
+    diags = [d for d in _run(_hint_registry(), body) if d.code == dg.V020]
+    return diags[0].message
+
+
+def test_unknown_key_hint_names_the_only_branch_that_defines_it() -> None:
+    message = _unknown_message('kind "C"\nonlya 1\n')
+    assert message.endswith("(defined only when kind is A)")
+
+
+def test_unknown_key_hint_lists_every_branch_that_defines_it() -> None:
+    message = _unknown_message('kind "C"\nshared 1\n')
+    assert message.endswith("(not defined when kind is C; defined when kind is one of A, B)")
+
+
+def test_unknown_key_hint_counts_values_beyond_the_listing_limit() -> None:
+    values = [f"V{i}" for i in range(7)]
+    structure = {
+        "name": "Root",
+        "extension": ".foo",
+        "children": [
+            {
+                "node": "condition_field",
+                "name": "kind",
+                "type": "K",
+                "branches": {**{v: [_f("shared", "Integer")] for v in values}, "Z": []},
+            }
+        ],
+    }
+    registry = load_registry_from_texts(
+        {
+            "s.json": json.dumps({"structures": [structure], "element_rules": []}),
+            "enums.json": json.dumps({"enums": [{"name": "K", "values": [*values, "Z"]}]}),
+        }
+    )
+    diags = [d for d in _run(registry, 'kind "Z"\nshared 1\n') if d.code == dg.V020]
+    assert "one of V0, V1, V2, V3, V4 and 2 more" in diags[0].message
+
+
+def test_unknown_key_hint_for_a_selector_value_that_selects_no_branch() -> None:
+    diags = _run(_hint_registry(), 'kind "Q"\nshared 1\n')
+    unknown = [d for d in diags if d.code == dg.V020]
+    assert unknown[0].message.endswith("(kind 'Q' is not a value that selects a branch)")
