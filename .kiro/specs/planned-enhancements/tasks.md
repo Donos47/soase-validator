@@ -63,7 +63,7 @@ Conventions for every task:
     - Minor bump in `pyproject.toml`, `SERVER_VERSION` in `lsp/server.py` and `uv lock`
     - _Requirements: 1.2_
 
-- [~] 4. Checkpoint: run the full Python and extension test suites and report
+- [ ] 4. Checkpoint: run the full Python and extension test suites and report
 
 - [ ] 5. Manifest hover and unresolved entries
   - [x] 5.1 Confirm the existing manifest checks
@@ -71,30 +71,25 @@ Conventions for every task:
     - Record which `RefKind` each `*.manifest` in `manifest_rules.json` maps to, and which have none
     - _Requirements: 2.2, 2.3, 2.5, 2.6_
   - [x] 5.4 Fix manifest reporting on an incomplete Chain
-    - Pass the Chain's complete flag into manifest_check and _manifest_hygiene (default True) and skip the unresolved-entry check (SOASE-M020) when it is False; emit the limited-reference-check notice (SOASE-C030) for .manifest files in alidate_file, honouring suppress_limited_notice; no new code
-    - Tests: incomplete Chain gives no M020 and one C030 for a manifest; a complete Chain is unchanged; manifest sync output is unchanged
-    - Findings and line references are in 
-eference/manifest-hover-findings.md`n    - _Requirements: 2.2, 2.6_
+    - Pass the Chain's `complete` flag into `manifest_check` and `_manifest_hygiene` (default True) and skip the unresolved-entry check (`SOASE-M020`) when it is False; emit the limited-reference-check notice (`SOASE-C030`) for `.manifest` files in `validate_file`, honouring `suppress_limited_notice`; no new code
+    - Tests: incomplete Chain gives no M020 and one C030 for a manifest; a complete Chain is unchanged; `manifest sync` output is unchanged
+    - Findings and line references are in `reference/manifest-hover-findings.md`
+    - _Requirements: 2.2, 2.6_
   - [x] 5.2 Implement `manifest_hover`
     - Add the function in `engine/manifests.py` using file-existence resolution across Layers for every manifest type with a rule, and the dispatch in `Engine.hover` for `.manifest`
     - Tests: resolved name, name overridden in a higher Layer, unresolved name, no chain, one manifest of each type
     - _Requirements: 2.4, 2.5_
-  - [~] 5.3 Update the README and the version
-    - Minor bump if shipped behavior changed (with `SERVER_VERSION` and `uv lock`)
-    - _Requirements: 2.4_
 
 - [ ] 6. Clickable links
   - [x] 6.1 Add the link helper and use it in both popups
     - Entity-reference popup and manifest popup build `[name](file-uri)`; plain text when the file is unresolved
     - Tests: link equals the go-to-definition target; no path in prose; plain text when unresolved
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
-  - [~] 6.2 Document and bump the version
-    - _Requirements: 4.1, 4.2_
   - [ ]* 6.3 Write property test for popup and go-to-definition agreement
     - Property 5: a manifest hover and go-to-definition resolve to the same file
     - _Requirements: 2.4, 2.5, 4.2, 4.3_
 
-- [~] 7. Checkpoint: run the full Python and extension test suites and report
+- [ ] 7. Checkpoint: run the full Python and extension test suites and report
 
 - [ ] 8. Research costs
   - [x] 8.1 Survey research subjects
@@ -115,9 +110,17 @@ eference/manifest-hover-findings.md`n    - _Requirements: 2.2, 2.6_
   - [x] 8.5 Add the MCP tool
     - `research_standardize(path, write=False)`, calling the same Engine functions as the CLI
     - _Requirements: 5.8_
-  - [~] 8.6 Document and bump the version
-    - README settings and commands, minor bump with `SERVER_VERSION` and `uv lock`
-    - _Requirements: 5.9_
+  - [ ] 8.6 Document this change and settle the version
+    - Make all remaining documentation changes in this one task so no other task edits the READMEs. Cover, in the root `README.md`, `vscode-extension/README.md` and any settings documentation:
+      - manifest hover popups on every manifest type, naming the Layer that provides each entry
+      - clickable file links in reference and manifest popups
+      - the incomplete-chain manifest behavior: no unresolved-entry report, and the `SOASE-C030` notice on manifests
+      - the `research.tiers` settings in `soase.json` and their defaults
+      - the `research standardize` command (dry run by default, `--write`, backups) and the `research_standardize` MCP tool
+    - Standardize the version at 0.3.0 for everything published: `pyproject.toml`, `SERVER_VERSION` in `src/soase_validator/lsp/server.py`, `uv.lock`, `vscode-extension/package.json` and `vscode-extension/package-lock.json`
+    - All of these are already at 0.3.0, so confirm they agree and make no further bump
+    - 0.3.0 has not been released, so if a published surface changed after the 0.3.0 VSIX was built, rebuild `dist/soase-validator-0.3.0.vsix` with `npm run package`
+    - _Requirements: 2.4, 4.1, 4.2, 5.9_
   - [ ]* 8.7 Write property tests for plan and apply
     - Properties 1, 2, 3 and 6: idempotence, Project Layer only, cost block only, dry run writes nothing
     - _Requirements: 5.4, 5.5, 5.6_
@@ -125,7 +128,7 @@ eference/manifest-hover-findings.md`n    - _Requirements: 2.2, 2.6_
     - Property 4: the CLI and the MCP tool return the same plan
     - _Requirements: 5.8_
 
-- [~] 9. Final checkpoint
+- [ ] 9. Final checkpoint
   - Run `ruff check`, `ruff format --check`, `pytest`, `pip-audit`, and the extension compile, lint and test; update the README "Future improvements" section to match what shipped, and report
 
 ## Notes
@@ -133,7 +136,7 @@ eference/manifest-hover-findings.md`n    - _Requirements: 2.2, 2.6_
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. All property-based tests (2.5, 6.3, 8.7, 8.8) are optional; the unit tests inside the core tasks are not.
 - Each task references specific requirements for traceability.
 - Surveys (1.1, 1.2, 5.1, 8.1) come before any rule they inform. A task that finds missing or contradictory evidence stops and reports.
-- Tasks 3.4, 5.3, 6.2 and 8.6 each bump the package version, so they run in separate waves.
+- The 0.3.0 version bump for the Python package (3.4) and the Extension (2.1) is already done; task 8.6 confirms both match and makes the remaining documentation changes in one pass so tasks do not conflict on the READMEs.
 - Task 2.4 and the Python tasks share no files, so the extension and Python work can run in parallel until the checkpoints.
 
 ## Task Dependency Graph
@@ -148,11 +151,9 @@ eference/manifest-hover-findings.md`n    - _Requirements: 2.2, 2.6_
     { "id": 4, "tasks": ["2.3", "3.3", "8.8"] },
     { "id": 5, "tasks": ["2.4", "3.4", "2.5"] },
     { "id": 6, "tasks": ["4"] },
-    { "id": 7, "tasks": ["5.3"] },
-    { "id": 8, "tasks": ["6.2", "6.3"] },
-    { "id": 9, "tasks": ["7"] },
-    { "id": 10, "tasks": ["8.6"] },
-    { "id": 11, "tasks": ["9"] }
+    { "id": 7, "tasks": ["6.3", "7"] },
+    { "id": 8, "tasks": ["8.6"] },
+    { "id": 9, "tasks": ["9"] }
   ]
 }
 ```

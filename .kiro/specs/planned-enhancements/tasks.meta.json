@@ -231,6 +231,21 @@
         "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
         "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
         "timestamp": 1796399154611
+      },
+      {
+        "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796404773449
+      },
+      {
+        "executionId": "ecb47ad9-992d-4526-83e3-d693275ca3f4",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796404895543
+      },
+      {
+        "executionId": "ecb47ad9-992d-4526-83e3-d693275ca3f4",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796404899008
       }
     ],
     "5.1 Confirm the existing manifest checks": [
@@ -328,6 +343,11 @@
         "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
         "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
         "timestamp": 1796399154980
+      },
+      {
+        "executionId": "ecb47ad9-992d-4526-83e3-d693275ca3f4",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796404895611
       }
     ],
     "8.1 Survey research subjects": [
@@ -457,6 +477,11 @@
         "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
         "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
         "timestamp": 1796399155354
+      },
+      {
+        "executionId": "ecb47ad9-992d-4526-83e3-d693275ca3f4",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796404895724
       }
     ],
     "5.4 Fix manifest reporting on an incomplete Chain": [
@@ -495,6 +520,13 @@
         "executionId": "72812638-5873-4fb4-8b0e-8fb7b1c46e3d",
         "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
         "timestamp": 1796404766497
+      }
+    ],
+    "8.6 Document this change and settle the version": [
+      {
+        "executionId": "ecb47ad9-992d-4526-83e3-d693275ca3f4",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796404895665
       }
     ]
   }
