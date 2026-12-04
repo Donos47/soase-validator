@@ -174,17 +174,17 @@ Conventions for every task:
     - For each key not yet declared as a reference, check whether every value resolves with the Engine's resolution for that kind (the Texture rule allows sibling extensions) and count resolved and unresolved values per key
     - Record the audit in `reference/file-references-audit.md`, and report which keys can get the unresolved-reference report (Requirement 6.5) and which cannot; stop and report any key whose kind the Engine does not resolve (Requirement 6.3)
     - _Requirements: 6.3, 6.5_
-  - [~] 13.2 Teach hover, go-to-definition and completion to enter `block` nodes
+  - [x] 13.2 Teach hover, go-to-definition and completion to enter `block` nodes
     - Make the Definition walk in `completion.py` handle `block` nodes (the shape of `.playerThemes` and the per-screen `.window` Definitions), sharing one block descent with `screens.py` where that avoids duplication
     - Tests: hover and go-to-definition on a value inside a block, a value outside blocks unaffected, an unresolved name gives no popup, entity files unaffected
     - _Requirements: 6.1, 6.2, 6.4_
-  - [ ] 13.3 Add the Font, PipelineEffect and TextureAnimation reference kinds
+  - [x] 13.3 Add the Font, PipelineEffect and TextureAnimation reference kinds
     - Add the three kinds to `RefKind` and `FILE_REFERENCE_RULES` using the folders, extensions and name handling the audit recorded in `reference/file-references-audit.md` (`Font/*.font`, `PipelineEffect/*.fx`, `TextureAnimations/*.texanim`; a pipeline effect value spells its extension; drive-letter paths reduce to file names)
     - Check whether the Layer cache stores kinds and bump its format version if it does; make the Definition loader and `REFERENCE_KINDS` accept the new validation types
     - Tests per kind: a name resolves in the Project and in a parent Layer, an unknown name does not, extension handling, a drive-letter path value, and the cache refresh
     - Do not add brush animation names (Requirement 6.10)
     - _Requirements: 6.4, 6.7, 6.10_
-  - [ ] 13.4 Check declared references inside block Definitions
+  - [~] 13.4 Check declared references inside block Definitions
     - Give `screens.validate_screen` and `validate_blocks` the chain lookup that `validator.validate` uses and check declared reference fields against it, reporting an unresolved value with the existing unresolved-reference code and severity; an empty value is not reported; record each lookup in the same dependency tracker as the entity path so edits to a referenced file revalidate the screen
     - Tests: resolved name, unresolved name, empty value, incomplete Chain (no unresolved report, as for entity files), and unchanged results for screens with no reference field
     - _Requirements: 6.5, 6.8_

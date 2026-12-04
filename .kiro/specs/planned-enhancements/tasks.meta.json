@@ -677,6 +677,16 @@
         "executionId": "99eab1a7-9a89-4019-8d8c-075379e02e80",
         "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
         "timestamp": 1796407005868
+      },
+      {
+        "executionId": "71d558c0-4509-4ba8-9c94-509b46aa4ce7",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796409286246
+      },
+      {
+        "executionId": "71d558c0-4509-4ba8-9c94-509b46aa4ce7",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796409941842
       }
     ],
     "13.3 Declare the audited keys as references": [
@@ -698,6 +708,30 @@
         "executionId": "99eab1a7-9a89-4019-8d8c-075379e02e80",
         "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
         "timestamp": 1796408528675
+      }
+    ],
+    "13.3 Add the Font, PipelineEffect and TextureAnimation reference kinds": [
+      {
+        "executionId": "71d558c0-4509-4ba8-9c94-509b46aa4ce7",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796409286184
+      },
+      {
+        "executionId": "71d558c0-4509-4ba8-9c94-509b46aa4ce7",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796409288506
+      },
+      {
+        "executionId": "71d558c0-4509-4ba8-9c94-509b46aa4ce7",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796409942638
+      }
+    ],
+    "13.4 Check declared references inside block Definitions": [
+      {
+        "executionId": "71d558c0-4509-4ba8-9c94-509b46aa4ce7",
+        "chatSessionId": "sess_5e783b63-6e0f-40ec-87cc-e2fa823fdce1",
+        "timestamp": 1796409946954
       }
     ]
   }
