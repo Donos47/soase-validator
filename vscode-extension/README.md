@@ -18,6 +18,10 @@ The extension is installed from a `.vsix` file, downloaded from a GitHub release
 built from source. It is not published on the
 Visual Studio Marketplace or Open VSX.
 
+The extension covers the language server only. To give an AI agent access to
+the validator through MCP in VS Code with GitHub Copilot, Claude Code or Kiro,
+see the [main README](../README.md#use-the-mcp-server-from-vs-code-and-github-copilot).
+
 ## Supported files
 
 The extension registers the language `soase` for these file extensions:

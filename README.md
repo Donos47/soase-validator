@@ -288,30 +288,6 @@ available Layer provides. With a Reference Root and parent Layers configured, re
 resolve across the whole Chain, the highest Layer winning, and `manifest check`
 considers files and manifests from every Layer.
 
-## Use from Kiro
-
-Kiro reads MCP servers from `.kiro/settings/mcp.json` in the workspace or from
-the user-level settings file:
-
-```json
-{
-  "mcpServers": {
-    "soase-validator": {
-      "command": "uvx",
-      "args": [
-        "--from",
-        "git+https://github.com/Donos47/soase-validator",
-        "soase-validator-mcp"
-      ]
-    }
-  }
-}
-```
-
-To start a new mod project, ask the agent to run the `configure` tool, or run
-`soase-validator init` yourself. To add a Reference Root afterwards, use the
-`set_reference_root` tool or `soase-validator config set-reference-root`.
-
 ## Use from VS Code
 
 This repository ships a VS Code extension in
@@ -355,11 +331,75 @@ the file in the providing Layer, and it opens the same file as go-to-definition.
 When no file provides the name, the name is plain text.
 Names of brush animations have no popup yet.
 
-For VS Code's built-in MCP support, add the server to `.vscode/mcp.json`:
+## Use the MCP server from VS Code and GitHub Copilot
+
+The MCP server needs [uv](https://docs.astral.sh/uv/) on the machine where
+Copilot runs. Copilot in VS Code reads MCP servers from a `mcpServers` object in
+one of two files:
+
+| Scope | File |
+| --- | --- |
+| All your workspaces | `~/.copilot/mcp-config.json`, or `$COPILOT_HOME/mcp-config.json` when `COPILOT_HOME` is set |
+| One workspace, shared through source control | `.mcp.json` in the workspace root |
+
+Add this entry to the file you chose:
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
+    "soase-validator": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/Donos47/soase-validator",
+        "soase-validator-mcp"
+      ],
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+To add it from the editor instead, select the Copilot harness in a chat session,
+run **Chat: Open Customizations**, open **MCP Servers** and choose **Add Server**.
+Enter `uvx` with the arguments above and, for a personal install, pick
+**Global > Copilot Global**. The workspace-root `.mcp.json` destination appears
+in the guided flow only when the experimental
+`chat.mcp.workspaceRootConfig.enabled` setting is on. You can always edit the
+file by hand.
+
+To check the setup, ask Copilot to run the `versions` tool, and confirm in the
+chat that the tool call happened. Approve tool calls as Copilot asks.
+
+GitHub Copilot CLI reads the same `~/.copilot/mcp-config.json`, so one entry
+serves both.
+
+Older VS Code setups used `.vscode/mcp.json` or the profile `mcp.json` with a
+top-level `servers` object. VS Code documents that format as the deprecated
+Local harness format and does not read it directly for new Copilot
+configurations. If you already have such an entry, it keeps working through
+editor forwarding, but new installs should use the files above.
+
+## Use the MCP server from Claude Code
+
+Add the server with the `claude mcp add` command. The `--` separates Claude
+Code's options from the command that starts the server:
+
+```
+claude mcp add --transport stdio soase-validator -- uvx --from git+https://github.com/Donos47/soase-validator soase-validator-mcp
+```
+
+By default the command writes to local scope, which applies to the current
+project and stays private to you. Add `--scope user` to make the server
+available in all your projects, or `--scope project` to write a `.mcp.json` in
+the project root that you can commit. Place `--scope` before the `--`.
+
+A project-scoped server can also be written by hand. Put this in `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
     "soase-validator": {
       "command": "uvx",
       "args": [
@@ -371,6 +411,38 @@ For VS Code's built-in MCP support, add the server to `.vscode/mcp.json`:
   }
 }
 ```
+
+Run `claude mcp get soase-validator` to check the connection. A server from
+`.mcp.json` shows as pending approval until you run `claude` in the project and
+approve it. Inside a session, `/mcp` shows the status of every server.
+
+## Use from Kiro
+
+The VS Code extension described in [Use from VS Code](#use-from-vs-code) also
+installs in Kiro from the same `.vsix` file: open the Extensions view, choose the
+`...` menu, select **Install from VSIX...** and pick the file.
+
+Kiro reads MCP servers from `.kiro/settings/mcp.json` in the workspace or from
+the user-level settings file:
+
+```json
+{
+  "mcpServers": {
+    "soase-validator": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/Donos47/soase-validator",
+        "soase-validator-mcp"
+      ]
+    }
+  }
+}
+```
+
+To start a new mod project, ask the agent to run the `configure` tool, or run
+`soase-validator init` yourself. To add a Reference Root afterwards, use the
+`set_reference_root` tool or `soase-validator config set-reference-root`.
 
 ## Use from other MCP clients
 
