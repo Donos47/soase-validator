@@ -218,15 +218,18 @@ def test_mcp_summary_fields_and_top_files(tmp_path: Path) -> None:
 
     result = _call(
         _engine(tmp_path),
-        "validate_directory",
+        "validate",
         {"path": str(project), "output_path": str(report)},
     )
 
+    codes = result.pop("codes")
+    assert list(codes) == [V02.code]
+    assert set(codes[V02.code]) >= {"severity", "title", "explanation"}
     assert result == {
         "report": str(report),
         "files_validated": 3,
         "files_with_findings": 2,
-        "counts": {"error": 3, "warning": 0, "info": 0},
+        "summary": {"error": 3, "warning": 0, "info": 0},
         "by_code": {V02.code: 3},
         "top_files": [
             {"file": str(project / "worse.foo"), "count": 2},
@@ -244,7 +247,7 @@ def test_top_files_are_capped_and_ties_sort_by_path(tmp_path: Path) -> None:
 
     result = _call(
         _engine(tmp_path),
-        "validate_directory",
+        "validate",
         {"path": str(project), "output_path": str(report)},
     )
 
@@ -264,20 +267,21 @@ def test_mcp_report_equals_the_cli_json_report(tmp_path: Path) -> None:
     )
     _call(
         _engine(tmp_path),
-        "validate_directory",
+        "validate",
         {"path": str(project), "output_path": str(mcp_report)},
     )
 
     assert mcp_report.read_bytes() == cli_report.read_bytes()
 
 
-def test_mcp_result_is_unchanged_without_output_path(tmp_path: Path) -> None:
+def test_mcp_result_holds_files_summary_and_codes_without_output_path(tmp_path: Path) -> None:
     project = _project(tmp_path)
 
-    result = _call(_engine(tmp_path), "validate_directory", {"path": str(project)})
+    result = _call(_engine(tmp_path), "validate", {"path": str(project)})
 
-    assert set(result) == {"files"}
+    assert set(result) == {"files", "summary", "codes"}
     assert result["files"][str(project / "good.foo")] == []
+    assert result["summary"] == {"error": 3, "warning": 0, "info": 0}
 
 
 def test_mcp_missing_parent_directory_is_a_tool_error(tmp_path: Path) -> None:
@@ -288,7 +292,7 @@ def test_mcp_missing_parent_directory_is_a_tool_error(tmp_path: Path) -> None:
         async with Client(create_server(_engine(tmp_path))) as client:
             try:
                 result = await client.call_tool(
-                    "validate_directory", {"path": str(project), "output_path": str(report)}
+                    "validate", {"path": str(project), "output_path": str(report)}
                 )
             except MCPError:
                 return True

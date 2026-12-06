@@ -135,7 +135,7 @@ def _assert_parity(file: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str
 
     main(["validate", str(file), "--format", "json"], _engine(tmp_path))
     cli = json.loads(capsys.readouterr().out)["diagnostics"]
-    mcp = _mcp(_engine(tmp_path), "validate_file", {"path": str(file)})["diagnostics"]
+    mcp = _mcp(_engine(tmp_path), "validate", {"path": str(file)})["files"][str(file)]
     assert cli == mcp
     assert len(mcp) == len(found)
 

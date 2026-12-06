@@ -7,38 +7,40 @@ transport, so logging goes to stderr only.
 
 Diagnostics are returned as mappings with one-based ``line`` and ``column``
 (and ``end_line`` and ``end_column``), because the Engine's zero-based
-positions are an internal detail. Input positions are one-based as well.
+positions are an internal detail. Every tool signals failure by raising, which
+the SDK returns as an error result.
 """
 
 from __future__ import annotations
 
+import functools
 import json
 import logging
 import sys
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
 
 from soase_validator import __version__
 from soase_validator.engine.chain import ChainProblem, Layer
 from soase_validator.engine.config import EffectiveConfig
+from soase_validator.engine.diagnostics import SEVERITY_DESCRIPTIONS
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.manifests import SyncPlan, format_plan
-from soase_validator.engine.model import (
-    CompletionItem,
-    Diagnostic,
-    FieldHelp,
-    Position,
-)
-from soase_validator.engine.parser import read_text_file
+from soase_validator.engine.model import Diagnostic, FieldHelp, Severity
 from soase_validator.engine.research import ResearchPlan
 from soase_validator.engine.versions import GameVersion, VersionListing, parse_game_version
 from soase_validator.reports import (
     build_report,
+    code_info_to_dict,
     diagnostic_to_dict,
+    filter_min_severity,
     format_json,
+    legend_to_dict,
     summary_to_dict,
     write_report,
 )
@@ -47,6 +49,47 @@ SERVER_NAME = "soase-validator"
 SERVER_VERSION = __version__
 
 _LOG = logging.getLogger(__name__)
+
+_READ_ONLY = ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_hint=False)
+_VALIDATE = ToolAnnotations(
+    read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+)
+_WRITES_IDEMPOTENT = ToolAnnotations(
+    read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False
+)
+_WRITES = ToolAnnotations(
+    read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False
+)
+
+
+def _instructions() -> str:
+    """Build the server instructions shown to the client at initialization.
+
+    Returns:
+        The text that explains the tool, its terms, the severities and the
+        order in which to use the tools.
+    """
+    severities = "\n".join(
+        f"- {severity.value}: {SEVERITY_DESCRIPTIONS[severity]}" for severity in Severity
+    )
+    return (
+        "soase-validator validates Sins of a Solar Empire (Sins 1) mod files offline and "
+        "never transmits mod content. Rebellion 1.98 is the audited Game Version; the others "
+        "are unaudited and best-effort.\n\n"
+        "Terms:\n"
+        "- Layer: a directory that contributes files, either game data (a Reference Root) "
+        "or a mod.\n"
+        "- Chain: the ordered Layers from lowest (usually the base game) to highest (the "
+        "Project). A higher Layer overrides a lower one.\n"
+        "- Reference Root: the directory of the base game files for one Game Version, used to "
+        "resolve references. It is optional; without one, a reference to a base game name is "
+        "reported as unresolved.\n"
+        "- Mod Root: a directory containing a mod's files.\n\n"
+        f"Severities:\n{severities}\n\n"
+        "Workflow: call get_config to see the Project, its Chain and its Game Versions, then "
+        "validate. Use diagnostic_codes to learn what a code means and how to fix it, and "
+        "describe to look up the fields of a structure and the valid entityType values."
+    )
 
 
 def _diagnostics_to_dicts(diagnostics: Iterable[Diagnostic]) -> list[dict[str, Any]]:
@@ -59,24 +102,6 @@ def _diagnostics_to_dicts(diagnostics: Iterable[Diagnostic]) -> list[dict[str, A
         One mapping per Diagnostic.
     """
     return [diagnostic_to_dict(item) for item in diagnostics]
-
-
-def completion_to_dict(item: CompletionItem) -> dict[str, Any]:
-    """Convert a completion candidate to its MCP form.
-
-    Args:
-        item: The Engine candidate.
-
-    Returns:
-        A mapping with ``label``, ``kind``, ``detail`` and
-        ``documentation``.
-    """
-    return {
-        "label": item.label,
-        "kind": item.kind,
-        "detail": item.detail,
-        "documentation": item.documentation,
-    }
 
 
 def field_help_to_dict(value: FieldHelp) -> dict[str, Any]:
@@ -213,18 +238,23 @@ def version_listing_to_dict(listing: VersionListing) -> dict[str, Any]:
     }
 
 
-def effective_config_to_dict(report: EffectiveConfig, chain: Iterable[Layer]) -> dict[str, Any]:
+def effective_config_to_dict(
+    report: EffectiveConfig, chain: Iterable[Layer], listing: VersionListing
+) -> dict[str, Any]:
     """Convert the effective configuration to its MCP form.
 
     Args:
         report: The Engine report.
         chain: The resolved Chain, lowest Layer first.
+        listing: The Game Version listing.
 
     Returns:
         A mapping with ``settings`` (name, value and source), the found
         status of each Reference Root, the configuration files involved,
-        configuration ``problems`` and the ``chain``.
+        configuration ``problems``, the ``chain``, the ``game_versions``
+        with their audit status and the ``unverified_tokens``.
     """
+    versions = version_listing_to_dict(listing)
     return {
         "settings": [
             {
@@ -247,6 +277,8 @@ def effective_config_to_dict(report: EffectiveConfig, chain: Iterable[Layer]) ->
             for problem in report.settings.problems
         ],
         "chain": [layer_to_dict(layer) for layer in chain],
+        "game_versions": versions["versions"],
+        "unverified_tokens": versions["unverified_tokens"],
     }
 
 
@@ -273,6 +305,52 @@ def _version_for(engine: Engine, game_version: str | None, path: str | None) -> 
     return engine.resolve_settings(Path.cwd() if path is None else Path(path)).game_version
 
 
+def _parse_min_severity(value: str | None) -> Severity | None:
+    """Parse the ``min_severity`` argument.
+
+    Args:
+        value: ``error``, ``warning``, ``info`` or None.
+
+    Returns:
+        The severity, or None when no filter is requested.
+
+    Raises:
+        ValueError: If ``value`` is not a severity name.
+    """
+    if value is None:
+        return None
+    try:
+        return Severity(value)
+    except ValueError:
+        names = ", ".join(severity.value for severity in Severity)
+        raise ValueError(f"min_severity must be one of: {names}") from None
+
+
+def _report_failures[**P](function: Callable[P, dict[str, Any]]) -> Callable[P, dict[str, Any]]:
+    """Make the message of a rejected request reach the client.
+
+    The SDK withholds the text of any exception other than ``ToolError`` and
+    returns only the tool name, so a ``ValueError`` from invalid input is
+    re-raised as a ``ToolError`` with the same message.
+
+    Args:
+        function: A tool function.
+
+    Returns:
+        The function with the same signature, raising ``ToolError`` for
+        invalid input.
+    """
+
+    @functools.wraps(function)
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> dict[str, Any]:
+        try:
+            return function(*args, **kwargs)
+        except ValueError as error:
+            raise ToolError(str(error)) from error
+
+    return wrapper
+
+
 def create_server(engine: Engine | None = None) -> MCPServer:
     """Build the MCP server.
 
@@ -283,105 +361,132 @@ def create_server(engine: Engine | None = None) -> MCPServer:
         The server with its tools and resources registered.
     """
     backend = Engine() if engine is None else engine
-    server = MCPServer(SERVER_NAME, version=SERVER_VERSION)
+    server = MCPServer(SERVER_NAME, version=SERVER_VERSION, instructions=_instructions())
 
-    @server.tool()
-    def validate_file(path: str, text: str | None = None) -> dict[str, Any]:
-        """Validate one mod file and return its Diagnostics.
+    def config_report(location: Path) -> dict[str, Any]:
+        return effective_config_to_dict(
+            backend.effective_config(location),
+            backend.chain_layers(location),
+            backend.version_listing(),
+        )
 
-        Args:
-            path: Path of the file.
-            text: Current text, for example an unsaved buffer; the file is
-                read from disk when omitted.
-        """
-        return {"diagnostics": _diagnostics_to_dicts(backend.validate_file(Path(path), text))}
+    @server.tool(annotations=_VALIDATE)
+    @_report_failures
+    def validate(
+        path: str,
+        text: str | None = None,
+        output_path: str | None = None,
+        min_severity: str | None = None,
+    ) -> dict[str, Any]:
+        """Validate a mod file, a manifest or a directory and return its Diagnostics.
 
-    @server.tool()
-    def validate_directory(path: str, output_path: str | None = None) -> dict[str, Any]:
-        """Validate every supported file below a directory.
+        A directory is validated recursively, every supported file below it.
+        Anything else is validated as one file. The result holds ``files``
+        (Diagnostics per file, with one-based positions), a ``summary`` of the
+        counts per severity and ``codes``, an explanation of each code in the
+        result. Call ``diagnostic_codes`` for the rest of the catalogue.
+
+        Manifest coverage: a directory reports SOASE-M01 to SOASE-M04. A
+        ``.manifest`` file reports SOASE-M02 to SOASE-M04 for that manifest.
+        SOASE-M01 (file not listed) sits on the unlisted mod file, so validate
+        the mod file or its directory to see it. A single file is checked
+        against the Layer index built earlier in this server, which a
+        directory validation refreshes from disk.
 
         With ``output_path`` the full JSON report is written to that file,
-        replacing any existing file, and the result is a summary instead of
-        the per-file Diagnostics.
+        replacing any existing file, and the result is a summary (``report``,
+        ``files_validated``, ``files_with_findings``, ``by_code``,
+        ``top_files``, ``summary`` and ``codes``) instead of the per-file
+        Diagnostics.
 
         Args:
-            path: Path of the directory.
+            path: Path of a file or a directory.
+            text: Current text of a file, for example an unsaved buffer; the
+                file is read from disk when omitted. Not allowed for a
+                directory.
             output_path: Report file; its directory must exist.
+            min_severity: ``error``, ``warning`` or ``info``. Only findings at
+                or above this severity are returned and counted.
         """
-        results = backend.validate_directory(Path(path))
+        minimum = _parse_min_severity(min_severity)
+        location = Path(path)
+        if location.is_dir():
+            if text is not None:
+                raise ValueError("text cannot be used with a directory")
+            results = backend.validate_directory(location)
+        else:
+            results = {location: backend.validate_file(location, text)}
+        shown = results if minimum is None else filter_min_severity(results, minimum)
+        report = build_report(results, minimum)
+        legend = legend_to_dict(
+            backend.code_legend(item for found in shown.values() for item in found)
+        )
         if output_path is not None:
-            report = build_report(results)
             target = Path(output_path)
             write_report(target, format_json(report))
-            return summary_to_dict(report, target)
+            result = summary_to_dict(report, target)
+            result["summary"] = result.pop("counts")
+            result["codes"] = legend
+            return result
         return {
-            "files": {str(file): _diagnostics_to_dicts(found) for file, found in results.items()}
+            "files": {str(file): _diagnostics_to_dicts(found) for file, found in shown.items()},
+            "summary": dict(report.counts),
+            "codes": legend,
         }
 
-    @server.tool()
-    def complete(path: str, line: int, column: int, text: str | None = None) -> dict[str, Any]:
-        """Return completions at a position of a file.
+    @server.tool(annotations=_READ_ONLY)
+    @_report_failures
+    def diagnostic_codes(codes: list[str] | None = None) -> dict[str, Any]:
+        """Explain Diagnostic codes: severity, title, explanation, cause and fix.
 
         Args:
-            path: Path of the file.
-            line: One-based line of the cursor.
-            column: One-based column of the cursor.
-            text: Current text; the file is read from disk when omitted.
+            codes: Codes to look up, case-insensitive; every code when omitted.
+                Codes that are not in the catalogue are listed in ``unknown``.
         """
-        if line < 1 or column < 1:
-            raise ValueError("line and column are one-based and must be at least 1")
-        file = Path(path)
-        source = read_text_file(file) if text is None else text
-        items = backend.complete(file, source, Position(line - 1, column - 1))
-        return {"items": [completion_to_dict(item) for item in items]}
+        known, unknown = backend.diagnostic_codes(codes)
+        return {"codes": [code_info_to_dict(info) for info in known], "unknown": unknown}
 
-    @server.tool()
-    def field_help(
-        structure: str,
-        field: str,
+    @server.tool(annotations=_READ_ONLY)
+    @_report_failures
+    def describe(
+        structure: str | None = None,
+        field: str | None = None,
         game_version: str | None = None,
         path: str | None = None,
     ) -> dict[str, Any]:
-        """Return the help of a field of a structure Definition.
+        """Look up the Definitions: a field, a structure or the entity types.
+
+        With ``structure`` and ``field`` the result holds ``found`` and the
+        ``help`` of that field. With only ``structure`` it holds the structure
+        ``definition``. With neither it holds the ``entityType`` values valid
+        for the Game Version.
 
         Args:
             structure: Structure name, for example ``Ability``.
-            field: Field key.
+            field: Field key; requires ``structure``.
             game_version: Game Version name; the version of the Project that
                 contains ``path`` when omitted.
             path: File or directory that selects the Project.
         """
+        if field is not None and structure is None:
+            raise ValueError("field requires structure")
+        if structure is not None and field is None:
+            found = backend.structure_definition(structure)
+            if found is None:
+                raise ValueError(f"unknown structure '{structure}'")
+            return {"structure": structure, "definition": found}
         version = _version_for(backend, game_version, path)
-        found = backend.field_help(structure, field, version)
+        if structure is None:
+            return {"game_version": version.value, "entity_types": backend.entity_types(version)}
+        assert field is not None
+        help_found = backend.field_help(structure, field, version)
         return {
-            "found": found is not None,
-            "help": None if found is None else field_help_to_dict(found),
+            "found": help_found is not None,
+            "help": None if help_found is None else field_help_to_dict(help_found),
         }
 
-    @server.tool()
-    def list_entity_types(
-        game_version: str | None = None, path: str | None = None
-    ) -> dict[str, Any]:
-        """List the ``entityType`` values valid for a Game Version.
-
-        Args:
-            game_version: Game Version name; the version of the Project that
-                contains ``path`` when omitted.
-            path: File or directory that selects the Project.
-        """
-        version = _version_for(backend, game_version, path)
-        return {"entity_types": backend.entity_types(version)}
-
-    @server.tool()
-    def manifest_check(path: str) -> dict[str, Any]:
-        """Check the manifests of a Project against its files.
-
-        Args:
-            path: A file or directory of the Project.
-        """
-        return {"diagnostics": _diagnostics_to_dicts(backend.manifest_check(Path(path)))}
-
-    @server.tool()
+    @server.tool(annotations=_WRITES_IDEMPOTENT)
+    @_report_failures
     def manifest_sync(path: str, write: bool = False, remove_stale: bool = False) -> dict[str, Any]:
         """Plan, and optionally write, the sync of a Project's manifests.
 
@@ -406,7 +511,8 @@ def create_server(engine: Engine | None = None) -> MCPServer:
             ]
         return result
 
-    @server.tool()
+    @server.tool(annotations=_WRITES_IDEMPOTENT)
+    @_report_failures
     def research_standardize(path: str, write: bool = False) -> dict[str, Any]:
         """Plan, and optionally write, the standardization of research costs.
 
@@ -415,9 +521,8 @@ def create_server(engine: Engine | None = None) -> MCPServer:
         default is a dry run that returns the planned edits and changes
         nothing. With ``write`` set, each changed file is backed up to
         ``<name>.old`` and then replaced. Parent Layers and Reference Roots
-        are never written. When the research settings are invalid, the
-        result carries an ``error`` and ``config_problems`` and nothing is
-        written.
+        are never written. When the research settings are invalid, the call
+        fails with the invalid settings and nothing is written.
 
         Args:
             path: A file or directory of the Project.
@@ -426,21 +531,8 @@ def create_server(engine: Engine | None = None) -> MCPServer:
         location = Path(path)
         config_problems = backend.research_settings_problems(location)
         if config_problems:
-            return {
-                "error": "invalid settings; nothing was written",
-                "config_problems": [
-                    {
-                        "setting": problem.setting,
-                        "message": problem.message,
-                        "file": None if problem.file is None else str(problem.file),
-                    }
-                    for problem in config_problems
-                ],
-                "dry_run": not write,
-                "edits": [],
-                "problems": [],
-                "backups": [],
-            }
+            details = "; ".join(f"{item.setting}: {item.message}" for item in config_problems)
+            raise ValueError(f"invalid research settings, nothing was written: {details}")
         plan = backend.research_plan(location)
         result = research_plan_to_dict(plan)
         result["dry_run"] = not write
@@ -453,57 +545,25 @@ def create_server(engine: Engine | None = None) -> MCPServer:
             ]
         return result
 
-    @server.tool()
+    @server.tool(annotations=_READ_ONLY)
+    @_report_failures
     def get_config(path: str | None = None) -> dict[str, Any]:
         """Report the effective configuration of a Project.
 
         Each setting carries the source it came from. The Chain lists the
         Layers from lowest to highest with path, kind and whether the
-        directory was found.
+        directory was found. The result also lists the Game Versions with
+        their audit status and the gate tokens whose interpretation is
+        unverified.
 
         Args:
             path: File or directory that selects the Project; the working
                 directory when omitted.
         """
-        location = Path.cwd() if path is None else Path(path)
-        return effective_config_to_dict(
-            backend.effective_config(location), backend.chain_layers(location)
-        )
+        return config_report(Path.cwd() if path is None else Path(path))
 
-    @server.tool()
-    def set_reference_root(
-        game_version: str, root: str, path: str | None = None, user: bool = False
-    ) -> dict[str, Any]:
-        """Set the Reference Root of a Game Version.
-
-        The root is stored in the Project's ``soase.json`` (created in the
-        directory of ``path`` when none exists), or in the user-level file
-        as a default when ``user`` is set. A root that does not exist is
-        still saved and reported through ``found``. A root that is missing or
-        holds no game data directory also yields an entry in ``warnings``.
-
-        Args:
-            game_version: Game Version name.
-            root: Directory of the base game data.
-            path: File or directory that selects the Project; the working
-                directory when omitted.
-            user: Write the user-level default instead of the Project file.
-        """
-        version = parse_game_version(game_version)
-        if version is None:
-            raise ValueError(f"unknown game version '{game_version}'")
-        location = Path.cwd() if path is None else Path(path)
-        file = backend.set_reference_root(location, version, root, user=user)
-        problem = backend.reference_root_problem(file, root)
-        return {
-            "file": str(file),
-            "game_version": version.value,
-            "root": root,
-            "found": backend.effective_config(location).reference_roots_found.get(version.value),
-            "warnings": [] if problem is None else [problem_to_dict(problem)],
-        }
-
-    @server.tool()
+    @server.tool(annotations=_WRITES)
+    @_report_failures
     def edit_layers(
         action: str,
         layers: list[str],
@@ -529,7 +589,8 @@ def create_server(engine: Engine | None = None) -> MCPServer:
             "chain": [layer_to_dict(layer) for layer in backend.chain_layers(location)],
         }
 
-    @server.tool()
+    @server.tool(annotations=_WRITES_IDEMPOTENT)
+    @_report_failures
     def configure(
         path: str | None = None,
         game_version: str | None = None,
@@ -538,19 +599,24 @@ def create_server(engine: Engine | None = None) -> MCPServer:
         mod_roots: list[str] | None = None,
         language: str | None = None,
         overwrite: bool = False,
+        user: bool = False,
     ) -> dict[str, Any]:
-        """Initialize the settings of a project (first-time setup).
+        """Initialize the settings of a project, or set a user-level Reference Root.
 
         Creates ``soase.json`` in the project directory when none exists
         there. An existing file keeps its other keys; a key that already
         holds a different value is skipped unless ``overwrite`` is set.
-        Invalid input is rejected and nothing is written. The user-level
-        file is never changed. When no Reference Root is supplied, nothing is
-        written for it; the result names the user-level default Reference
-        Root in effect, if any. The result also carries the effective
-        configuration and Chain, so missing Reference Roots and Layers show.
-        A supplied Reference Root that is missing or holds no game data
-        directory is still saved and yields an entry in ``warnings``.
+        Invalid input is rejected and nothing is written. With ``user`` and a
+        ``reference_root``, the root is written to the user-level file as the
+        default for ``game_version`` (``defaultReferenceRoots``), replacing
+        any value there, and the project file is written only when another
+        value is supplied. Without ``user`` the user-level file is never
+        changed. When no Reference Root is supplied, nothing is written for
+        it; the result names the user-level default Reference Root in effect,
+        if any. The result also carries the effective configuration and
+        Chain, so missing Reference Roots and Layers show. A supplied
+        Reference Root that is missing or holds no game data directory is
+        still saved and yields an entry in ``warnings``.
 
         Args:
             path: Project directory; the working directory when omitted.
@@ -561,6 +627,8 @@ def create_server(engine: Engine | None = None) -> MCPServer:
             mod_roots: Mod Root directories, stored as ``modRoots``.
             language: Localization folder name, for example ``en``.
             overwrite: Replace values that differ from the supplied ones.
+            user: Store ``reference_root`` in the user-level file. Has no
+                effect without ``reference_root``.
         """
         version = None
         if game_version is not None:
@@ -576,36 +644,26 @@ def create_server(engine: Engine | None = None) -> MCPServer:
             mod_roots=mod_roots,
             language=language,
             overwrite=overwrite,
+            user=user,
         )
-        default_root = result.default_reference_root
-        report = effective_config_to_dict(
-            backend.effective_config(location), backend.chain_layers(location)
-        )
+        holder = result.user_file if result.user_file is not None else result.file
         problem = (
             None
-            if reference_root is None
-            else backend.reference_root_problem(result.file, reference_root)
+            if reference_root is None or holder is None
+            else backend.reference_root_problem(holder, reference_root)
         )
+        default_root = result.default_reference_root
         return {
-            "file": str(result.file),
+            "file": None if result.file is None else str(result.file),
+            "user_file": None if result.user_file is None else str(result.user_file),
             "created": result.created,
             "warnings": [] if problem is None else [problem_to_dict(problem)],
             "set": list(result.set_keys),
             "skipped": list(result.skipped_keys),
             "unchanged": list(result.unchanged_keys),
             "default_reference_root": None if default_root is None else str(default_root),
-            "config": report,
+            "config": config_report(location),
         }
-
-    @server.tool()
-    def versions() -> dict[str, Any]:
-        """List the Game Versions with their audit status.
-
-        Rebellion 1.98 is audited; every other version is unaudited and
-        best-effort. The result also names the gate tokens whose
-        interpretation is unverified.
-        """
-        return version_listing_to_dict(backend.version_listing())
 
     @server.resource(
         "soase://definitions/{structure}",
@@ -623,6 +681,25 @@ def create_server(engine: Engine | None = None) -> MCPServer:
         if found is None:
             raise ValueError(f"unknown structure '{structure}'")
         return json.dumps(found, indent=2)
+
+    @server.resource(
+        "soase://diagnostic-codes",
+        name="diagnostic-codes",
+        description="The severities and every Diagnostic code with its explanation, as JSON.",
+        mime_type="application/json",
+    )
+    def diagnostic_code_catalogue() -> str:
+        """Return the severities and the code catalogue as JSON text."""
+        known, _ = backend.diagnostic_codes(None)
+        return json.dumps(
+            {
+                "severities": {
+                    severity.value: SEVERITY_DESCRIPTIONS[severity] for severity in Severity
+                },
+                "codes": [code_info_to_dict(info) for info in known],
+            },
+            indent=2,
+        )
 
     return server
 

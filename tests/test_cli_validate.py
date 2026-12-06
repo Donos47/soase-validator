@@ -73,7 +73,7 @@ def test_a_file_gives_the_diagnostics_of_the_mcp_tool(
 
     code = main(["validate", str(file), "--format", "json"], _engine(tmp_path))
 
-    expected = _call(_engine(tmp_path), "validate_file", {"path": str(file)})["diagnostics"]
+    expected = _call(_engine(tmp_path), "validate", {"path": str(file)})["files"][str(file)]
     assert expected
     assert code == 1
     assert _json_diagnostics(capsys) == expected
@@ -88,7 +88,7 @@ def test_a_directory_gives_the_diagnostics_of_the_mcp_tool(
 
     code = main(["validate", str(project), "--format", "json"], _engine(tmp_path))
 
-    files = _call(_engine(tmp_path), "validate_directory", {"path": str(project)})["files"]
+    files = _call(_engine(tmp_path), "validate", {"path": str(project)})["files"]
     expected = [item for found in files.values() for item in found]
     assert expected
     assert code == 1
@@ -315,8 +315,8 @@ def test_the_mcp_tools_report_the_outside_warning(tmp_path: Path) -> None:
     folder = tmp_path / "loose"
     file = _write(folder, "Test.foo", BAD_FOO)
 
-    single = _call(_engine(tmp_path), "validate_file", {"path": str(file)})["diagnostics"]
-    grouped = _call(_engine(tmp_path), "validate_directory", {"path": str(folder)})["files"]
+    single = _call(_engine(tmp_path), "validate", {"path": str(file)})["files"][str(file)]
+    grouped = _call(_engine(tmp_path), "validate", {"path": str(folder)})["files"]
 
     assert [item["code"] for item in single] == [C05.code]
     assert list(grouped) == [str(folder)]

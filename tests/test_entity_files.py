@@ -75,9 +75,9 @@ def test_the_mcp_tool_reports_entity_findings(tmp_path: Path) -> None:
 
     async def run() -> dict[str, Any]:
         async with Client(create_server(_engine(tmp_path))) as client:
-            result = await client.call_tool("validate_file", {"path": str(entity)})
+            result = await client.call_tool("validate", {"path": str(entity)})
             assert result.structured_content is not None
             return result.structured_content
 
-    codes = [item["code"] for item in asyncio.run(run())["diagnostics"]]
+    codes = [item["code"] for item in asyncio.run(run())["files"][str(entity)]]
     assert _unknown_keys(codes) == 1
