@@ -123,7 +123,7 @@
             "type": "string"
           },
           "scope": "window",
-          "description": "Diagnostic codes to hide, such as SOASE-C030. A project `soase.json` and the Server's environment variables take precedence over this value. See the configuration section of the soase-validator README."
+          "description": "Diagnostic codes to hide, such as SOASE-C03. A project `soase.json` and the Server's environment variables take precedence over this value. See the configuration section of the soase-validator README."
         },
         "soase-validator.numeric.integerStrict": {
           "type": "boolean",
@@ -138,7 +138,7 @@
         "soase-validator.manifest.unreferencedSeverity": {
           "type": "string",
           "scope": "window",
-          "description": "Severity of SOASE-M020: error, warning or info. A project `soase.json` and the Server's environment variables take precedence over this value. See the configuration section of the soase-validator README."
+          "description": "Severity of SOASE-M02: error, warning or info. A project `soase.json` and the Server's environment variables take precedence over this value. See the configuration section of the soase-validator README."
         },
         "soase-validator.manifest.exemptUnlisted": {
           "type": "array",
@@ -146,7 +146,7 @@
             "type": "string"
           },
           "scope": "window",
-          "description": "Patterns exempt from SOASE-M010. A project `soase.json` and the Server's environment variables take precedence over this value. See the configuration section of the soase-validator README."
+          "description": "Patterns exempt from SOASE-M01. A project `soase.json` and the Server's environment variables take precedence over this value. See the configuration section of the soase-validator README."
         },
         "soase-validator.manifest.exemptUnreferenced": {
           "type": "array",
@@ -154,17 +154,17 @@
             "type": "string"
           },
           "scope": "window",
-          "description": "Patterns exempt from SOASE-M020. A project `soase.json` and the Server's environment variables take precedence over this value. See the configuration section of the soase-validator README."
+          "description": "Patterns exempt from SOASE-M02. A project `soase.json` and the Server's environment variables take precedence over this value. See the configuration section of the soase-validator README."
         },
         "soase-validator.reportOverrides": {
           "type": "boolean",
           "scope": "window",
-          "description": "Report Project files that override a lower Layer (SOASE-C040). A project `soase.json` and the Server's environment variables take precedence over this value. See the configuration section of the soase-validator README."
+          "description": "Report Project files that override a lower Layer (SOASE-C04). A project `soase.json` and the Server's environment variables take precedence over this value. See the configuration section of the soase-validator README."
         },
         "soase-validator.suppressLimitedReferenceNotice": {
           "type": "boolean",
           "scope": "window",
-          "description": "Hide SOASE-C030. A project `soase.json` and the Server's environment variables take precedence over this value. See the configuration section of the soase-validator README."
+          "description": "Hide SOASE-C03. A project `soase.json` and the Server's environment variables take precedence over this value. See the configuration section of the soase-validator README."
         },
         "soase-validator.uvPath": {
           "type": "string",

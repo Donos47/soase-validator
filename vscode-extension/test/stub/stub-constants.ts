@@ -15,7 +15,7 @@ export const STUB_SERVER_VERSION = '0.0.0-stub';
 export const STUB_STDERR_LINE = 'soase-validator stub server started';
 
 /** Code of the Diagnostic published on `didOpen`; it also triggers the quick fix. */
-export const STUB_DIAGNOSTIC_CODE = 'SOASE-M010';
+export const STUB_DIAGNOSTIC_CODE = 'SOASE-M01';
 
 /** Message of the published Diagnostic. */
 export const STUB_DIAGNOSTIC_MESSAGE = 'Stub: file is not listed in the manifest';
