@@ -330,12 +330,7 @@ npm run test
 
 Newest first. Releases without a date are not yet published.
 
-### 0.3.5
-
-#### Added
-
-- Show a SoaSE file icon for every supported file type in the file explorer and editor tabs. File icon themes that define their own icon for an extension keep theirs.
-
+### 0.4.0
 #### Changed
 - **Breaking:** Diagnostic codes are renumbered to a letter and two digits (for example `SOASE-V02`). The old three-digit codes stop working and have no aliases. A code in `disabledCodes` that uses the old form no longer matches anything, so Diagnostics that it hid are reported again. Update `disabledCodes` in `soase.json`, environment settings and editor settings.
 - There are five parser codes: `SOASE-P01` (header), `SOASE-P02` (`SinsArchiveVersion` is not an integer), `SOASE-P03` (unrecognised `SinsArchiveVersion`), `SOASE-P04` (line skipped) and `SOASE-P05` (unterminated quoted string).
@@ -343,6 +338,12 @@ Newest first. Releases without a date are not yet published.
 - `manifest.unreferencedSeverity` now defaults to `error`.
 - `SOASE-C01` is titled "Circular layer dependency", and its message now names the Layers in the loop, says which Layer's `extends` points back, and tells you to remove one `extends` entry.
 - Old to new: `P001` is `P01`, `P002` is `P04`, `P003` is `P05`, `P004` is `P02` (not an integer) or `P03` (unrecognised), `V010` to `V100` are `V01` to `V10`, `R010` is `R01`, `C010` to `C050` are `C01` to `C05`, `M010` to `M040` are `M01` to `M04`, `D001` is `D01` and `X001` is `X01`.
+
+### 0.3.5
+
+#### Added
+
+- Show a SoaSE file icon for every supported file type in the file explorer and editor tabs. File icon themes that define their own icon for an extension keep theirs.
 
 ### 0.3.4 - 2026-12-04
 
