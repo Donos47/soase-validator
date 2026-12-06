@@ -652,7 +652,8 @@ class ConfigureResult:
     """Outcome of initializing a project file.
 
     Attributes:
-        file: The ``soase.json`` that was written.
+        file: The ``soase.json`` that was written, or None when only the
+            user-level file was written.
         created: Whether the file did not exist before.
         set_keys: Settings written, such as ``gameVersion`` or
             ``referenceRoots.rebellion-1.98``.
@@ -662,14 +663,17 @@ class ConfigureResult:
         default_reference_root: The user-level default Reference Root in
             effect for the Project's Game Version when no Reference Root
             was supplied and the project file defines none, otherwise None.
+        user_file: The user-level file that received a default Reference
+            Root, or None when it was not written.
     """
 
-    file: Path
+    file: Path | None
     created: bool
     set_keys: tuple[str, ...]
     skipped_keys: tuple[str, ...]
     unchanged_keys: tuple[str, ...]
     default_reference_root: Path | None = None
+    user_file: Path | None = None
 
 
 def local_project_file(path: Path) -> Path:

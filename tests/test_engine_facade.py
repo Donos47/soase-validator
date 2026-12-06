@@ -15,7 +15,7 @@ from soase_validator.engine.chain import Layer
 from soase_validator.engine.diagnostics import R01
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.layercache import LayerCache
-from soase_validator.engine.model import Diagnostic, Position, Severity
+from soase_validator.engine.model import Diagnostic, Position, Range, Severity
 from soase_validator.engine.refindex import FileSystem, LayerIndex
 from soase_validator.engine.registry import Registry, load_registry_from_texts
 from soase_validator.engine.versions import GameVersion
@@ -653,3 +653,38 @@ def test_effective_config_reports_the_project_file(tmp_path: Path) -> None:
 
     assert report.settings.report_overrides is True
     assert report.project_files == (config_file,)
+
+
+def test_diagnostic_codes_lists_the_catalogue_in_order(tmp_path: Path) -> None:
+    known, unknown = Engine(env={}).diagnostic_codes(None)
+
+    assert known == list(dg.ALL_CODES)
+    assert unknown == []
+
+
+def test_diagnostic_codes_matches_case_insensitively_and_reports_unknown() -> None:
+    known, unknown = Engine(env={}).diagnostic_codes(
+        [dg.V02.code.lower(), dg.P01.code, "NOT-A-CODE"]
+    )
+
+    assert [info.code for info in known] == [dg.P01.code, dg.V02.code]
+    assert unknown == ["NOT-A-CODE"]
+
+
+def test_code_legend_holds_the_codes_present_in_catalogue_order() -> None:
+    found = [
+        Diagnostic(
+            Path("a"), Range(Position(0, 0), Position(0, 1)), Severity.ERROR, dg.V02.code, "m"
+        ),
+        Diagnostic(
+            Path("a"), Range(Position(0, 0), Position(0, 1)), Severity.ERROR, dg.P01.code, "m"
+        ),
+        Diagnostic(
+            Path("b"), Range(Position(0, 0), Position(0, 1)), Severity.ERROR, dg.V02.code, "m"
+        ),
+    ]
+
+    legend = Engine(env={}).code_legend(found)
+
+    assert [info.code for info in legend] == [dg.P01.code, dg.V02.code]
+    assert Engine(env={}).code_legend([]) == []

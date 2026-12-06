@@ -14,15 +14,18 @@ import json
 import os
 import shutil
 import tempfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from soase_validator.engine.diagnostics import C05
+from soase_validator.engine.diagnostics import C05, CodeInfo
 from soase_validator.engine.model import Diagnostic, Severity
 
 TOP_FILE_LIMIT = 10
+
+#: Order of the severities, lowest first.
+SEVERITY_RANK: dict[Severity, int] = {Severity.INFO: 0, Severity.WARNING: 1, Severity.ERROR: 2}
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,22 +73,49 @@ def diagnostic_to_dict(diagnostic: Diagnostic) -> dict[str, Any]:
     }
 
 
-def build_report(results: Mapping[Path, Sequence[Diagnostic]]) -> Report:
+def filter_min_severity(
+    results: Mapping[Path, Sequence[Diagnostic]], minimum: Severity
+) -> dict[Path, list[Diagnostic]]:
+    """Keep the Diagnostics at or above a severity.
+
+    Args:
+        results: Diagnostics per file, including files with none.
+        minimum: The lowest severity to keep.
+
+    Returns:
+        The same files in the same order, each with the Diagnostics whose
+        severity ranks at or above ``minimum``.
+    """
+    floor = SEVERITY_RANK[minimum]
+    return {
+        path: [item for item in found if SEVERITY_RANK[item.severity] >= floor]
+        for path, found in results.items()
+    }
+
+
+def build_report(
+    results: Mapping[Path, Sequence[Diagnostic]], min_severity: Severity | None = None
+) -> Report:
     """Build a report from per-file validation results.
 
     Args:
         results: Diagnostics per file, including files with none.
+        min_severity: When set, only Diagnostics at or above this severity
+            enter the findings and counts. The validated-file count always
+            comes from the unfiltered results, because it keys on a
+            Diagnostic that the filter may remove.
 
     Returns:
         The report.
     """
+    shown = results if min_severity is None else filter_min_severity(results, min_severity)
     files: dict[str, list[dict[str, Any]]] = {}
     counts = {severity.value: 0 for severity in Severity}
     by_code: dict[str, int] = {}
-    validated = 0
-    for path, found in results.items():
-        if not any(item.code == C05.code for item in found):
-            validated += 1
+    validated = sum(
+        1 for found in results.values() if not any(item.code == C05.code for item in found)
+    )
+    for path, found in shown.items():
         if not found:
             continue
         files[str(path)] = [diagnostic_to_dict(item) for item in found]
@@ -93,6 +123,47 @@ def build_report(results: Mapping[Path, Sequence[Diagnostic]]) -> Report:
             counts[item.severity.value] += 1
             by_code[item.code] = by_code.get(item.code, 0) + 1
     return Report(validated, files, counts, dict(sorted(by_code.items())))
+
+
+def code_info_to_dict(info: CodeInfo) -> dict[str, Any]:
+    """Convert a catalogue entry to its structured form.
+
+    Args:
+        info: The catalogue entry.
+
+    Returns:
+        A mapping with ``code``, ``severity``, ``title`` and ``explanation``,
+        plus ``cause`` and ``fix`` when the catalogue holds them.
+    """
+    entry: dict[str, Any] = {
+        "code": info.code,
+        "severity": info.severity.value,
+        "title": info.title,
+        "explanation": info.explanation,
+    }
+    if info.cause is not None:
+        entry["cause"] = info.cause
+    if info.fix is not None:
+        entry["fix"] = info.fix
+    return entry
+
+
+def legend_to_dict(infos: Iterable[CodeInfo]) -> dict[str, dict[str, Any]]:
+    """Convert catalogue entries to a legend keyed by code.
+
+    Args:
+        infos: The catalogue entries, usually those of the codes in a result.
+
+    Returns:
+        A mapping from code to ``severity``, ``title``, ``explanation`` and,
+        when the catalogue holds them, ``cause`` and ``fix``.
+    """
+    legend: dict[str, dict[str, Any]] = {}
+    for info in infos:
+        entry = code_info_to_dict(info)
+        del entry["code"]
+        legend[info.code] = entry
+    return legend
 
 
 def report_to_dict(report: Report) -> dict[str, Any]:

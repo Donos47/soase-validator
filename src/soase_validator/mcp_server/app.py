@@ -21,6 +21,7 @@ from typing import Any
 
 from mcp.server import MCPServer
 
+from soase_validator import __version__
 from soase_validator.engine.chain import ChainProblem, Layer
 from soase_validator.engine.config import EffectiveConfig
 from soase_validator.engine.facade import Engine
@@ -43,7 +44,7 @@ from soase_validator.reports import (
 )
 
 SERVER_NAME = "soase-validator"
-SERVER_VERSION = "0.2.0"
+SERVER_VERSION = __version__
 
 _LOG = logging.getLogger(__name__)
 

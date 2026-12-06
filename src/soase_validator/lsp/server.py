@@ -20,6 +20,7 @@ from lsprotocol import types
 from pygls.lsp.server import LanguageServer
 from pygls.uris import from_fs_path, to_fs_path
 
+from soase_validator import __version__
 from soase_validator.engine.config import PROJECT_FILE_NAME
 from soase_validator.engine.diagnostics import M01
 from soase_validator.engine.facade import Engine
@@ -35,7 +36,7 @@ from soase_validator.engine.model import (
 )
 
 SERVER_NAME = "soase-validator"
-SERVER_VERSION = "0.4.0"
+SERVER_VERSION = __version__
 SETTINGS_SECTION = "soase-validator"
 WATCH_REGISTRATION_ID = "soase-validator-file-watchers"
 

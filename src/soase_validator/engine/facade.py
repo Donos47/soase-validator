@@ -56,12 +56,14 @@ from soase_validator.engine.deptracker import (
     diff_layer_index,
 )
 from soase_validator.engine.diagnostics import (
+    ALL_CODES,
     C04,
     C05,
     CODE_CATALOGUE,
     M01,
     V10,
     X01,
+    CodeInfo,
     filter_disabled,
     make_diagnostic,
 )
@@ -353,17 +355,21 @@ class Engine:
         mod_roots: list[str] | None = None,
         language: str | None = None,
         overwrite: bool = False,
+        user: bool = False,
     ) -> config.ConfigureResult:
         """Initialize the settings of a project in its own ``soase.json``.
 
         The file is the one in the directory of ``path``, never a parent
-        project file, and the user-level file is not touched. Existing keys
-        are preserved; a key holding a different value is skipped unless
-        ``overwrite`` is set. Nothing is written when a value is invalid.
-        A Reference Root belongs to ``game_version``, or to Rebellion 1.98
-        when none is given. When no Reference Root is supplied, nothing is
-        written for it and the result names the user-level default in effect
-        for the Project's Game Version, if any.
+        project file. Existing keys are preserved; a key holding a different
+        value is skipped unless ``overwrite`` is set. Nothing is written when
+        a value is invalid. A Reference Root belongs to ``game_version``, or
+        to Rebellion 1.98 when none is given. When no Reference Root is
+        supplied, nothing is written for it and the result names the
+        user-level default in effect for the Project's Game Version, if any.
+        With ``user`` and a Reference Root, the root is written to
+        ``defaultReferenceRoots`` of the user-level file without the
+        ``overwrite`` check, and the project file is written only when
+        another value is supplied.
 
         Args:
             path: An existing project directory, or a file inside it.
@@ -374,20 +380,47 @@ class Engine:
             mod_roots: Mod Root paths for ``modRoots``.
             language: Localization folder name.
             overwrite: Replace values that differ from the supplied ones.
+            user: Write ``reference_root`` to the user-level file instead of
+                the project file. Without ``reference_root`` it has no effect.
 
         Returns:
             The file, whether it was created, the keys set, skipped and
-            unchanged, and the user-level default Reference Root in effect.
+            unchanged, the user-level default Reference Root in effect and
+            the user-level file when it was written.
 
         Raises:
             ValueError: If a value is invalid, ``path`` does not exist, or
-                the existing file is not a JSON object.
-            OSError: If the file cannot be written.
+                an existing file is not a JSON object.
+            OSError: If a file cannot be written.
         """
         target = config.local_project_file(path)
         root_version = None
         if reference_root is not None:
             root_version = game_version or DEFAULT_REBELLION
+        if user and reference_root is not None and root_version is not None:
+            if not reference_root.strip():
+                raise ValueError("reference root is empty")
+            others = (game_version, layers, mod_roots, language)
+            if any(value is not None for value in others):
+                result = config.configure_project(
+                    target,
+                    game_version=game_version,
+                    layers=layers,
+                    mod_roots=mod_roots,
+                    language=language,
+                    overwrite=overwrite,
+                )
+            else:
+                result = config.ConfigureResult(None, False, (), (), ())
+            user_file = self.user_config_file
+            config.set_reference_root(user_file, root_version, reference_root, user=True)
+            self.reload_configuration()
+            key = f"defaultReferenceRoots.{root_version.value}"
+            return replace(
+                result,
+                set_keys=(*result.set_keys, key),
+                user_file=user_file,
+            )
         result = config.configure_project(
             target,
             game_version=game_version,
@@ -402,6 +435,45 @@ class Engine:
         if reference_root is not None:
             return result
         return replace(result, default_reference_root=self._user_default_root(target.parent))
+
+    def diagnostic_codes(
+        self, codes: Iterable[str] | None = None
+    ) -> tuple[list[CodeInfo], list[str]]:
+        """Look up Diagnostic codes in the catalogue.
+
+        Args:
+            codes: Codes to look up, compared case-insensitively. All codes
+                when None.
+
+        Returns:
+            The known entries in catalogue order, and the requested codes
+            that are not in the catalogue, in request order.
+
+        Raises:
+            None.
+        """
+        if codes is None:
+            return list(ALL_CODES), []
+        requested = [code.strip().upper() for code in codes]
+        known = set(requested) & CODE_CATALOGUE.keys()
+        unknown = [code for code in requested if code not in CODE_CATALOGUE]
+        return [info for info in ALL_CODES if info.code in known], unknown
+
+    def code_legend(self, diagnostics: Iterable[Diagnostic]) -> list[CodeInfo]:
+        """List the catalogue entries of the codes that occur in Diagnostics.
+
+        Args:
+            diagnostics: The Diagnostics of a result.
+
+        Returns:
+            One entry per code present, in catalogue order. Codes outside
+            the catalogue are left out.
+
+        Raises:
+            None.
+        """
+        present = {diagnostic.code for diagnostic in diagnostics}
+        return [info for info in ALL_CODES if info.code in present]
 
     def _user_default_root(self, directory: Path) -> Path | None:
         """Find the user-level default Reference Root in effect for a directory.

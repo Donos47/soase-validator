@@ -1,3 +1,8 @@
 """soase-validator: language tooling for Sins of a Solar Empire mod files."""
 
-__version__ = "0.2.0"
+from importlib.metadata import PackageNotFoundError, version
+
+try:
+    __version__ = version("soase-validator")
+except PackageNotFoundError:
+    __version__ = "0+unknown"

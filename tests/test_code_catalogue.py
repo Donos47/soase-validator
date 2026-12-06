@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from soase_validator.engine.diagnostics import ALL_CODES, CODE_CATALOGUE
+from soase_validator.engine.diagnostics import ALL_CODES, CODE_CATALOGUE, SEVERITY_DESCRIPTIONS
+from soase_validator.engine.model import Severity
 
 ROOT = Path(__file__).resolve().parent.parent
 THIS_FILE = Path(__file__).resolve()
@@ -117,3 +118,19 @@ def test_python_file_uses_the_catalogue(path: Path) -> None:
         and CODE_TOKEN.search(node.value)
     ]
     assert not literals, f"code literal outside the catalogue at lines {literals}"
+
+
+def test_every_code_has_an_explanation() -> None:
+    for info in ALL_CODES:
+        assert info.explanation.strip(), info.code
+
+
+def test_cause_and_fix_are_absent_or_not_blank() -> None:
+    for info in ALL_CODES:
+        assert info.cause is None or info.cause.strip(), info.code
+        assert info.fix is None or info.fix.strip(), info.code
+
+
+def test_severity_descriptions_cover_every_severity() -> None:
+    assert set(SEVERITY_DESCRIPTIONS) == set(Severity)
+    assert all(text.strip() for text in SEVERITY_DESCRIPTIONS.values())

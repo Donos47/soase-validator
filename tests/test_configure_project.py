@@ -252,3 +252,58 @@ def test_unreadable_existing_file_and_missing_directory_are_rejected(
     with pytest.raises(ValueError, match="does not exist"):
         engine.configure_project(tmp_path / "missing", language="de")
     assert (tmp_path / "soase.json").read_text(encoding="utf-8") == "{oops"
+
+
+def test_user_root_goes_to_the_user_file_and_leaves_the_project_alone(
+    tmp_path: Path, engine: Engine
+) -> None:
+    result = engine.configure_project(tmp_path, reference_root="~/path/to/ref", user=True)
+
+    assert result.file is None
+    assert result.user_file == engine.user_config_file
+    assert result.set_keys == (f"defaultReferenceRoots.{VERSION.value}",)
+    assert _read(engine.user_config_file) == {
+        "defaultReferenceRoots": {VERSION.value: "~/path/to/ref"}
+    }
+    assert not (tmp_path / "soase.json").exists()
+
+
+def test_user_root_replaces_an_existing_default_without_overwrite(
+    tmp_path: Path, engine: Engine
+) -> None:
+    engine.configure_project(tmp_path, reference_root="~/path/to/one", user=True)
+    engine.configure_project(tmp_path, reference_root="~/path/to/two", user=True)
+
+    assert _read(engine.user_config_file) == {
+        "defaultReferenceRoots": {VERSION.value: "~/path/to/two"}
+    }
+
+
+def test_user_root_with_another_value_also_writes_the_project_file(
+    tmp_path: Path, engine: Engine
+) -> None:
+    result = engine.configure_project(
+        tmp_path, game_version=GameVersion.DIPLOMACY, reference_root="~/path/to/ref", user=True
+    )
+
+    assert result.file == tmp_path / "soase.json"
+    assert _read(result.file) == {"gameVersion": GameVersion.DIPLOMACY.value}
+    assert _read(engine.user_config_file) == {
+        "defaultReferenceRoots": {GameVersion.DIPLOMACY.value: "~/path/to/ref"}
+    }
+
+
+def test_user_without_a_root_has_no_effect(tmp_path: Path, engine: Engine) -> None:
+    result = engine.configure_project(tmp_path, language="de", user=True)
+
+    assert result.user_file is None
+    assert _read(tmp_path / "soase.json") == {"language": "de"}
+    assert not engine.user_config_file.exists()
+
+
+def test_user_root_that_is_empty_writes_nothing(tmp_path: Path, engine: Engine) -> None:
+    with pytest.raises(ValueError, match="reference root is empty"):
+        engine.configure_project(tmp_path, language="de", reference_root=" ", user=True)
+
+    assert not (tmp_path / "soase.json").exists()
+    assert not engine.user_config_file.exists()

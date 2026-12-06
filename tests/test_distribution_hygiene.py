@@ -182,6 +182,7 @@ def test_lsp_entry_point_answers_initialize_offline() -> None:
     assert reply["id"] == 1, stderr.decode("utf-8", "replace")
     assert "capabilities" in reply["result"]
     assert reply["result"]["serverInfo"]["name"]
+    assert reply["result"]["serverInfo"]["version"] == soase_validator.__version__
 
 
 def test_mcp_entry_point_answers_initialize_offline() -> None:
@@ -197,6 +198,7 @@ def test_mcp_entry_point_answers_initialize_offline() -> None:
     assert reply["id"] == 1, stderr.decode("utf-8", "replace")
     assert "capabilities" in reply["result"]
     assert reply["result"]["serverInfo"]["name"]
+    assert reply["result"]["serverInfo"]["version"] == soase_validator.__version__
 
 
 def test_source_imports_no_network_modules() -> None:
@@ -228,4 +230,28 @@ def test_reference_material_is_not_tracked() -> None:
     offenders = [
         str(path) for path in _tracked_files() if path.parts[0] in {"reference", "audit-output"}
     ]
+    assert offenders == []
+
+
+def test_version_equals_the_pyproject_version() -> None:
+    project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+
+    assert soase_validator.__version__ == project["project"]["version"]
+
+
+def test_lsp_and_mcp_servers_report_the_package_version() -> None:
+    from soase_validator.lsp import server as lsp_server
+    from soase_validator.mcp_server import app as mcp_app
+
+    assert soase_validator.__version__ == lsp_server.SERVER_VERSION
+    assert soase_validator.__version__ == mcp_app.SERVER_VERSION
+
+
+def test_source_holds_no_hardcoded_version_literal() -> None:
+    pattern = re.compile(r"(?:SERVER_VERSION|__version__)\s*=\s*[\"']\d+\.\d+")
+
+    offenders = [
+        path.name for path in SOURCE_ROOT.rglob("*.py") if pattern.search(path.read_text("utf-8"))
+    ]
+
     assert offenders == []

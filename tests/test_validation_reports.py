@@ -13,12 +13,28 @@ from mcp.client import Client
 from mcp.shared.exceptions import MCPError
 
 from soase_validator.cli.main import main
-from soase_validator.engine.diagnostics import C05, V02
+from soase_validator.engine.diagnostics import (
+    C05,
+    M04,
+    P05,
+    R01,
+    V01,
+    V02,
+    CodeInfo,
+    make_diagnostic,
+)
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.layercache import LayerCache
+from soase_validator.engine.model import Diagnostic, Position, Range, Severity
 from soase_validator.engine.registry import load_registry_from_texts
 from soase_validator.mcp_server.app import create_server
-from soase_validator.reports import build_report, write_report
+from soase_validator.reports import (
+    build_report,
+    code_info_to_dict,
+    filter_min_severity,
+    legend_to_dict,
+    write_report,
+)
 
 BAD_FOO = "TXT\nunknownKey 1\n"
 
@@ -306,3 +322,51 @@ def test_an_empty_result_gives_an_empty_report() -> None:
     assert report.files_validated == 0
     assert report.files == {}
     assert report.counts == {"error": 0, "warning": 0, "info": 0}
+
+
+def _found(code: CodeInfo, severity: Severity) -> Diagnostic:
+    return make_diagnostic(
+        Path("a"), Range(Position(0, 0), Position(0, 1)), code, "m", severity=severity
+    )
+
+
+def test_filter_min_severity_keeps_findings_at_or_above_the_minimum() -> None:
+    results = {
+        Path("a"): [_found(V02, Severity.ERROR), _found(M04, Severity.INFO)],
+        Path("b"): [_found(R01, Severity.WARNING)],
+        Path("c"): [],
+    }
+
+    kept = filter_min_severity(results, Severity.WARNING)
+
+    assert list(kept) == [Path("a"), Path("b"), Path("c")]
+    assert [item.code for item in kept[Path("a")]] == [V02.code]
+    assert [item.code for item in kept[Path("b")]] == [R01.code]
+    assert kept[Path("c")] == []
+
+
+def test_build_report_min_severity_filters_counts_and_keeps_validated_count() -> None:
+    results = {
+        Path("a"): [_found(V02, Severity.ERROR), _found(M04, Severity.INFO)],
+        Path("b"): [_found(C05, Severity.WARNING)],
+    }
+
+    report = build_report(results, Severity.ERROR)
+
+    assert report.counts == {"error": 1, "warning": 0, "info": 0}
+    assert report.by_code == {V02.code: 1}
+    assert list(report.files) == ["a"]
+    assert report.files_validated == 1
+
+
+def test_legend_to_dict_omits_missing_cause_and_fix() -> None:
+    legend = legend_to_dict([V01, P05])
+
+    assert legend[V01.code] == {
+        "severity": "error",
+        "title": V01.title,
+        "explanation": V01.explanation,
+    }
+    assert legend[P05.code]["cause"] == P05.cause
+    assert legend[P05.code]["fix"] == P05.fix
+    assert code_info_to_dict(V01)["code"] == V01.code
