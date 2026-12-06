@@ -20,8 +20,8 @@ from soase_validator.engine.model import Diagnostic, Range, Severity
 
 #: What each severity tells the reader about the finding.
 SEVERITY_DESCRIPTIONS: dict[Severity, str] = {
-    Severity.ERROR: "The game will crash when loading the file.",
-    Severity.WARNING: "Significant, but the game will not crash.",
+    Severity.ERROR: "The game will likely crash when loading the file.",
+    Severity.WARNING: "Significant, but the game will not always crash.",
     Severity.INFO: "Formatting, design deviations and style.",
 }
 
@@ -77,6 +77,7 @@ P03 = CodeInfo(
     "version. The file is validated at the project's game version.",
     "The number is not a known SinsArchiveVersion, or it belongs to a game version newer "
     "than the project's.",
+    "Use a SinsArchiveVersion that the project's game version supports. Latest is 194.",
 )
 P04 = CodeInfo(
     "SOASE-P04",
@@ -102,6 +103,9 @@ V01 = CodeInfo(
     "Unknown entityType for the game version",
     "The entityType value is not an entity type defined for the project's game version, "
     "so the file is not checked against an entity structure.",
+    "A misspelled entityType, or a type from a newer game version than the project's.",
+    "Correct the spelling, or set the project's game version to one that has the type. "
+    "describe with no structure lists the valid entityType values.",
 )
 V02 = CodeInfo(
     "SOASE-V02",
@@ -112,6 +116,8 @@ V02 = CodeInfo(
     "when it exists elsewhere.",
     "The key is not part of the governing structure or selected branch, or it exists only "
     "in another branch or in a newer SinsArchiveVersion.",
+    "Remove or correct the key. If the message names another branch or SinsArchiveVersion, "
+    "move the key there or raise the file's SinsArchiveVersion.",
 )
 V03 = CodeInfo(
     "SOASE-V03",
@@ -119,7 +125,8 @@ V03 = CodeInfo(
     "Iterative count mismatch or limit exceeded",
     "The count line of a counted list differs from the number of entries after it, "
     "exceeds the limit, or an entry has no count line before it.",
-    None,
+    "Entries were added or removed without updating the count line, often after copying or "
+    "deleting a block.",
     "Make the count equal to the number of entries, within the limit.",
 )
 V04 = CodeInfo(
@@ -129,7 +136,8 @@ V04 = CodeInfo(
     "A key that the structure requires is missing. The finding names the key and the "
     "block. A file with no entityType, or a TXT2 file with no SinsArchiveVersion, is "
     "reported on its header line.",
-    None,
+    "The key was forgotten, deleted or misspelled. A misspelled key also produces V02 on the "
+    "misspelled line.",
     "Add the missing key.",
 )
 V05 = CodeInfo(
@@ -139,6 +147,10 @@ V05 = CodeInfo(
     "A value does not fit its field: a primitive check failed, the value is not a member "
     "of the enumeration for the game version, or a block was found where a value belongs "
     "or the reverse.",
+    "A misspelled enumeration value, a value from a newer game version, a value of the wrong "
+    "type (text where a number belongs), or a block where a single value belongs.",
+    "Use a value the field accepts. describe with the structure and field shows its type and "
+    "allowed values.",
 )
 V06 = CodeInfo(
     "SOASE-V06",
@@ -146,7 +158,7 @@ V06 = CodeInfo(
     "Key out of the declared order",
     "A key appears out of the order its structure declares. Only keys outside the longest "
     "in-order run are reported.",
-    None,
+    "A key was moved, or was added at the end of a block instead of at its declared position.",
     "Move the key to the position the message names.",
 )
 V07 = CodeInfo(
@@ -155,7 +167,7 @@ V07 = CodeInfo(
     "Duplicate key in a block",
     "A key or count line is used more often in a block than its structure allows. The "
     "message gives the line of the first use.",
-    None,
+    "A key was pasted twice, or two blocks were merged.",
     "Remove the repeated key.",
 )
 V08 = CodeInfo(
@@ -163,7 +175,7 @@ V08 = CodeInfo(
     Severity.INFO,
     "Unexpected indentation",
     "A line is not at the indentation its block expects.",
-    None,
+    "The line was copied from a block at a different depth, or tabs and spaces are mixed.",
     "Indent the line like the line or block the message names.",
 )
 V09 = CodeInfo(
@@ -227,6 +239,8 @@ C04 = CodeInfo(
     "A Project file has the same relative path as a file in a lower Layer, so it overrides "
     "that file. The message names the Layer. It is reported only when reportOverrides is "
     "set.",
+    "The Project has a file with the same relative path as a file in a parent Layer. This is "
+    "usually intended, which is why the notice is opt-in through reportOverrides.",
 )
 C05 = CodeInfo(
     "SOASE-C05",
@@ -234,7 +248,8 @@ C05 = CodeInfo(
     "File is outside every Mod Root; it was not validated",
     "The file, or every supported file of a directory, lies outside every Mod Root and was "
     "not validated.",
-    None,
+    "The file is in a folder with no manifest that is not listed in modRoots, such as a "
+    "backup or work folder.",
     "Add a manifest (for example entity.manifest) to the mod folder, or set modRoots in "
     "soase.json.",
 )
@@ -242,9 +257,8 @@ M01 = CodeInfo(
     "SOASE-M01",
     Severity.WARNING,
     "File not listed in governing manifest",
-    "The governing manifest does not list the file. The game will not load the file and "
-    "may fail to start.",
-    None,
+    "The governing manifest does not list the file, so the game does not load it.",
+    "The file was added to the mod without its name being added to the manifest.",
     "Add the entry to the manifest.",
 )
 M02 = CodeInfo(
@@ -253,13 +267,17 @@ M02 = CodeInfo(
     "Manifest entry matches no file in any Layer",
     "A manifest entry names a file that no Layer holds. The severity is set by "
     "manifest.unreferencedSeverity.",
+    "The file was renamed, moved or deleted, the entry is misspelled, or the file comes from "
+    "a parent Layer that is not configured.",
+    "Correct the entry, restore the file, or configure the Layer that provides it. Or remove "
+    "the entry with manifest sync --remove-stale.",
 )
 M03 = CodeInfo(
     "SOASE-M03",
     Severity.ERROR,
     "Manifest count differs from the listed names",
     "The count line of a manifest differs from the number of names it lists.",
-    None,
+    "Names were added or removed without updating the count line.",
     "Set the count to the number of listed names.",
 )
 M04 = CodeInfo(
@@ -267,7 +285,7 @@ M04 = CodeInfo(
     Severity.INFO,
     "Duplicate manifest entry",
     "A name is listed more than once in a manifest. The message gives the line of the first entry.",
-    None,
+    "The same filename was added twice in the manifest.",
     "Remove the duplicate entry.",
 )
 D01 = CodeInfo(

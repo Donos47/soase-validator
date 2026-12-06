@@ -513,8 +513,8 @@ Codes are stable. Hide a code with `disabledCodes`.
 
 Severities mean:
 
-- error: The game will crash when loading the file.
-- warning: Significant, but the game will not crash.
+- error: The game will likely crash when loading the file.
+- warning: Significant, but the game will not always crash.
 - info: Formatting, design deviations and style.
 
 Run `soase-validator codes [CODE...]` or use the MCP `diagnostic_codes` tool for
