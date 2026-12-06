@@ -244,7 +244,7 @@
       "field": "owner",
       "change": "validation Any with a fixed member list and the file's own player designName values -> GalaxyDesign, so the player designName values of the Chain's GalaxyScenarioDef are accepted as well; the file's own player blocks, PlanetOwner, NoOwner, RandomMilitia and the empty name keep resolving as before, and Pirate resolves as a GalaxyScenarioDef player",
       "game_version": "Rebellion 1.98",
-      "evidence": ".galaxy planet owner: the group-level owner of the same files is GalaxyDesign-typed and accepts GalaxyScenarioDef player names. The Rebellion 1.98 GalaxyScenarioDef declares Pirate as a player designName. A Known-Good Mod declares NPC players (playerType NPCPirateRaider) in its GalaxyScenarioDef and its planets name them as owner. Names that match no player block and no GalaxyScenarioDef player are reported as unresolved references (SOASE-R010) instead of SOASE-V050.",
+      "evidence": ".galaxy planet owner: the group-level owner of the same files is GalaxyDesign-typed and accepts GalaxyScenarioDef player names. The Rebellion 1.98 GalaxyScenarioDef declares Pirate as a player designName. A Known-Good Mod declares NPC players (playerType NPCPirateRaider) in its GalaxyScenarioDef and its planets name them as owner. Names that match no player block and no GalaxyScenarioDef player are reported as unresolved references (SOASE-R01) instead of SOASE-V05.",
       "verify": [
         {
           "structure": "Galaxy",
@@ -814,7 +814,7 @@
       "file": "window.json",
       "game_version": "Rebellion 1.98",
       "file_kind": ".window",
-      "mechanism": "One structure per screen file. A structure carries `extension` and `screen` (the file name without its extension, case-insensitive) and lists every key with its header path, using nested `block` nodes. A key is valid only at its path; a listed key that the file omits is a warning (SOASE-V040), an unknown or misplaced key is an error (SOASE-V020), and a file name with no structure is an error (SOASE-V090).",
+      "mechanism": "One structure per screen file. A structure carries `extension` and `screen` (the file name without its extension, case-insensitive) and lists every key with its header path, using nested `block` nodes. A key is valid only at its path; a listed key that the file omits is a warning (SOASE-V04), an unknown or misplaced key is an error (SOASE-V02), and a file name with no structure is an error (SOASE-V09).",
       "source": "Rebellion 1.98 Reference Root, Window folder: every `.window` file is one screen. Each screen's key set and header paths are the parsed tree of its file; no value is stored.",
       "added_screens": [
         {
@@ -845,22 +845,22 @@
           "screen": "ICOLoginScreen",
           "path": "loginContentWindow > removePlayerButton",
           "key": "fontId",
-          "shape": "quoted string; the line has text after the closing quote and the parser skips it as SOASE-P002"
+          "shape": "quoted string; the line has text after the closing quote and the parser skips it as SOASE-P04"
         },
         {
           "screen": "NPCScreen",
           "path": "marketContentWindow > metalPriceWindowDef",
           "key": "backdropArea",
-          "shape": "list of 4 integers; the line has a doubled closing bracket and the parser skips it as SOASE-P002"
+          "shape": "list of 4 integers; the line has a doubled closing bracket and the parser skips it as SOASE-P04"
         },
         {
           "screen": "PlayerSetupContentWindow",
           "path": "bigNameAndIconWindow",
           "key": "area",
-          "shape": "list of 4 integers; the line has no closing bracket and the parser skips it as SOASE-P002"
+          "shape": "list of 4 integers; the line has no closing bracket and the parser skips it as SOASE-P04"
         }
       ],
-      "skipped_lines_note": "The three keys above occur nowhere else at their path, so they are listed from the raw line. The three files then report the key as missing (SOASE-V040, warning) next to the parser's SOASE-P002.",
+      "skipped_lines_note": "The three keys above occur nowhere else at their path, so they are listed from the raw line. The three files then report the key as missing (SOASE-V04, warning) next to the parser's SOASE-P04.",
       "shapes_note": "`largeAmount`, `smallAmount` and `messageVisibleTime` are written as integers and as decimals in the Reference Root; they use Decimal, which accepts both forms. Every other key has one shape in all its uses. Keys that are a block in one place and a value elsewhere (`channelName`, `label`) differ by header path.",
       "keys": {
         "BlockDown1": "Brush; 1 uses (quoted string 1)",
@@ -2416,7 +2416,7 @@
       "file": "player_themes.json",
       "game_version": "Rebellion 1.98",
       "file_kind": ".playerThemes",
-      "mechanism": "One closed structure for the extension, with no `screen` attribute: every `.playerThemes` file is checked against it whatever its name. The structure lists each key with its header path, using nested `block` nodes, and is walked like a screen. A key is valid only at its path; a listed key that the file omits is a warning (SOASE-V040), an unknown or misplaced key is an error (SOASE-V020), and a wrong value shape is an error (SOASE-V050). The extension is matched case-insensitively, so `.playerThemes` and `.playerthemes` both select it.",
+      "mechanism": "One closed structure for the extension, with no `screen` attribute: every `.playerThemes` file is checked against it whatever its name. The structure lists each key with its header path, using nested `block` nodes, and is walked like a screen. A key is valid only at its path; a listed key that the file omits is a warning (SOASE-V04), an unknown or misplaced key is an error (SOASE-V02), and a wrong value shape is an error (SOASE-V05). The extension is matched case-insensitively, so `.playerThemes` and `.playerthemes` both select it.",
       "source": "Rebellion 1.98 Reference Root, Window folder: every `.playerThemes` file has the same key set and header paths, read from the parsed tree of the files. No value is stored.",
       "cross_check": "reference/zombiesrus5-xml-definitions has no `.playerThemes` Definition, and the plugin jar findings have none, so there is nothing to start from or compare with.",
       "known_good_mods": [

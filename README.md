@@ -60,7 +60,7 @@ file types include `.entity` (by its `entityType`), `.galaxy`, `.brushes`,
 
 `.window` files are validated per screen file: an unknown or misplaced key is an
 error, a missing key is a warning, and a `.window` file with no matching screen
-Definition is reported as `SOASE-V090`. `.playerThemes` files are validated
+Definition is reported as `SOASE-V09`. `.playerThemes` files are validated
 against a closed set of keys.
 
 The checks cover:
@@ -142,7 +142,7 @@ soase-validator validate PATH... [--path DIR] [--game-version VERSION] [--format
   only files with findings. The JSON report holds `files_validated`,
   `files_with_findings`, `counts` (by severity), `by_code` and `files`; the text
   report has the Diagnostic lines followed by the counts line. A file outside
-  every Mod Root (`SOASE-C050`) is reported but not counted as validated. An
+  every Mod Root (`SOASE-C05`) is reported but not counted as validated. An
   existing `FILE` is replaced without a prompt, and its directory must exist.
   A report inside a Mod Root is not validated on later runs, because its
   extension is not a game file type.
@@ -169,14 +169,14 @@ unless you pass `--overwrite`.
 | `layers` | Parent Layers, lowest first: directory paths or `@alias` entries | none |
 | `aliases` | Object from alias name to directory | none |
 | `language` | Localization folder name, such as `en` | `en` |
-| `disabledCodes` | Diagnostic codes to hide, such as `SOASE-C030` | none |
+| `disabledCodes` | Diagnostic codes to hide, such as `SOASE-C03` | none |
 | `numeric.integerStrict` | Reject integers written with a decimal point | `false` |
 | `numeric.decimalAllowInteger` | Accept integers where decimals are expected | `true` |
-| `manifest.unreferencedSeverity` | Severity of `SOASE-M020`: `error`, `warning` or `info` | `info` |
-| `manifest.exemptUnlisted` | Patterns exempt from `SOASE-M010` | none |
-| `manifest.exemptUnreferenced` | Patterns exempt from `SOASE-M020` | none |
-| `reportOverrides` | Report Project files that override a lower Layer (`SOASE-C040`) | `false` |
-| `suppressLimitedReferenceNotice` | Hide `SOASE-C030` | `false` |
+| `manifest.unreferencedSeverity` | Severity of `SOASE-M02`: `error`, `warning` or `info` | `error` |
+| `manifest.exemptUnlisted` | Patterns exempt from `SOASE-M01` | none |
+| `manifest.exemptUnreferenced` | Patterns exempt from `SOASE-M02` | none |
+| `reportOverrides` | Report Project files that override a lower Layer (`SOASE-C04`) | `false` |
+| `suppressLimitedReferenceNotice` | Hide `SOASE-C03` | `false` |
 | `research.tiers` | Research Cost Block values per research tier, 0 to 7 (see [Research costs](#research-costs)) | the base game values per tier |
 
 Relative paths in a file resolve against the directory holding that file. A
@@ -184,7 +184,7 @@ leading `~` and `%VAR%`, `$VAR` and `${VAR}` references are expanded.
 
 A parent Layer directory may carry its own `soase.json` with an `extends` list
 of further Layers. Those are spliced beneath it, and cycles are reported as
-`SOASE-C010`. The Chain is built only from configuration; the game's
+`SOASE-C01`. The Chain is built only from configuration; the game's
 `EnabledMods.txt` is never read.
 
 ### Research costs
@@ -236,7 +236,7 @@ nothing while one exists.
 
 A research subject in the Project Layer whose Research Cost Block differs from
 the setting for its tier is reported as the information Diagnostic
-`SOASE-V100` on its `Tier` line. Add `SOASE-V100` to `disabledCodes` to
+`SOASE-V10` on its `Tier` line. Add `SOASE-V10` to `disabledCodes` to
 turn it off. `research standardize` uses the same comparison, so the
 Diagnostic is gone for the files it writes.
 
@@ -276,13 +276,13 @@ exist is still saved and reported with a warning.
 A Reference Root is optional. Without one, parsing, structure, values and
 version gates work as usual, and references are resolved against the Project and
 the Layers you declare. A name that none of those Layers provides is reported as
-`SOASE-R010`, so a reference to a base game file reports as unresolved until you
+`SOASE-R01`, so a reference to a base game file reports as unresolved until you
 configure a Reference Root that provides it. If a configured Layer or Reference
 Root directory is missing or unusable, the Chain is incomplete: unresolved
-references are not reported, and a single `SOASE-C030` notice per file lists the
+references are not reported, and a single `SOASE-C03` notice per file lists the
 missing Layers. The same holds for manifests: `manifest check` and
 `validate_file` do not report a manifest entry that no Layer provides
-(`SOASE-M020`), and `validate_file` adds the `SOASE-C030` notice to a
+(`SOASE-M02`), and `validate_file` adds the `SOASE-C03` notice to a
 `.manifest` file. The manifest hover popup shows nothing for an entry that no
 available Layer provides. With a Reference Root and parent Layers configured, references
 resolve across the whole Chain, the highest Layer winning, and `manifest check`
@@ -485,36 +485,37 @@ Codes are stable. Hide a code with `disabledCodes`.
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
-| `SOASE-P001` | error | Missing or invalid file header (TXT or TXT2) |
-| `SOASE-P002` | error | Line could not be parsed and was skipped |
-| `SOASE-P003` | error | Unterminated quoted string |
-| `SOASE-P004` | info | Unrecognised `SinsArchiveVersion` for the game version |
-| `SOASE-V010` | error | Unknown `entityType` for the game version |
-| `SOASE-V020` | error | Unknown key for the structure |
-| `SOASE-V030` | error | Iterative count mismatch or limit exceeded |
-| `SOASE-V040` | error | Required field missing |
-| `SOASE-V050` | error | Invalid value for the field |
-| `SOASE-V060` | error | Key out of the declared order |
-| `SOASE-V070` | error | Duplicate key in a block |
-| `SOASE-V080` | info | Unexpected indentation |
-| `SOASE-V090` | error | No screen Definition for the file name |
-| `SOASE-V100` | info | Research costs differ from the configured tier costs |
-| `SOASE-R010` | error | Unresolved reference |
-| `SOASE-C010` | error | Layer chain cycle |
-| `SOASE-C020` | warning | Layer missing or unusable |
-| `SOASE-C030` | info | Reference checks limited by missing Layers |
-| `SOASE-C040` | info | Project file overrides a file of a lower Layer |
-| `SOASE-C050` | warning | File is outside every Mod Root; it was not validated |
-| `SOASE-M010` | error | File not listed in governing manifest |
-| `SOASE-M020` | info | Manifest entry matches no file in any Layer |
-| `SOASE-M030` | error | Manifest count differs from the listed names |
-| `SOASE-M040` | info | Duplicate manifest entry |
-| `SOASE-D001` | warning | Definition load problem |
-| `SOASE-X001` | error | Internal error; results may be partial |
+| `SOASE-P01` | error | Missing or invalid file header (TXT or TXT2) |
+| `SOASE-P02` | error | `SinsArchiveVersion` value is not an integer |
+| `SOASE-P03` | warning | Unrecognised `SinsArchiveVersion` for the game version |
+| `SOASE-P04` | error | Line could not be parsed and was skipped |
+| `SOASE-P05` | warning | Unterminated quoted string |
+| `SOASE-V01` | error | Unknown `entityType` for the game version |
+| `SOASE-V02` | error | Unknown key for the structure |
+| `SOASE-V03` | error | Iterative count mismatch or limit exceeded |
+| `SOASE-V04` | error | Required field missing |
+| `SOASE-V05` | error | Invalid value for the field |
+| `SOASE-V06` | error | Key out of the declared order |
+| `SOASE-V07` | error | Duplicate key in a block |
+| `SOASE-V08` | info | Unexpected indentation |
+| `SOASE-V09` | warning | No screen Definition for the file name |
+| `SOASE-V10` | info | Research costs differ from the configured tier costs |
+| `SOASE-R01` | warning | Unresolved reference |
+| `SOASE-C01` | warning | Circular layer dependency |
+| `SOASE-C02` | warning | Layer missing or unusable |
+| `SOASE-C03` | info | Reference checks limited by missing Layers |
+| `SOASE-C04` | info | Project file overrides a file of a lower Layer |
+| `SOASE-C05` | warning | File is outside every Mod Root; it was not validated |
+| `SOASE-M01` | warning | File not listed in governing manifest |
+| `SOASE-M02` | error | Manifest entry matches no file in any Layer |
+| `SOASE-M03` | error | Manifest count differs from the listed names |
+| `SOASE-M04` | info | Duplicate manifest entry |
+| `SOASE-D01` | warning | Definition load problem |
+| `SOASE-X01` | error | Internal error; results may be partial |
 
 Families: `P` parser, `V` validator, `R` reference, `C` chain and
 configuration, `M` manifest, `D` Definition load, `X` internal.
-`SOASE-M020` severity is configurable through `manifest.unreferencedSeverity`.
+`SOASE-M02` severity is configurable through `manifest.unreferencedSeverity`.
 
 ## Future improvements
 
@@ -532,6 +533,14 @@ Newest first. Releases without a date are not yet published.
 #### Added
 
 - Show a SoaSE file icon for every supported file type in the VS Code file explorer and editor tabs. File icon themes that define their own icon for an extension keep theirs.
+
+#### Changed
+- **Breaking:** Diagnostic codes are renumbered to a letter and two digits (for example `SOASE-V02`). The old three-digit codes stop working and have no aliases. A code in `disabledCodes` that uses the old form no longer matches anything, so Diagnostics that it hid are reported again. Update `disabledCodes` in `soase.json`, environment settings and editor settings.
+- There are five parser codes: `SOASE-P01` (header), `SOASE-P02` (`SinsArchiveVersion` is not an integer), `SOASE-P03` (unrecognised `SinsArchiveVersion`), `SOASE-P04` (line skipped) and `SOASE-P05` (unterminated quoted string).
+- Seven severities change: `SOASE-P03`, `SOASE-P05`, `SOASE-V09`, `SOASE-R01`, `SOASE-C01` and `SOASE-M01` are warnings, and `SOASE-M02` is an error.
+- `manifest.unreferencedSeverity` now defaults to `error`.
+- `SOASE-C01` is titled "Circular layer dependency", and its message now names the Layers in the loop, says which Layer's `extends` points back, and tells you to remove one `extends` entry.
+- Old to new: `P001` is `P01`, `P002` is `P04`, `P003` is `P05`, `P004` is `P02` (not an integer) or `P03` (unrecognised), `V010` to `V100` are `V01` to `V10`, `R010` is `R01`, `C010` to `C050` are `C01` to `C05`, `M010` to `M040` are `M01` to `M04`, `D001` is `D01` and `X001` is `X01`.
 
 ### 0.3.4 - 2026-12-04
 

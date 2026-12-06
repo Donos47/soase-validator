@@ -31,7 +31,7 @@ The extension registers the language `soase` for these file extensions:
 
 - `.window` files are validated per screen file. An unknown or misplaced key is
   an error, a missing key is a warning, and a `.window` file that matches no
-  screen Definition is reported as `SOASE-V090`.
+  screen Definition is reported as `SOASE-V09`.
 - `.playerThemes` files are validated against a closed set of keys.
 - `.manifest` files are colored. Hovering a quoted entry name shows which Layer
   provides the file, and the Layer it overrides when a lower Layer provides the
@@ -39,7 +39,7 @@ The extension registers the language `soase` for these file extensions:
   playerPictures, playerThemes and skybox). An entry that no Layer provides gets
   a popup saying so. When a declared Layer is missing or unusable, an
   unresolved entry gets no popup and no unresolved-entry diagnostic, and the
-  manifest carries the `SOASE-C030` notice. Manifest checks and sync are also
+  manifest carries the `SOASE-C03` notice. Manifest checks and sync are also
   available as
   `soase-validator manifest check` and `soase-validator manifest sync` from the
   command line.
@@ -335,6 +335,14 @@ Newest first. Releases without a date are not yet published.
 #### Added
 
 - Show a SoaSE file icon for every supported file type in the file explorer and editor tabs. File icon themes that define their own icon for an extension keep theirs.
+
+#### Changed
+- **Breaking:** Diagnostic codes are renumbered to a letter and two digits (for example `SOASE-V02`). The old three-digit codes stop working and have no aliases. A code in `disabledCodes` that uses the old form no longer matches anything, so Diagnostics that it hid are reported again. Update `disabledCodes` in `soase.json`, environment settings and editor settings.
+- There are five parser codes: `SOASE-P01` (header), `SOASE-P02` (`SinsArchiveVersion` is not an integer), `SOASE-P03` (unrecognised `SinsArchiveVersion`), `SOASE-P04` (line skipped) and `SOASE-P05` (unterminated quoted string).
+- Seven severities change: `SOASE-P03`, `SOASE-P05`, `SOASE-V09`, `SOASE-R01`, `SOASE-C01` and `SOASE-M01` are warnings, and `SOASE-M02` is an error.
+- `manifest.unreferencedSeverity` now defaults to `error`.
+- `SOASE-C01` is titled "Circular layer dependency", and its message now names the Layers in the loop, says which Layer's `extends` points back, and tells you to remove one `extends` entry.
+- Old to new: `P001` is `P01`, `P002` is `P04`, `P003` is `P05`, `P004` is `P02` (not an integer) or `P03` (unrecognised), `V010` to `V100` are `V01` to `V10`, `R010` is `R01`, `C010` to `C050` are `C01` to `C05`, `M010` to `M040` are `M01` to `M04`, `D001` is `D01` and `X001` is `X01`.
 
 ### 0.3.4 - 2026-12-04
 
