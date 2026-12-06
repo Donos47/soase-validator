@@ -18,13 +18,6 @@
     {
       "code": "SOASE-R01",
       "severity": "warning",
-      "file_kind": ".brushes",
-      "shape": "Texture",
-      "count": 1
-    },
-    {
-      "code": "SOASE-R01",
-      "severity": "warning",
       "file_kind": ".entity",
       "shape": "Brush",
       "count": 4
