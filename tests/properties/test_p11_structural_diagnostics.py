@@ -46,6 +46,26 @@ _HEADER = "TXT"
 Where = tuple[str, int, int, int, int]
 
 
+def _header_lines(version: GameVersion) -> list[str]:
+    """Return header lines whose ruleset version is ``version``.
+
+    A ``TXT`` file uses the Rebellion 185 ruleset in newer projects, so newer
+    versions get a ``TXT2`` header with the matching ``SinsArchiveVersion``.
+
+    Args:
+        version: The project's Game Version.
+
+    Returns:
+        The header lines; the first is the format line.
+    """
+    archive = {
+        GameVersion.REBELLION_193: 193,
+        GameVersion.REBELLION_194: 194,
+        GameVersion.REBELLION_198: 194,
+    }.get(version)
+    return [_HEADER] if archive is None else ["TXT2", f"SinsArchiveVersion {archive}"]
+
+
 def _where(diag: Diagnostic) -> Where:
     """Return ``(code, line, col, end line, end col)`` of a Diagnostic."""
     r = diag.range
@@ -99,7 +119,7 @@ def _cases(draw: st.DrawFn):
     root = {"name": "Root", "extension": ".foo", "children": children}
     files = {"s.json": json.dumps({"structures": [root]})}
 
-    lines: list[str] = [_HEADER]
+    lines: list[str] = _header_lines(version)
     expected: list[Where] = []
 
     for i, (req, gate) in enumerate(fields):
@@ -110,7 +130,7 @@ def _cases(draw: st.DrawFn):
             if not allowed:
                 expected.append((V020, len(lines) - 1, 0, len(lines) - 1, 1 + len(str(i))))
         elif allowed and req:
-            expected.append((V040, 0, 0, 0, len(_HEADER)))
+            expected.append((V040, 0, 0, 0, len(lines[0])))
 
     iter_allowed = gate_allows(iter_gate, version)
     has_count = draw(st.booleans())
@@ -133,7 +153,7 @@ def _cases(draw: st.DrawFn):
             if count != repeats:
                 expected.append((V030, count_line, 0, count_line, width))
     elif iter_allowed and iter_required:
-        expected.append((V040, 0, 0, 0, len(_HEADER)))
+        expected.append((V040, 0, 0, 0, len(lines[0])))
 
     return files, version, "\n".join(lines) + "\n", sorted(expected)
 
@@ -178,7 +198,7 @@ def test_file_without_faults_reports_no_structural_diagnostics(
             {"structures": [{"name": "Root", "extension": ".foo", "children": children}]}
         )
     }
-    lines = [_HEADER]
+    lines = _header_lines(version)
     for i, (req, gate) in enumerate(fields):
         if gate_allows(gate, version) and (req or data.draw(st.booleans())):
             lines.append(f"f{i} 1")
