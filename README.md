@@ -527,8 +527,10 @@ Planned, not yet available:
 
 Newest first. Releases without a date are not yet published.
 
-### 0.4.0
+### 0.4.0 - 2026-12-06
+
 #### Changed
+
 - **Breaking:** Diagnostic codes are renumbered to a letter and two digits (for example `SOASE-V02`). The old three-digit codes stop working and have no aliases. A code in `disabledCodes` that uses the old form no longer matches anything, so Diagnostics that it hid are reported again. Update `disabledCodes` in `soase.json`, environment settings and editor settings.
 - There are five parser codes: `SOASE-P01` (header), `SOASE-P02` (`SinsArchiveVersion` is not an integer), `SOASE-P03` (unrecognised `SinsArchiveVersion`), `SOASE-P04` (line skipped) and `SOASE-P05` (unterminated quoted string).
 - Seven severities change: `SOASE-P03`, `SOASE-P05`, `SOASE-V09`, `SOASE-R01`, `SOASE-C01` and `SOASE-M01` are warnings, and `SOASE-M02` is an error.
