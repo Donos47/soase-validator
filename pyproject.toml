@@ -1,6 +1,6 @@
 [project]
 name = "soase-validator"
-version = "0.3.4"
+version = "0.3.5"
 description = "Java-free language tooling for Sins of a Solar Empire mod files."
 readme = "README.md"
 requires-python = ">=3.14"

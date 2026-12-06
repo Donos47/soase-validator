@@ -24,6 +24,8 @@ const REQUIRED_FILES = [
   'out/src/extension.js',
   NOTICES_FILE,
   GRAMMAR_FILE,
+  'images/icon.png',
+  'images/file-icon.png',
 ];
 
 /** Game file extensions, which the package never ships. */
