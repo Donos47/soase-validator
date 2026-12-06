@@ -21,7 +21,7 @@ from pygls.lsp.server import LanguageServer
 from pygls.uris import from_fs_path, to_fs_path
 
 from soase_validator.engine.config import PROJECT_FILE_NAME
-from soase_validator.engine.diagnostics import M010
+from soase_validator.engine.diagnostics import M01
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.manifests import ManifestEdit
 from soase_validator.engine.model import (
@@ -430,7 +430,7 @@ def create_server(engine: Engine | None = None) -> LanguageServer:
         types.CodeActionOptions(code_action_kinds=[types.CodeActionKind.QuickFix]),
     )
     async def code_action(params: types.CodeActionParams) -> list[types.CodeAction]:
-        listed = [item for item in params.context.diagnostics if item.code == M010]
+        listed = [item for item in params.context.diagnostics if item.code == M01.code]
         if not listed:
             return []
         edit = await asyncio.to_thread(

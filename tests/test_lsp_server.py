@@ -192,7 +192,7 @@ def test_open_publishes_and_close_clears(tmp_path: Path, project: Path) -> None:
 
     async def scenario() -> None:
         async with _connected(_engine(tmp_path)) as session:
-            assert await session.open(bad) == [dg.R010]
+            assert await session.open(bad) == [dg.R01.code]
             assert await session.open(good) == []
             session.close(bad)
             assert await session.next_codes(bad) == []
@@ -215,9 +215,9 @@ def test_publication_uses_zero_based_ranges_and_the_code_catalogue(
                 )
             )
             found = await asyncio.wait_for(session.queue(_uri(bad)).get(), TIMEOUT)
-            assert [item.code for item in found] == [dg.R010]
+            assert [item.code for item in found] == [dg.R01.code]
             assert found[0].range.start.line == 1
-            assert found[0].severity is types.DiagnosticSeverity.Error
+            assert found[0].severity is types.DiagnosticSeverity.Warning
             assert found[0].source == "soase-validator"
 
     _run(scenario)
@@ -228,7 +228,7 @@ def test_fix_then_save_clears_the_diagnostic(tmp_path: Path, project: Path) -> N
 
     async def scenario() -> None:
         async with _connected(_engine(tmp_path)) as session:
-            assert await session.open(file) == [dg.R010]
+            assert await session.open(file) == [dg.R01.code]
             file.write_text(_foo("ParentBrush"), encoding="utf-8", newline="\n")
             session.change(file, _foo("ParentBrush"), 2)
             session.save(file)
@@ -242,7 +242,7 @@ def test_save_of_a_parent_file_revalidates_open_dependents(tmp_path: Path, proje
 
     async def scenario() -> None:
         async with _connected(_engine(tmp_path)) as session:
-            assert await session.open(file) == [dg.R010]
+            assert await session.open(file) == [dg.R01.code]
             added = _write(
                 tmp_path / "parent", "Window/later.brushes", BRUSHES.format(name="Later")
             )
@@ -342,12 +342,12 @@ def _manifest_project(root: Path) -> tuple[Path, Path]:
 
 async def _actions(session: _Session, path: Path) -> list[types.CodeAction]:
     codes = await session.open(path)
-    assert codes == [dg.M010]
+    assert codes == [dg.M01.code]
     context_items = [
         types.Diagnostic(
             range=types.Range(types.Position(0, 0), types.Position(0, 0)),
             message="m",
-            code=dg.M010,
+            code=dg.M01.code,
         )
     ]
     result = await asyncio.wait_for(
@@ -428,9 +428,9 @@ def test_watched_soase_json_change_revalidates_open_files(tmp_path: Path, projec
 
     async def scenario() -> None:
         async with _connected(_engine(tmp_path)) as session:
-            assert await session.open(file) == [dg.R010]
+            assert await session.open(file) == [dg.R01.code]
             config_file.write_text(
-                json.dumps({"layers": ["../parent"], "disabledCodes": [dg.R010]}),
+                json.dumps({"layers": ["../parent"], "disabledCodes": [dg.R01.code]}),
                 encoding="utf-8",
             )
             session.client.workspace_did_change_watched_files(
@@ -450,10 +450,10 @@ def test_did_change_configuration_applies_editor_settings(tmp_path: Path, projec
 
     async def scenario() -> None:
         async with _connected(_engine(tmp_path)) as session:
-            assert await session.open(file) == [dg.R010]
+            assert await session.open(file) == [dg.R01.code]
             session.client.workspace_did_change_configuration(
                 types.DidChangeConfigurationParams(
-                    settings={"soase-validator": {"disabledCodes": [dg.R010]}}
+                    settings={"soase-validator": {"disabledCodes": [dg.R01.code]}}
                 )
             )
             assert await session.next_codes(file) == []
@@ -465,7 +465,7 @@ def test_initialization_options_are_editor_settings(tmp_path: Path, project: Pat
     file = _write(project, "a.foo", _foo("Gone"))
 
     async def scenario() -> None:
-        async with _connected(_engine(tmp_path), {"disabledCodes": [dg.R010]}) as session:
+        async with _connected(_engine(tmp_path), {"disabledCodes": [dg.R01.code]}) as session:
             assert await session.open(file) == []
 
     _run(scenario)

@@ -13,7 +13,7 @@ whose references the change can alter.
 
 Unexpected exceptions never escape a Diagnostics-returning method. They are
 logged to stderr through :mod:`logging`, and the Diagnostics collected so far
-are returned together with ``SOASE-X001``. The module never writes to
+are returned together with ``SOASE-X01``. The module never writes to
 stdout, because the LSP and MCP servers use it as their transport.
 
 Disabled Diagnostic codes are removed in :meth:`Engine.validate_file` and
@@ -56,13 +56,14 @@ from soase_validator.engine.deptracker import (
     diff_layer_index,
 )
 from soase_validator.engine.diagnostics import (
-    C040,
-    C050,
+    C04,
+    C05,
     CODE_CATALOGUE,
-    M010,
-    V100,
-    X001,
+    M01,
+    V10,
+    X01,
     filter_disabled,
+    make_diagnostic,
 )
 from soase_validator.engine.layercache import LayerCache
 from soase_validator.engine.manifests import (
@@ -87,7 +88,6 @@ from soase_validator.engine.model import (
     Location,
     Position,
     Range,
-    Severity,
     Span,
 )
 from soase_validator.engine.parser import BINARY_HEADERS, parse, read_text_file
@@ -194,7 +194,7 @@ class Engine:
 
         Returns:
             Load warnings of the Registry followed by the malformed
-            ``constraint`` attributes (``SOASE-D001``).
+            ``constraint`` attributes (``SOASE-D01``).
         """
         registry = self.registry
         return (*registry.warnings, *definition_warnings(registry))
@@ -432,7 +432,7 @@ class Engine:
             root: The path text.
 
         Returns:
-            A ``SOASE-C020`` problem naming the path when it does not exist or
+            A ``SOASE-C02`` problem naming the path when it does not exist or
             does not look like a game data directory, otherwise None.
         """
         return reference_root_problem(config.expand_path(root, config_file.parent, self._env))
@@ -470,7 +470,7 @@ class Engine:
         """Validate one file.
 
         Only files inside the Project's Mod Roots are validated; any other
-        file gives one ``SOASE-C050`` warning. A file whose extension has no
+        file gives one ``SOASE-C05`` warning. A file whose extension has no
         Definition is not parsed, but still receives the manifest and override reports that
         concern it.
 
@@ -483,7 +483,7 @@ class Engine:
         Returns:
             Parser, validator, chain, override and manifest Diagnostics with
             disabled codes removed. After an unexpected error, the
-            Diagnostics gathered so far plus ``SOASE-X001``.
+            Diagnostics gathered so far plus ``SOASE-X01``.
         """
         found: list[Diagnostic] = []
         active = settings
@@ -668,8 +668,8 @@ class Engine:
             project: A directory or file of the Project.
 
         Returns:
-            ``SOASE-M010`` to ``SOASE-M040`` Diagnostics with disabled codes
-            removed; after an unexpected error, ``SOASE-X001``.
+            ``SOASE-M01`` to ``SOASE-M04`` Diagnostics with disabled codes
+            removed; after an unexpected error, ``SOASE-X01``.
         """
         try:
             settings = self.resolve_settings(project)
@@ -699,7 +699,7 @@ class Engine:
         """Plan adding one unlisted file to the manifest that governs it.
 
         Args:
-            file: A Project file reported by ``SOASE-M010``.
+            file: A Project file reported by ``SOASE-M01``.
 
         Returns:
             The edit, or None when the file is not reported, the governing
@@ -712,7 +712,7 @@ class Engine:
             found = filter_disabled(self._manifest_diagnostics(state), settings.disabled_codes)
             target = _key(file)
             for diagnostic in found:
-                if diagnostic.code != M010 or _key(diagnostic.file) != target:
+                if diagnostic.code != M01.code or _key(diagnostic.file) != target:
                     continue
                 data = diagnostic.data or {}
                 manifest = Path(str(data.get("manifest", "")))
@@ -781,7 +781,7 @@ class Engine:
         Returns:
             The plan over the Project Layer with the effective research
             settings; nothing is written. After an unexpected error, no
-            edits and one ``SOASE-X001`` problem.
+            edits and one ``SOASE-X01`` problem.
         """
         try:
             settings = self.resolve_settings(project)
@@ -789,7 +789,7 @@ class Engine:
             return research_module.research_plan(project, settings.research, state.chain)
         except Exception as error:
             _LOG.exception("internal error while planning research costs for %s", project)
-            return ResearchPlan(problems=(f"{X001}: internal error: {error}",))
+            return ResearchPlan(problems=(f"{X01.code}: internal error: {error}",))
 
     def research_apply(self, plan: ResearchPlan) -> list[BackupRecord]:
         """Write the edits of a research plan and refresh the Reference Index.
@@ -1164,9 +1164,8 @@ def _chain_problems(chain: Chain, file: Path) -> list[Diagnostic]:
     start = Position(0, 0)
     found = []
     for problem in chain.problems:
-        info = CODE_CATALOGUE.get(problem.code)
-        severity = info.severity if info is not None else Severity.WARNING
-        found.append(Diagnostic(file, Range(start, start), severity, problem.code, problem.message))
+        info = CODE_CATALOGUE[problem.code]
+        found.append(make_diagnostic(file, Range(start, start), info, problem.message))
     return found
 
 
@@ -1213,7 +1212,7 @@ def _research_mismatch(
         + ". Run research standardize to apply the configured costs."
     )
     span = Span(comparison.tier_line, 0, comparison.tier_line, comparison.tier_end)
-    return [Diagnostic(file, span.to_range(), Severity.INFO, V100, message)]
+    return [make_diagnostic(file, span.to_range(), V10, message)]
 
 
 def _override_notes(indexes: tuple[LayerIndex, ...], file: Path) -> list[Diagnostic]:
@@ -1243,7 +1242,7 @@ def _override_notes(indexes: tuple[LayerIndex, ...], file: Path) -> list[Diagnos
                     f"Layer {lower.layer.name}."
                 )
                 start = Position(0, 0)
-                return [Diagnostic(file, Range(start, start), Severity.INFO, C040, message)]
+                return [make_diagnostic(file, Range(start, start), C04, message)]
         return []
     return []
 
@@ -1256,7 +1255,7 @@ def _outside_mod_roots(path: Path, *, directory: bool) -> Diagnostic:
         directory: Whether ``path`` is a directory.
 
     Returns:
-        A ``SOASE-C050`` Diagnostic at the start of the file.
+        A ``SOASE-C05`` Diagnostic at the start of the file.
     """
     subject = (
         f"No supported file of directory {path} is inside a Mod Root; none was validated. "
@@ -1268,7 +1267,7 @@ def _outside_mod_roots(path: Path, *, directory: bool) -> Diagnostic:
         "modRoots in soase.json."
     )
     start = Position(0, 0)
-    return Diagnostic(path, Range(start, start), Severity.WARNING, C050, message)
+    return make_diagnostic(path, Range(start, start), C05, message)
 
 
 def _internal_error(file: Path, error: Exception) -> Diagnostic:
@@ -1279,14 +1278,14 @@ def _internal_error(file: Path, error: Exception) -> Diagnostic:
         error: The exception that was caught.
 
     Returns:
-        A ``SOASE-X001`` Diagnostic at the start of the file.
+        A ``SOASE-X01`` Diagnostic at the start of the file.
     """
     start = Position(0, 0)
     message = (
         f"Internal error ({type(error).__name__}); results may be partial. "
         "Details were written to the log."
     )
-    return Diagnostic(file, Range(start, start), Severity.ERROR, X001, message)
+    return make_diagnostic(file, Range(start, start), X01, message)
 
 
 def _absolute(path: Path) -> Path:

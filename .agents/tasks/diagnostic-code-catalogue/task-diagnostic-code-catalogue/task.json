@@ -1,0 +1,10 @@
+{
+    "task_description":  "Apply the maintainer\u0027s revised two-digit Diagnostic code table (five parser codes P01..P05, 27 codes, per plan.md Maintainer decisions) across the project and make src/soase_validator/engine/diagnostics.py the single catalogue (code, severity, title) that engine, front ends, tests, docs and the extension reference or are checked against.",
+    "status":  "pending",
+    "task_id":  "task-diagnostic-code-catalogue",
+    "blocked_reason":  null,
+    "feature_order":  [
+                          "FEAT-001",
+                          "FEAT-002"
+                      ]
+}

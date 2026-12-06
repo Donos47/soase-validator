@@ -28,7 +28,7 @@ from importlib import resources
 from pathlib import Path, PurePath
 
 from soase_validator.engine.config import ManifestPrefs
-from soase_validator.engine.diagnostics import M010, M020, M030, M040
+from soase_validator.engine.diagnostics import M01, M02, M03, M04, CodeInfo, make_diagnostic
 from soase_validator.engine.links import link
 from soase_validator.engine.model import Diagnostic, HoverResult, Position, Range, Severity
 from soase_validator.engine.parser import Node, StringValue, parse
@@ -571,8 +571,8 @@ def manifest_check(
 ) -> list[Diagnostic]:
     """Check the manifests and files of a Chain.
 
-    Reports ``SOASE-M010`` on Project files that a governing manifest does
-    not list, and ``SOASE-M020``, ``SOASE-M030`` and ``SOASE-M040`` on the
+    Reports ``SOASE-M01`` on Project files that a governing manifest does
+    not list, and ``SOASE-M02``, ``SOASE-M03`` and ``SOASE-M04`` on the
     manifests the Project owns. A manifest type that no Layer provides is
     not checked.
 
@@ -582,7 +582,7 @@ def manifest_check(
         prefs: Manifest preferences; defaults apply when omitted.
         fs: The file system; defaults to the real one.
         complete: False when a declared Layer is missing or unusable; the
-            unresolved-entry check ``SOASE-M020`` is then skipped.
+            unresolved-entry check ``SOASE-M02`` is then skipped.
 
     Returns:
         The Diagnostics, grouped by manifest type in rule order.
@@ -646,7 +646,7 @@ def _unlisted_files(
         prefs: Manifest preferences.
 
     Returns:
-        One ``SOASE-M010`` Diagnostic per unlisted file.
+        One ``SOASE-M01`` Diagnostic per unlisted file.
     """
     rule = governing.rule
     owner = governing.index.layer
@@ -666,7 +666,7 @@ def _unlisted_files(
             "lowerLayer": lower,
         }
         start = Position(0, 0)
-        found.append(Diagnostic(path, Range(start, start), Severity.ERROR, M010, message, data))
+        found.append(make_diagnostic(path, Range(start, start), M01, message, data))
     return found
 
 
@@ -722,10 +722,10 @@ def _manifest_hygiene(
         owned: The Project's manifest.
         prefs: Manifest preferences.
         complete: False when a declared Layer is missing or unusable; the
-            ``SOASE-M020`` check is then skipped.
+            ``SOASE-M02`` check is then skipped.
 
     Returns:
-        ``SOASE-M030``, ``SOASE-M040`` and ``SOASE-M020`` Diagnostics.
+        ``SOASE-M03``, ``SOASE-M04`` and ``SOASE-M02`` Diagnostics.
     """
     data = owned.data
     rule = owned.rule
@@ -735,7 +735,7 @@ def _manifest_hygiene(
         message = (
             f"{rule.count_key} is {data.count} but {rule.manifest} lists {len(data.entries)} names."
         )
-        found.append(_line_diagnostic(owned, data.count_line, data.count_raw or "", M030, message))
+        found.append(_line_diagnostic(owned, data.count_line, data.count_raw or "", M03, message))
     first_seen: dict[str, ManifestEntry] = {}
     for entry in data.entries:
         earlier = first_seen.setdefault(entry.key, entry)
@@ -744,9 +744,7 @@ def _manifest_hygiene(
                 f"{entry.name} is listed more than once in {rule.manifest}; "
                 f"first listed on line {earlier.line + 1}."
             )
-            found.append(
-                _line_diagnostic(owned, entry.line, entry.raw, M040, message, Severity.INFO)
-            )
+            found.append(_line_diagnostic(owned, entry.line, entry.raw, M04, message))
         elif (
             complete
             and not _exempt(prefs.exempt_unreferenced, entry.name)
@@ -755,7 +753,7 @@ def _manifest_hygiene(
             message = f"{entry.name} listed in {rule.manifest} matches no file in any Layer."
             found.append(
                 _line_diagnostic(
-                    owned, entry.line, entry.raw, M020, message, prefs.unreferenced_severity
+                    owned, entry.line, entry.raw, M02, message, prefs.unreferenced_severity
                 )
             )
     return found
@@ -765,9 +763,9 @@ def _line_diagnostic(
     owned: GoverningManifest,
     line: int,
     raw: str,
-    code: str,
+    info: CodeInfo,
     message: str,
-    severity: Severity = Severity.ERROR,
+    severity: Severity | None = None,
 ) -> Diagnostic:
     """Build a Diagnostic that covers one manifest line.
 
@@ -775,15 +773,15 @@ def _line_diagnostic(
         owned: The manifest.
         line: Zero-based line number.
         raw: The line text.
-        code: Diagnostic code.
+        info: Catalogue entry of the Diagnostic code.
         message: Message text.
-        severity: Severity.
+        severity: Severity overriding the catalogue default.
 
     Returns:
         The Diagnostic.
     """
     span = Range(Position(line, 0), Position(line, len(raw)))
-    return Diagnostic(owned.path, span, severity, code, message)
+    return make_diagnostic(owned.path, span, info, message, severity=severity)
 
 
 def _resolves(indexes: Sequence[LayerIndex], rule: ManifestRule, name: str) -> bool:

@@ -110,7 +110,7 @@ def test_diagnostics_carry_file_and_zero_based_spans() -> None:
     registry = _registry([_f("a", "Integer")])
     (diag,) = _run(registry, "\tb 1\n")  # indented key is a child of nothing: top level
     assert diag.file == Path("a.foo")
-    assert diag.code == dg.V020 and diag.severity.value == "error"
+    assert diag.code == dg.V02.code and diag.severity.value == "error"
     # Line 0 is the header; the key `b` sits on line 1 after one unit of indent.
     assert (diag.range.start.line, diag.range.start.col, diag.range.end.col) == (1, 1, 2)
 
@@ -119,7 +119,7 @@ def test_txt2_archive_version_is_a_header_key_but_txt_is_not() -> None:
     registry = _registry([_f("a", "Integer")])
     assert _run(registry, "SinsArchiveVersion 194\na 1\n", header="TXT2") == []
     codes = _brief(_run(registry, "SinsArchiveVersion 194\na 1\n", header="TXT"))
-    assert codes == [(dg.V020, 1, 0, len("SinsArchiveVersion"))]
+    assert codes == [(dg.V02.code, 1, 0, len("SinsArchiveVersion"))]
 
 
 def test_no_output_on_stdout(capsys: pytest.CaptureFixture[str]) -> None:
@@ -148,13 +148,13 @@ def test_entity_type_selects_structure() -> None:
     # `mass` belongs to Titan only: the structure really comes from entityType.
     bad = 'SinsArchiveVersion 194\nentityType "Frigate"\nspeed 1.0\nmass 2.0\n'
     codes = _brief(_run(registry, bad, header="TXT2", name="x.entity"))
-    assert codes == [(dg.V020, 4, 0, 4)]
+    assert codes == [(dg.V02.code, 4, 0, 4)]
 
 
 def test_unknown_entity_type_reported_on_value() -> None:
     registry = _entity_registry()
     diags = _run(registry, 'entityType "Nope"\n', header="TXT2", name="x.entity")
-    assert _brief(diags) == [(dg.V010, 1, len("entityType "), len('entityType "Nope"'))]
+    assert _brief(diags) == [(dg.V01.code, 1, len("entityType "), len('entityType "Nope"'))]
 
 
 def test_entity_type_is_version_gated() -> None:
@@ -162,13 +162,13 @@ def test_entity_type_is_version_gated() -> None:
     body = 'entityType "Titan"\nmass 1.0\n'
     assert _run(registry, body, header="TXT2", name="x.entity") == []
     diags = _run(registry, body, header="TXT2", name="x.entity", version=GameVersion.DIPLOMACY)
-    assert [d.code for d in diags] == [dg.V010]
+    assert [d.code for d in diags] == [dg.V01.code]
 
 
 def test_missing_entity_type_is_a_required_field_error() -> None:
     registry = _entity_registry()
     diags = _run(registry, "speed 1.0\n", header="TXT2", name="x.entity")
-    assert _brief(diags) == [(dg.V040, 0, 0, len("TXT2"))]
+    assert _brief(diags) == [(dg.V04.code, 0, 0, len("TXT2"))]
 
 
 @pytest.mark.parametrize(
@@ -186,8 +186,8 @@ def test_primitive_values_are_checked(validation: str, good: str, bad: str) -> N
     registry = _registry([_f("v", validation)])
     assert _run(registry, f"v {good}\n") == []
     diags = _run(registry, f"v {bad}\n")
-    # `yes` is an unparseable line (parser P002), so it never reaches the validator.
-    expected = [] if bad == "yes" else [dg.V050]
+    # `yes` is an unparseable line (parser P04.code), so it never reaches the validator.
+    expected = [] if bad == "yes" else [dg.V05.code]
     assert [d.code for d in diags] == expected
     if expected:
         assert diags[0].range.start.col == 2  # on the value, not the key
@@ -201,20 +201,20 @@ def test_any_accepts_a_key_without_value() -> None:
 
 def test_missing_value_for_typed_field_is_invalid() -> None:
     registry = _registry([_f("v", "Integer")])
-    assert _brief(_run(registry, "v\n")) == [(dg.V050, 1, 0, 1)]
+    assert _brief(_run(registry, "v\n")) == [(dg.V05.code, 1, 0, 1)]
 
 
 def test_block_where_value_expected_is_invalid() -> None:
     registry = _registry([_f("v", "Integer")])
     diags = _run(registry, "v\n\tx 1\n")
-    assert [d.code for d in diags] == [dg.V050]
+    assert [d.code for d in diags] == [dg.V05.code]
 
 
 def test_position_constraint_is_passed_to_the_checker() -> None:
     registry = _registry([_f("pos", "Position", constraint="count=2")])
     assert _run(registry, "pos [ 1 , 2 ]\n") == []
-    assert [d.code for d in _run(registry, "pos [ 1 , 2 , 3 ]\n")] == [dg.V050]
-    assert [d.code for d in _run(registry, "pos [ 1 ]\n")] == [dg.V050]
+    assert [d.code for d in _run(registry, "pos [ 1 , 2 , 3 ]\n")] == [dg.V05.code]
+    assert [d.code for d in _run(registry, "pos [ 1 ]\n")] == [dg.V05.code]
 
 
 def test_malformed_constraint_is_a_load_warning_and_never_raises() -> None:
@@ -226,13 +226,13 @@ def test_malformed_constraint_is_a_load_warning_and_never_raises() -> None:
     )
     warnings = definition_warnings(registry)
     assert [(w.file, w.element, w.code) for w in warnings] == [
-        ("s.json", "Root.pos", dg.D001),
-        ("s.json", "Root.n", dg.D001),
+        ("s.json", "Root.pos", dg.D01.code),
+        ("s.json", "Root.n", dg.D01.code),
     ]
     assert "count=x" in warnings[0].message and "Integer" in warnings[1].message
     # Validation still runs: the shape is checked and the bad count is ignored.
     assert _run(registry, "pos [ 1 , 2 , 3 ]\nn 1\n") == []
-    assert [d.code for d in _run(registry, "pos [ 1.5 , 2 ]\n")] == [dg.V050]
+    assert [d.code for d in _run(registry, "pos [ 1.5 , 2 ]\n")] == [dg.V05.code]
 
 
 def test_bundled_definitions_have_no_constraint_warnings() -> None:
@@ -245,15 +245,15 @@ def test_orientation_takes_the_header_node() -> None:
     assert _run(registry, f"Orientation\n{rows}") == []
     two_rows = "\t[ 1.000000 0.000000 0.000000 ]\n" * 2
     diags = _run(registry, f"Orientation\n{two_rows}")
-    assert _brief(diags) == [(dg.V050, 1, 0, len("Orientation"))]
+    assert _brief(diags) == [(dg.V05.code, 1, 0, len("Orientation"))]
     bad_row = "\t[ 1.0 0.0 ]\n" + rows.splitlines(keepends=True)[0] * 2
-    assert [d.code for d in _run(registry, f"Orientation\n{bad_row}")] == [dg.V050]
+    assert [d.code for d in _run(registry, f"Orientation\n{bad_row}")] == [dg.V05.code]
 
 
 def test_element_rule_supplies_the_validation_of_an_untyped_field() -> None:
     registry = _registry([_f("isShared")], rules=[{"name": "isShared", "validation": "Boolean"}])
     assert _run(registry, "isShared TRUE\n") == []
-    assert [d.code for d in _run(registry, "isShared 5\n")] == [dg.V050]
+    assert [d.code for d in _run(registry, "isShared 5\n")] == [dg.V05.code]
 
 
 def test_numeric_preferences_are_applied() -> None:
@@ -262,7 +262,7 @@ def test_numeric_preferences_are_applied() -> None:
     assert _run(registry, body) == []
     strict = NumericPrefs(integer_strict=True, decimal_allow_integer=False)
     diags = _run(registry, body, numeric=strict)
-    assert _brief(diags) == [(dg.V050, 1, 2, 10), (dg.V050, 2, 2, 3)]
+    assert _brief(diags) == [(dg.V05.code, 1, 2, 10), (dg.V05.code, 2, 2, 3)]
 
 
 _KIND_ENUM = [
@@ -284,7 +284,7 @@ def test_enum_membership_and_written_form() -> None:
     assert _run(registry, "k TRUE\n") == []  # unquoted boolean member
     assert _run(registry, "k 7\n") == [] and _run(registry, 'k "7"\n') == []
     for bad in ('k "Z"', 'k "TRUE"', "k FALSE", "k 8"):
-        assert [d.code for d in _run(registry, f"{bad}\n")] == [dg.V050], bad
+        assert [d.code for d in _run(registry, f"{bad}\n")] == [dg.V05.code], bad
 
 
 def test_enum_member_is_version_gated() -> None:
@@ -292,13 +292,13 @@ def test_enum_member_is_version_gated() -> None:
     body = 'SinsArchiveVersion 194\nk "B"\n'
     assert _run(registry, body, header="TXT2") == []
     diags = _run(registry, body, header="TXT2", version=GameVersion.REBELLION_185)
-    assert _brief(diags) == [(dg.V050, 2, 2, 5)]
+    assert _brief(diags) == [(dg.V05.code, 2, 2, 5)]
 
 
 def test_inline_values_are_enumeration_members() -> None:
     registry = _registry([_f("k", "Simple", values=["Credits", "Metal"])])
     assert _run(registry, 'k "Metal"\n') == []
-    assert [d.code for d in _run(registry, 'k "Gold"\n')] == [dg.V050]
+    assert [d.code for d in _run(registry, 'k "Gold"\n')] == [dg.V05.code]
 
 
 def test_field_and_structure_gates_define_keys() -> None:
@@ -313,17 +313,17 @@ def test_field_and_structure_gates_define_keys() -> None:
     ok = _run(registry, "SinsArchiveVersion 194\nold 1\nnew 2\nblk\n", header="TXT2")
     assert ok == []
     v185 = _run(registry, "old 1\nnew 2\nblk\n", version=GameVersion.REBELLION_185)
-    assert _brief(v185) == [(dg.V020, 2, 0, 3), (dg.V020, 3, 0, 3)]
+    assert _brief(v185) == [(dg.V02.code, 2, 0, 3), (dg.V02.code, 3, 0, 3)]
     # A gated-out required field is not required (and not reported missing).
     assert _run(registry, "old 1\n", version=GameVersion.REBELLION_185) == []
     assert [d.code for d in _run(registry, "SinsArchiveVersion 194\nold 1\n", header="TXT2")] == [
-        dg.V040
+        dg.V04.code
     ]
 
 
 def test_required_field_missing_is_reported_on_the_file_header() -> None:
     registry = _registry([_f("a", "Integer", required=True)])
-    assert _brief(_run(registry, "")) == [(dg.V040, 0, 0, len("TXT"))]
+    assert _brief(_run(registry, "")) == [(dg.V04.code, 0, 0, len("TXT"))]
     assert _run(registry, "a 1\n") == []
 
 
@@ -333,7 +333,7 @@ def test_required_field_missing_in_a_block_is_reported_on_the_block_key() -> Non
         extra=[{"name": "Inner", "children": [_f("x", "Integer", required=True), _f("z")]}],
     )
     diags = _run(registry, "blk\n\tz 1\n")
-    assert _brief(diags) == [(dg.V040, 1, 0, 3)]
+    assert _brief(diags) == [(dg.V04.code, 1, 0, 3)]
     assert "'x'" in diags[0].message and "Inner" in diags[0].message
 
 
@@ -350,8 +350,8 @@ def test_required_applies_to_each_repeated_block() -> None:
     )
     diags = _run(registry, "starCount 2\nstar\n\tn 1\nstar\n\tm 1\n")
     assert [(d.code, d.range.start.line) for d in diags] == [
-        (dg.V020, 5),
-        (dg.V040, 4),
+        (dg.V02.code, 5),
+        (dg.V04.code, 4),
     ]
 
 
@@ -360,19 +360,19 @@ def test_unknown_key_in_nested_block_is_reported_on_the_key() -> None:
         [{"node": "structure_reference", "name": "blk", "structure": "Inner"}],
         extra=[{"name": "Inner", "children": [_f("x", "Integer")]}],
     )
-    assert _brief(_run(registry, "blk\n\tx 1\n\tq 2\n")) == [(dg.V020, 3, 1, 2)]
+    assert _brief(_run(registry, "blk\n\tx 1\n\tq 2\n")) == [(dg.V02.code, 3, 1, 2)]
     # Key match is exact: a different case is a different key.
-    assert [d.code for d in _run(registry, "blk\n\tX 1\n")] == [dg.V020]
+    assert [d.code for d in _run(registry, "blk\n\tX 1\n")] == [dg.V02.code]
 
 
 def test_keyless_row_outside_orientation_is_unexpected() -> None:
     registry = _registry([_f("a", "Integer")])
     diags = _run(registry, "[ 1.0 2.0 3.0 ]\n")
-    assert [d.code for d in diags] == [dg.V020]
+    assert [d.code for d in diags] == [dg.V02.code]
 
 
 def test_skipped_parser_line_leaves_a_required_field_missing() -> None:
-    # The doubled closing quote makes the parser skip the line (P002); the
+    # The doubled closing quote makes the parser skip the line (P04.code); the
     # validator then sees no `Value` node and reports it missing.
     registry = _registry(
         [
@@ -386,9 +386,9 @@ def test_skipped_parser_line_leaves_a_required_field_missing() -> None:
     )
     text = 'NumStrings 1\nStringInfo\n\tID "a"\n\tValue "b""\n'
     parsed = parse(f"TXT\n{text}", Path("a.foo"))
-    assert [d.code for d in parsed.diagnostics] == [dg.P002]
+    assert [d.code for d in parsed.diagnostics] == [dg.P04.code]
     diags = validate(parsed, ValidationContext(registry, GameVersion.REBELLION_198, Path("a.foo")))
-    assert _brief(diags) == [(dg.V040, 2, 0, len("StringInfo"))]
+    assert _brief(diags) == [(dg.V04.code, 2, 0, len("StringInfo"))]
 
 
 def test_indentation_decides_which_block_a_line_belongs_to() -> None:
@@ -410,7 +410,7 @@ def test_indentation_decides_which_block_a_line_belongs_to() -> None:
     )
     body = 'star\n\tplanetCount 1\n\tplanet\n\t\tdesignName "p"\n\tstray "P0"\n'
     diags = _run(registry, body)
-    assert _brief(diags) == [(dg.V020, 5, 1, 6)]
+    assert _brief(diags) == [(dg.V02.code, 5, 1, 6)]
 
 
 _STARS = [
@@ -434,30 +434,30 @@ def test_block_repeats_match_their_count() -> None:
 def test_too_few_and_too_many_blocks_are_reported_on_the_count_line() -> None:
     registry = _registry(_STARS)
     few = _run(registry, "starCount 2\nstar\n\tn 1\n")
-    assert _brief(few) == [(dg.V030, 1, 0, _LINE)]
+    assert _brief(few) == [(dg.V03.code, 1, 0, _LINE)]
     assert "2" in few[0].message and "1" in few[0].message
     many = _run(registry, "starCount 1\nstar\n\tn 1\nstar\n\tn 2\n")
-    assert _brief(many) == [(dg.V030, 1, 0, _LINE)]
+    assert _brief(many) == [(dg.V03.code, 1, 0, _LINE)]
 
 
 def test_count_over_limit_is_reported_even_when_blocks_match() -> None:
     registry = _registry(_STARS)
     body = "starCount 4\n" + "star\n\tn 1\n" * 4
     diags = _run(registry, body)
-    assert _brief(diags) == [(dg.V030, 1, 0, _LINE)]
+    assert _brief(diags) == [(dg.V03.code, 1, 0, _LINE)]
     assert "limit" in diags[0].message
 
 
 def test_non_integer_count_is_an_invalid_value() -> None:
     registry = _registry(_STARS)
-    assert [d.code for d in _run(registry, "starCount 1.5\nstar\n\tn 1\n")] == [dg.V050]
-    assert [d.code for d in _run(registry, "starCount -1\n")] == [dg.V050]
+    assert [d.code for d in _run(registry, "starCount 1.5\nstar\n\tn 1\n")] == [dg.V05.code]
+    assert [d.code for d in _run(registry, "starCount -1\n")] == [dg.V05.code]
 
 
 def test_repeat_without_count_line_is_reported() -> None:
     registry = _registry(_STARS)
     diags = _run(registry, "star\n\tn 1\n")
-    assert _brief(diags) == [(dg.V030, 1, 0, 4)]
+    assert _brief(diags) == [(dg.V03.code, 1, 0, 4)]
     assert "starCount" in diags[0].message
 
 
@@ -472,14 +472,14 @@ def test_repeated_value_lines_follow_their_own_count_line() -> None:
     )
     assert _run(registry, 'onA 1\nSoundID "x"\nonB 2\nSoundID "y"\nSoundID "z"\n') == []
     diags = _run(registry, 'onA 1\nSoundID "x"\nonB 1\nSoundID "y"\nSoundID "z"\n')
-    assert _brief(diags) == [(dg.V030, 3, 0, len("onB 1"))]
+    assert _brief(diags) == [(dg.V03.code, 3, 0, len("onB 1"))]
 
 
 def test_repeated_value_lines_are_checked_by_validation() -> None:
     registry = _registry(
         [{"node": "iterative_field", "name": "w", "count_key": "wCount", "validation": "Integer"}]
     )
-    assert [d.code for d in _run(registry, 'wCount 1\nw "x"\n')] == [dg.V050]
+    assert [d.code for d in _run(registry, 'wCount 1\nw "x"\n')] == [dg.V05.code]
 
 
 _EMITTERS = [
@@ -528,35 +528,35 @@ def test_sibling_sequences_too_few_too_many_and_over_limit() -> None:
     registry = _emitters()
     one = 'EmitterType "Point"\nEmitterContents\n\tw 1\n'
     few = _run(registry, f"NumEmitters 2\n{one}")
-    assert _brief(few) == [(dg.V030, 1, 0, len("NumEmitters 2"))]
+    assert _brief(few) == [(dg.V03.code, 1, 0, len("NumEmitters 2"))]
     many = _run(registry, f"NumEmitters 1\n{_TWO}")
-    assert _brief(many) == [(dg.V030, 1, 0, len("NumEmitters 1"))]
+    assert _brief(many) == [(dg.V03.code, 1, 0, len("NumEmitters 1"))]
     third = 'EmitterType "Point"\nEmitterContents\n\tw 1\n'
     over = _run(registry, f"NumEmitters 3\n{_TWO}{third}")
-    assert [(d.code, "limit" in d.message) for d in over] == [(dg.V030, True)]
+    assert [(d.code, "limit" in d.message) for d in over] == [(dg.V03.code, True)]
 
 
 def test_sibling_sequence_uses_the_branch_of_its_own_selector() -> None:
     # `w` belongs to the Point contents only; the Ring sequence rejects it.
     body = 'NumEmitters 1\nEmitterType "Ring"\nEmitterContents\n\tw 1\n'
     diags = _run(_emitters(), body)
-    assert _brief(diags) == [(dg.V020, 4, 1, 2)]
+    assert _brief(diags) == [(dg.V02.code, 4, 1, 2)]
 
 
 def test_sibling_sequence_missing_its_block_is_a_missing_required_field() -> None:
     diags = _run(_emitters(), 'NumEmitters 1\nEmitterType "Point"\n')
-    assert _brief(diags) == [(dg.V040, 2, 0, len("EmitterType"))]
+    assert _brief(diags) == [(dg.V04.code, 2, 0, len("EmitterType"))]
     assert "EmitterContents" in diags[0].message
 
 
 def test_sibling_sequence_block_without_selector_is_unknown() -> None:
     diags = _run(_emitters(), "NumEmitters 0\nEmitterContents\n\tw 1\n")
-    assert [d.code for d in diags] == [dg.V020]
+    assert [d.code for d in diags] == [dg.V02.code]
 
 
 def test_sibling_sequence_selector_value_is_checked() -> None:
     diags = _run(_emitters(), 'NumEmitters 1\nEmitterType "Cube"\n')
-    assert dg.V050 in [d.code for d in diags]
+    assert dg.V05.code in [d.code for d in diags]
 
 
 def _branches() -> Registry:
@@ -592,21 +592,21 @@ def test_selected_branch_keys_are_accepted() -> None:
 def test_keys_of_other_branches_are_undefined() -> None:
     registry = _branches()
     diags = _run(registry, 'kind "A"\na 1\nb 2\n')
-    assert _brief(diags) == [(dg.V020, 3, 0, 1)]
+    assert _brief(diags) == [(dg.V02.code, 3, 0, 1)]
     assert "kind is B" in diags[0].message
-    assert [d.code for d in _run(registry, 'kind "B"\na 1\n')] == [dg.V020]
+    assert [d.code for d in _run(registry, 'kind "B"\na 1\n')] == [dg.V02.code]
 
 
 def test_required_field_of_a_branch_applies_only_when_selected() -> None:
     registry = _branches()
-    assert [d.code for d in _run(registry, 'kind "A"\n')] == [dg.V040]
+    assert [d.code for d in _run(registry, 'kind "A"\n')] == [dg.V04.code]
     assert _run(registry, 'kind "B"\n') == []
 
 
 def test_boolean_selector_chooses_its_branch() -> None:
     registry = _branches()
     assert _run(registry, "flag TRUE\nt 1\n") == []
-    assert [d.code for d in _run(registry, "flag TRUE\nf 1\n")] == [dg.V020]
+    assert [d.code for d in _run(registry, "flag TRUE\nf 1\n")] == [dg.V02.code]
     assert [d.code for d in _run(registry, "flag FALSE\nf 1\n")] == []
 
 
@@ -617,7 +617,7 @@ def _refs() -> Registry:
 def test_unresolved_reference_names_kind_and_value() -> None:
     lookup = _Lookup(NotFound())
     diags = _run(_refs(), 'b "Missing"\n', lookup=lookup)
-    assert _brief(diags) == [(dg.R010, 1, 2, len('b "Missing"'))]
+    assert _brief(diags) == [(dg.R01.code, 1, 2, len('b "Missing"'))]
     assert "Brush" in diags[0].message and "Missing" in diags[0].message
     assert lookup.calls == [("Brush", "Missing")]
 
@@ -640,7 +640,7 @@ def test_empty_names_are_not_resolved() -> None:
 def test_texture_names_are_resolved_and_reported() -> None:
     lookup = _Lookup(NotFound())
     diags = _run(_refs(), 't "Missing"\n', lookup=lookup)
-    assert _brief(diags) == [(dg.R010, 1, 2, len('t "Missing"'))]
+    assert _brief(diags) == [(dg.R01.code, 1, 2, len('t "Missing"'))]
     assert "Texture" in diags[0].message
     assert lookup.calls == [("Texture", "Missing")]
 
@@ -664,7 +664,7 @@ def test_relative_texture_paths_are_skipped_silently(name: str) -> None:
 def test_absolute_texture_paths_are_looked_up_and_named_in_the_message(name: str) -> None:
     lookup = _Lookup(NotFound())
     diags = _run(_refs(), f't "{name}"\n', lookup=lookup)
-    assert [d.code for d in diags] == [dg.R010]
+    assert [d.code for d in diags] == [dg.R01.code]
     assert name in diags[0].message
     assert lookup.calls == [("Texture", name)]
 
@@ -676,8 +676,8 @@ def test_lookup_receives_the_referencing_file_extension() -> None:
 
 
 def test_reference_value_must_be_a_quoted_name() -> None:
-    assert [d.code for d in _run(_refs(), "b 5\n")] == [dg.V050]
-    assert [d.code for d in _run(_refs(), "t 5\n")] == [dg.V050]
+    assert [d.code for d in _run(_refs(), "b 5\n")] == [dg.V05.code]
+    assert [d.code for d in _run(_refs(), "t 5\n")] == [dg.V05.code]
 
 
 def test_structure_reference_value_where_block_expected() -> None:
@@ -685,7 +685,7 @@ def test_structure_reference_value_where_block_expected() -> None:
         [{"node": "structure_reference", "name": "blk", "structure": "Inner"}],
         extra=[{"name": "Inner", "children": []}],
     )
-    assert [d.code for d in _run(registry, "blk 1\n")] == [dg.V050]
+    assert [d.code for d in _run(registry, "blk 1\n")] == [dg.V05.code]
 
 
 def test_condition_reference_picks_structure_from_sibling_selector() -> None:
@@ -702,8 +702,8 @@ def test_condition_reference_picks_structure_from_sibling_selector() -> None:
         extra=[{"name": "SX", "children": [_f("p", "Integer")]}],
     )
     assert _run(registry, 't "x"\nblk\n\tp 1\n') == []
-    assert [d.code for d in _run(registry, 't "x"\nblk\n\tq 1\n')] == [dg.V020]
-    assert [d.code for d in _run(registry, 't "y"\nblk\n\tp 1\n')] == [dg.V020]
+    assert [d.code for d in _run(registry, 't "x"\nblk\n\tq 1\n')] == [dg.V02.code]
+    assert [d.code for d in _run(registry, 't "y"\nblk\n\tp 1\n')] == [dg.V02.code]
 
 
 def test_particle_sequences_validate_with_bundled_definitions() -> None:
@@ -719,7 +719,7 @@ def test_particle_sequences_validate_with_bundled_definitions() -> None:
     assert _run(registry, "SinsArchiveVersion 194\n" + body, header="TXT2", name="x.particle") == []
     wrong = body.replace("NumEmitters 0", "NumEmitters 1")
     diags = _run(registry, "SinsArchiveVersion 194\n" + wrong, header="TXT2", name="x.particle")
-    assert [d.code for d in diags] == [dg.V030]
+    assert [d.code for d in diags] == [dg.V03.code]
 
 
 def test_reference_root_particle_and_simple_files_validate_clean(reference_root: Path) -> None:
@@ -763,11 +763,11 @@ def test_reference_root_has_no_unknown_count_order_or_duplicate_findings(
     unexpected = [
         (path, diag.code, diag.range.start.line + 1)
         for path, diag in findings
-        if diag.code in (dg.V020, dg.V030, dg.V060)
+        if diag.code in (dg.V02.code, dg.V03.code, dg.V06.code)
     ]
     assert unexpected == []
     duplicates = [
-        (path, diag.range.start.line + 1) for path, diag in findings if diag.code == dg.V070
+        (path, diag.range.start.line + 1) for path, diag in findings if diag.code == dg.V07.code
     ]
     assert duplicates == []
 
@@ -845,13 +845,13 @@ def test_buff_type_beyond_the_declared_slots_is_a_duplicate() -> None:
         f'buffType 1\naiUseTime "{_AI_USE_TIME_VALUE}"\namount 3\nbuffType 2\n'
         'aiUseTargetCondition "HasBuff"\nbuffType 3\nbuffType 4\n'
     )
-    assert _brief(_run(registry, body)) == [(dg.V070, 7, 0, len("buffType"))]
+    assert _brief(_run(registry, body)) == [(dg.V07.code, 7, 0, len("buffType"))]
 
 
 def test_second_buff_type_without_a_declaring_branch_is_a_duplicate() -> None:
     registry = _ability_registry()
     body = 'buffType 1\naiUseTime "Anytime"\nbuffType 2\naiUseTargetCondition "Any"\n'
-    assert _brief(_run(registry, body)) == [(dg.V070, 3, 0, len("buffType"))]
+    assert _brief(_run(registry, body)) == [(dg.V07.code, 3, 0, len("buffType"))]
 
 
 def _optional_filter_registry() -> Registry:
@@ -890,7 +890,7 @@ def test_key_declared_by_trigger_and_action_may_use_both_slots() -> None:
 def test_key_declared_by_trigger_and_action_still_reports_a_third_use() -> None:
     registry = _optional_filter_registry()
     body = 'trigger "OnHit"\nkind 2\namount 3\nkind 1\nkind 5\n'
-    assert _brief(_run(registry, body)) == [(dg.V070, 5, 0, len("kind"))]
+    assert _brief(_run(registry, body)) == [(dg.V07.code, 5, 0, len("kind"))]
 
 
 def _ordered() -> Registry:
@@ -910,11 +910,11 @@ def test_one_misplaced_key_gives_exactly_one_v060_and_no_cascade() -> None:
     registry = _ordered()
     # `a` last: the three keys after the start are still in order.
     diags = _run(registry, "b 2\nc 3\nd 4\na 1\n")
-    assert _brief(diags) == [(dg.V060, 4, 0, 1)]
+    assert _brief(diags) == [(dg.V06.code, 4, 0, 1)]
     assert "'a'" in diags[0].message and "before 'b'" in diags[0].message
     # `d` first: reported once, told to come after `c`.
     diags = _run(registry, "d 4\na 1\nb 2\nc 3\n")
-    assert _brief(diags) == [(dg.V060, 1, 0, 1)]
+    assert _brief(diags) == [(dg.V06.code, 1, 0, 1)]
     assert "after 'c'" in diags[0].message
     # A swapped pair is one report, not two.
     assert len(_run(registry, "a 1\nc 3\nb 2\nd 4\n")) == 1
@@ -923,16 +923,16 @@ def test_one_misplaced_key_gives_exactly_one_v060_and_no_cascade() -> None:
 def test_duplicate_plain_key_gives_one_v070_and_no_v060() -> None:
     registry = _ordered()
     diags = _run(registry, "a 1\nb 2\na 3\nc 4\n")
-    assert _brief(diags) == [(dg.V070, 3, 0, 1)]
+    assert _brief(diags) == [(dg.V07.code, 3, 0, 1)]
     assert "line 2" in diags[0].message  # first use: file line 2 (header is line 1)
     # Adjacent duplicates are duplicates too.
-    assert [d.code for d in _run(registry, "a 1\na 1\n")] == [dg.V070]
+    assert [d.code for d in _run(registry, "a 1\na 1\n")] == [dg.V07.code]
 
 
 def test_unknown_key_is_not_reported_as_out_of_order() -> None:
     registry = _ordered()
-    assert [d.code for d in _run(registry, "a 1\nzzz 1\nb 2\n")] == [dg.V020]
-    assert [d.code for d in _run(registry, "b 1\nzzz 1\na 2\n")] == [dg.V020, dg.V060]
+    assert [d.code for d in _run(registry, "a 1\nzzz 1\nb 2\n")] == [dg.V02.code]
+    assert [d.code for d in _run(registry, "b 1\nzzz 1\na 2\n")] == [dg.V02.code, dg.V06.code]
 
 
 def test_gated_out_field_does_not_count_for_order() -> None:
@@ -940,10 +940,10 @@ def test_gated_out_field_does_not_count_for_order() -> None:
         [_f("a", "Integer"), _f("old", "Integer", version="Rebellion194"), _f("b", "Integer")]
     )
     assert _run(registry, "SinsArchiveVersion 194\na 1\nold 2\nb 3\n", header="TXT2") == []
-    # In 185 `old` is undefined (V020) and a/b keep their order.
+    # In 185 `old` is undefined (V02.code) and a/b keep their order.
     body = "SinsArchiveVersion 194\na 1\nold 2\nb 3\n"
     diags = _run(registry, body, header="TXT2", version=GameVersion.REBELLION_185)
-    assert [d.code for d in diags] == [dg.V020]
+    assert [d.code for d in diags] == [dg.V02.code]
 
 
 def test_condition_branch_sits_right_after_its_selector() -> None:
@@ -963,8 +963,12 @@ def test_condition_branch_sits_right_after_its_selector() -> None:
     assert _run(registry, 'first 1\nkind "A"\nx 1\ny 2\nlast 3\n') == []
     assert _run(registry, 'first 1\nkind "B"\nlast 3\n') == []
     # Branch keys after `last`, or before the selector, are out of order.
-    assert [d.code for d in _run(registry, 'first 1\nkind "A"\nx 1\nlast 3\ny 2\n')] == [dg.V060]
-    assert [d.code for d in _run(registry, 'first 1\nx 1\nkind "A"\ny 2\nlast 3\n')] == [dg.V060]
+    assert [d.code for d in _run(registry, 'first 1\nkind "A"\nx 1\nlast 3\ny 2\n')] == [
+        dg.V06.code
+    ]
+    assert [d.code for d in _run(registry, 'first 1\nx 1\nkind "A"\ny 2\nlast 3\n')] == [
+        dg.V06.code
+    ]
 
 
 def test_iterative_run_occupies_the_position_of_its_field() -> None:
@@ -979,7 +983,7 @@ def test_iterative_run_occupies_the_position_of_its_field() -> None:
     # The whole run counts once: `a` after it is one report.
     body = "starCount 2\nstar\n\tn 1\nstar\n\tn 2\nz 3\na 1\n"
     diags = _run(registry, body)
-    assert _brief(diags) == [(dg.V060, 7, 0, 1)]
+    assert _brief(diags) == [(dg.V06.code, 7, 0, 1)]
 
 
 def test_counted_repeats_are_not_duplicates() -> None:
@@ -987,7 +991,7 @@ def test_counted_repeats_are_not_duplicates() -> None:
     assert _run(registry, "starCount 3\n" + "star\n\tn 1\n" * 3) == []
     # A second count line is a duplicate of the first.
     diags = _run(registry, "starCount 1\nstar\n\tn 1\nstarCount 1\nstar\n\tn 1\n")
-    assert [d.code for d in diags] == [dg.V070]
+    assert [d.code for d in diags] == [dg.V07.code]
 
 
 def test_iterative_fields_sharing_a_repeat_key_are_not_duplicates() -> None:
@@ -1000,15 +1004,15 @@ def test_iterative_fields_sharing_a_repeat_key_are_not_duplicates() -> None:
     assert _run(registry, 'onA 1\nSoundID "x"\nonB 2\nSoundID "y"\nSoundID "z"\n') == []
     # Declared order still applies to the two count lines.
     diags = _run(registry, 'onB 1\nSoundID "y"\nonA 1\nSoundID "x"\n')
-    assert [d.code for d in diags] == [dg.V060]
+    assert [d.code for d in diags] == [dg.V06.code]
 
 
 def test_sibling_sequences_are_ordered_by_selector_then_branch_then_rest() -> None:
     registry = _emitters()
     assert _run(registry, f"NumEmitters 2\n{_TWO}") == []
     swapped = 'NumEmitters 1\nEmitterContents\n\tw 1\nEmitterType "Point"\n'
-    # The block precedes its selector: unknown at the block level, no V060 cascade.
-    assert dg.V060 not in [d.code for d in _run(registry, swapped)]
+    # The block precedes its selector: unknown at the block level, no V06.code cascade.
+    assert dg.V06.code not in [d.code for d in _run(registry, swapped)]
 
 
 def test_bundled_particle_order_is_enforced() -> None:
@@ -1023,7 +1027,7 @@ def test_bundled_particle_order_is_enforced() -> None:
     diags = _run(
         load_registry(), "SinsArchiveVersion 194\n" + body, header="TXT2", name="x.particle"
     )
-    assert [d.code for d in diags] == [dg.V060]
+    assert [d.code for d in diags] == [dg.V06.code]
     assert "'length'" in diags[0].message
 
 
@@ -1033,7 +1037,7 @@ def test_nested_blocks_are_ordered_independently() -> None:
         extra=[{"name": "Inner", "children": [_f("x", "Integer"), _f("y", "Integer")]}],
     )
     assert _run(registry, "blk\n\tx 1\n\ty 2\n") == []
-    assert _brief(_run(registry, "blk\n\ty 2\n\tx 1\n")) == [(dg.V060, 2, 1, 2)]
+    assert _brief(_run(registry, "blk\n\ty 2\n\tx 1\n")) == [(dg.V06.code, 2, 1, 2)]
     assert "Inner" in _run(registry, "blk\n\ty 2\n\tx 1\n")[0].message
 
 
@@ -1043,8 +1047,8 @@ def test_resolve_protocol_types_are_distinct() -> None:
 
 
 def _v080(diags: list[Diagnostic]) -> list[tuple[int, int]]:
-    """(zero-based line, column) of every V080."""
-    return [(d.range.start.line, d.range.start.col) for d in diags if d.code == dg.V080]
+    """(zero-based line, column) of every V08.code."""
+    return [(d.range.start.line, d.range.start.col) for d in diags if d.code == dg.V08.code]
 
 
 def _indent_registry() -> Registry:
@@ -1074,14 +1078,14 @@ def test_line_deeper_than_a_value_line_is_placed_by_definition() -> None:
     # which is not checked for indentation.
     registry = _indent_registry()
     diags = _run(registry, "blk\n\ta 1\n\tb 2\n\t\tc 3\n")
-    assert [d.code for d in diags] == [dg.V020]
+    assert [d.code for d in diags] == [dg.V02.code]
     assert _v080(_run(registry, "blk\n\ta 1\n\tb 2\n")) == []
-    # A member written deeper than the others of its block gets one V080.
+    # A member written deeper than the others of its block gets one V08.code.
     deep = _run(registry, "blk\n\ta 1\n\t\tb 2\n")
-    assert [d.code for d in deep] == [dg.V080]
+    assert [d.code for d in deep] == [dg.V08.code]
     # A line under a count line that is not a repeat is an unknown key.
     counted = _run(registry, "wCount 2\n\tx 1\n")
-    assert dg.V030 in [d.code for d in counted]
+    assert dg.V03.code in [d.code for d in counted]
 
 
 def _galaxy_registry() -> Registry:
@@ -1119,7 +1123,7 @@ def test_shallow_owner_gives_one_v080_per_planet_and_nothing_else() -> None:
     # follows; the lines nested after it are the planet's other fields.
     registry = _galaxy_registry()
     diags = _run(registry, _SHALLOW_OWNERS)
-    assert [d.code for d in diags] == [dg.V080, dg.V080]
+    assert [d.code for d in diags] == [dg.V08.code, dg.V08.code]
     assert _v080(diags) == [(5, 1), (9, 1)]
     message = diags[0].message
     assert "'owner'" in message and "'designName' on line 5" in message
@@ -1143,7 +1147,7 @@ def test_a_block_shifted_as_a_whole_gives_one_v080() -> None:
     registry = _indent_registry()
     body = "\t\tblk\n\t\t\ta 1\n\t\t\tb 2\nstarCount 0\nwCount 1\nw 1\n"
     diags = _run(registry, body)
-    assert [d.code for d in diags] == [dg.V080]
+    assert [d.code for d in diags] == [dg.V08.code]
     assert _v080(diags) == [(1, 2)]
 
 
@@ -1157,7 +1161,7 @@ def test_shallow_owner_without_deeper_lines_is_a_member_of_its_planet() -> None:
     registry = _galaxy_registry()
     body = 'star\n\tplanetCount 1\n\tplanet\n\t\tdesignName "a"\n\towner "P0"\n'
     diags = _run(registry, body)
-    assert [d.code for d in diags] == [dg.V080]
+    assert [d.code for d in diags] == [dg.V08.code]
     assert _v080(diags) == [(5, 1)]
 
 
@@ -1168,21 +1172,24 @@ def test_unknown_key_next_to_a_shallow_owner_is_still_v020() -> None:
         '\t\tisHomePlanet TRUE\n\tzzz "x"\n'
     )
     diags = _run(registry, body)
-    assert sorted((d.code, d.range.start.line) for d in diags) == [(dg.V020, 7), (dg.V080, 5)]
+    assert sorted((d.code, d.range.start.line) for d in diags) == [
+        (dg.V02.code, 7),
+        (dg.V08.code, 5),
+    ]
 
 
 def test_shallow_owner_does_not_hide_problems_inside_its_planet() -> None:
     registry = _galaxy_registry()
     body = 'star\n\tplanetCount 1\n\tplanet\n\t\tdesignName "a"\n\towner "P0"\n\t\tisHomePlanet 5\n'
     diags = _run(registry, body)
-    assert sorted(d.code for d in diags) == [dg.V050, dg.V080]
+    assert sorted(d.code for d in diags) == [dg.V05.code, dg.V08.code]
 
 
 def test_shallow_line_after_an_unplaced_repeat_keeps_its_findings() -> None:
     registry = _galaxy_registry()
     body = 'star\n\tplanet\n\t\tdesignName "a"\n\towner "P0"\n'
     codes = [d.code for d in _run(registry, body)]
-    assert dg.V030 in codes and dg.V020 not in codes
+    assert dg.V03.code in codes and dg.V02.code not in codes
 
 
 def test_repeats_one_level_under_their_count_line_pass() -> None:
@@ -1200,7 +1207,7 @@ def test_repeats_at_the_count_line_level_pass() -> None:
 def test_repeat_less_indented_than_its_count_line_is_v080() -> None:
     registry = _galaxy_registry()
     diags = _run(registry, 'star\n\tplanetCount 1\nplanet\n\t\tdesignName "a"\n')
-    assert [d.code for d in diags] == [dg.V080]
+    assert [d.code for d in diags] == [dg.V08.code]
     assert _v080(diags) == [(3, 0)]
     assert "less indented than its count line 'planetCount'" in diags[0].message
     deeper = _run(registry, 'star\n\tplanetCount 1\n\t\tplanet\n\t\t\tdesignName "a"\n')
@@ -1210,7 +1217,7 @@ def test_repeat_less_indented_than_its_count_line_is_v080() -> None:
 def test_mixed_styles_in_one_run_give_one_v080_on_the_first_offender() -> None:
     registry = _indent_registry()
     diags = _run(registry, "wCount 4\nw 1\nw 2\n\tw 3\nw 4\n")
-    assert [d.code for d in diags].count(dg.V080) == 1
+    assert [d.code for d in diags].count(dg.V08.code) == 1
     assert _v080(diags) == [(4, 1)]
     deeper_first = _run(registry, "wCount 3\n\tw 1\nw 2\n\tw 3\n")
     assert _v080(deeper_first) == [(3, 0)]
@@ -1221,7 +1228,7 @@ def test_nothing_is_reported_inside_unmatched_blocks_or_after_v020_lines() -> No
     unmatched = _run(registry, "mystery\n\tx 1\n\t\ty 2\n\t\t\tz 3\n")
     assert _v080(unmatched) == []
     after_v020 = _run(registry, "zzz 1\n\tx 2\n")
-    assert [d.code for d in after_v020] == [dg.V020, dg.V020]
+    assert [d.code for d in after_v020] == [dg.V02.code, dg.V02.code]
     # An unknown key that the block before it does not define either.
     after_unknown = _run(registry, "blk\n\ta 1\nzzz 1\n\tx 2\n")
     assert _v080(after_unknown) == []
@@ -1257,7 +1264,7 @@ def test_constants_count_line_one_level_short_gives_one_v080() -> None:
         '\tNumCriticalHitEffectNames 1\n\t\tEffectName "a"\n'
     )
     diags = _bundled(short, "x.constants")
-    assert [(d.code, d.range.start.line) for d in diags] == [(dg.V080, 4)]
+    assert [(d.code, d.range.start.line) for d in diags] == [(dg.V08.code, 4)]
     aligned = short.replace("\tNumCriticalHitEffectNames", "\t\tNumCriticalHitEffectNames")
     assert _bundled(aligned, "x.constants") == []
 
@@ -1265,7 +1272,7 @@ def test_constants_count_line_one_level_short_gives_one_v080() -> None:
 def test_over_indented_brush_header_with_under_indented_member_gives_one_v080() -> None:
     body = 'brushCount 1\n\t\tbrush\n\tname "a"\n\tcontent "Simple"\n'
     diags = _bundled(body, "x.brushes")
-    assert [(d.code, d.range.start.line) for d in diags] == [(dg.V080, 3)]
+    assert [(d.code, d.range.start.line) for d in diags] == [(dg.V08.code, 3)]
     assert "'brush'" in diags[0].message
     assert (
         _bundled('brushCount 1\n\tbrush\n\t\tname "a"\n\t\tcontent "Simple"\n', "x.brushes") == []
@@ -1283,12 +1290,12 @@ def test_random_map_star_count_after_randomizer_params_belongs_to_the_root() -> 
 
 def test_unknown_key_with_deeper_lines_is_v020_once_and_never_v080() -> None:
     diags = _bundled("useRandomGenerator TRUE\nzzz\n\tqq 2\n\t\trr 3\n", "x.galaxy")
-    assert [(d.code, d.range.start.line) for d in diags] == [(dg.V020, 2)]
+    assert [(d.code, d.range.start.line) for d in diags] == [(dg.V02.code, 2)]
 
 
 def test_reference_root_v080_total(reference_root: Path) -> None:
     findings = _reference_root_findings(reference_root)
-    v080 = [(path, diag) for path, diag in findings if diag.code == dg.V080]
+    v080 = [(path, diag) for path, diag in findings if diag.code == dg.V08.code]
     assert len(v080) == 132
     not_owner = [
         (path, diag.range.start.line + 1)
@@ -1301,12 +1308,12 @@ def test_reference_root_v080_total(reference_root: Path) -> None:
     ]
     assert not_owner == []
     assert dict(Counter(diag.code for _, diag in findings)) == {
-        dg.V080: 132,
-        dg.V010: 1,
-        dg.V040: 3,
+        dg.V08.code: 132,
+        dg.V01.code: 1,
+        dg.V04.code: 3,
     }
-    missing = [diag for _, diag in findings if diag.code == dg.V040]
-    # The missing keys are the ones whose lines the parser skips as SOASE-P002.
+    missing = [diag for _, diag in findings if diag.code == dg.V04.code]
+    # The missing keys are the ones whose lines the parser skips as SOASE-P04.
     assert {diag.severity for diag in missing} == {Severity.WARNING}
 
 
@@ -1339,17 +1346,20 @@ def _run_all(body: str, archive: int | None, project: GameVersion = _R198) -> li
 
 def test_newer_field_in_older_labelled_file_is_reported_with_hint() -> None:
     diags = _run_all("old 1\nnew 2\ntail 3\n", 193)
-    assert [(d.code, d.range.start.line) for d in diags] == [(dg.V020, 3)]
+    assert [(d.code, d.range.start.line) for d in diags] == [(dg.V02.code, 3)]
     assert diags[0].message == (
         "'new' was introduced in Rebellion 194; this file is SinsArchiveVersion 193"
     )
     # Gated-out keys take no position: no order or duplicate findings.
-    assert [d.code for d in _run_all("old 1\nnew 2\nnew 3\ntail 3\n", 193)] == [dg.V020, dg.V020]
+    assert [d.code for d in _run_all("old 1\nnew 2\nnew 3\ntail 3\n", 193)] == [
+        dg.V02.code,
+        dg.V02.code,
+    ]
 
 
 def test_field_required_only_from_newer_version_is_not_required_in_older_file() -> None:
     assert _run_all("old 1\ntail 3\n", 193) == []
-    assert [d.code for d in _run_all("old 1\ntail 3\n", 194)] == [dg.V040]
+    assert [d.code for d in _run_all("old 1\ntail 3\n", 194)] == [dg.V04.code]
     assert _run_all("old 1\nneed 4\ntail 3\n", 194) == []
 
 
@@ -1357,7 +1367,7 @@ def test_current_label_files_use_project_version_and_txt_files_the_185_set() -> 
     body = "old 1\nnew 2\nneed 3\ntail 4\n"
     assert _run_all(body, 194) == []
     # No SinsArchiveVersion (TXT): the Rebellion 185 set applies.
-    assert [d.code for d in _run_all(body, None)] == [dg.V020, dg.V020]
+    assert [d.code for d in _run_all(body, None)] == [dg.V02.code, dg.V02.code]
     assert _run_all("old 1\ntail 4\n", None) == []
 
 
@@ -1369,19 +1379,22 @@ def test_lower_known_archive_versions_give_no_p004() -> None:
 def test_newer_archive_version_gets_info_p004_and_project_level_rules() -> None:
     # A 194 file in a 193 project: validated at 193, so `new` is unknown there.
     diags = _run_all("old 1\nnew 2\ntail 3\n", 194, _R193)
-    assert [(d.code, d.severity.value) for d in diags] == [(dg.P004, "info"), (dg.V020, "error")]
+    assert [(d.code, d.severity.value) for d in diags] == [
+        (dg.P03.code, dg.P03.severity.value),
+        (dg.V02.code, "error"),
+    ]
     assert "introduced" not in diags[1].message
 
 
 def test_unknown_archive_version_gets_info_p004_and_project_level_rules() -> None:
     diags = _run_all("old 1\nnew 2\nneed 3\ntail 3\n", 999)
-    assert [(d.code, d.severity.value) for d in diags] == [(dg.P004, "info")]
-    assert [d.code for d in _run_all("old 1\ntail 3\n", 999)] == [dg.P004, dg.V040]
+    assert [(d.code, d.severity.value) for d in diags] == [(dg.P03.code, dg.P03.severity.value)]
+    assert [d.code for d in _run_all("old 1\ntail 3\n", 999)] == [dg.P03.code, dg.V04.code]
 
 
 def test_enum_member_is_gated_by_the_files_version() -> None:
     older = _run_all('old 1\ntail 3\nkind "B"\n', 193)
-    assert [d.code for d in older] == [dg.V050]
+    assert [d.code for d in older] == [dg.V05.code]
     assert "rebellion-193" in older[0].message
     assert _run_all('old 1\nneed 1\ntail 3\nkind "B"\n', 194) == []
 
@@ -1392,7 +1405,7 @@ def test_entity_type_is_gated_by_the_files_version() -> None:
         extra=[{"name": "Titan", "children": []}],
         enums=[{"name": "entityType", "values": [{"name": "Titan", "version": "Rebellion194"}]}],
     )
-    for archive, expected in ((194, []), (193, [dg.V010])):
+    for archive, expected in ((194, []), (193, [dg.V01.code])):
         parsed = parse(
             f'TXT2\nSinsArchiveVersion {archive}\nentityType "Titan"\n', Path("x.entity")
         )
@@ -1416,7 +1429,7 @@ def test_each_primitive_has_accepted_and_rejected_example(
 ) -> None:
     registry = _registry([_f("v", validation)])
     assert _run(registry, f"v {good}\n") == []
-    assert [d.code for d in _run(registry, f"v {bad}\n")] == [dg.V050]
+    assert [d.code for d in _run(registry, f"v {bad}\n")] == [dg.V05.code]
 
 
 def test_any_primitive_accepts_every_value_shape() -> None:
@@ -1431,16 +1444,16 @@ def test_enum_and_reference_value_types_have_rejected_examples() -> None:
         enums=[{"name": "kind", "values": ["A"]}],
     )
     assert _run(registry, 'k "A"\nb "X"\n') == []
-    assert [d.code for d in _run(registry, 'k "Z"\n')] == [dg.V050]
+    assert [d.code for d in _run(registry, 'k "Z"\n')] == [dg.V05.code]
     lookup = _Lookup(NotFound())
-    assert [d.code for d in _run(registry, 'b "X"\n', lookup=lookup)] == [dg.R010]
+    assert [d.code for d in _run(registry, 'b "X"\n', lookup=lookup)] == [dg.R01.code]
 
 
 def test_field_node_accepted_and_unknown_key_rejected() -> None:
     registry = _registry([_f("a", "Integer", required=True)])
     assert _run(registry, "a 1\n") == []
-    assert _brief(_run(registry, "a 1\nzz 2\n")) == [(dg.V020, 2, 0, 2)]
-    assert _brief(_run(registry, "")) == [(dg.V040, 0, 0, len("TXT"))]
+    assert _brief(_run(registry, "a 1\nzz 2\n")) == [(dg.V02.code, 2, 0, 2)]
+    assert _brief(_run(registry, "")) == [(dg.V04.code, 0, 0, len("TXT"))]
 
 
 def test_structure_reference_node_accepted_and_rejected() -> None:
@@ -1449,8 +1462,8 @@ def test_structure_reference_node_accepted_and_rejected() -> None:
         extra=[{"name": "Inner", "children": [_f("p", "Integer")]}],
     )
     assert _run(registry, "blk\n\tp 1\n") == []
-    assert [d.code for d in _run(registry, 'blk\n\tp "x"\n')] == [dg.V050]
-    assert [d.code for d in _run(registry, "blk\n\tq 1\n")] == [dg.V020]
+    assert [d.code for d in _run(registry, 'blk\n\tp "x"\n')] == [dg.V05.code]
+    assert [d.code for d in _run(registry, "blk\n\tq 1\n")] == [dg.V02.code]
 
 
 def test_condition_field_node_accepted_and_rejected() -> None:
@@ -1465,7 +1478,7 @@ def test_condition_field_node_accepted_and_rejected() -> None:
         ]
     )
     assert _run(registry, 'sel "x"\nbx 1\n') == []
-    assert [d.code for d in _run(registry, 'sel "y"\nbx 1\n')] == [dg.V020]
+    assert [d.code for d in _run(registry, 'sel "y"\nbx 1\n')] == [dg.V02.code]
 
 
 def test_condition_reference_node_rejected_with_unmapped_selector() -> None:
@@ -1482,7 +1495,7 @@ def test_condition_reference_node_rejected_with_unmapped_selector() -> None:
         extra=[{"name": "SX", "children": [_f("p", "Integer")]}],
     )
     assert _run(registry, 't "x"\nblk\n\tp 1\n') == []
-    assert [d.code for d in _run(registry, 't "y"\nblk\n\tp 1\n')] == [dg.V020]
+    assert [d.code for d in _run(registry, 't "y"\nblk\n\tp 1\n')] == [dg.V02.code]
 
 
 def test_iterative_field_node_accepted_and_rejected() -> None:
@@ -1498,7 +1511,7 @@ def test_iterative_field_node_accepted_and_rejected() -> None:
     )
     assert _run(registry, "numItems 1\nitem\n\tp 1\n") == []
     diags = _run(registry, "numItems 2\nitem\n\tp 1\n")
-    assert [d.code for d in diags] == [dg.V030]
+    assert [d.code for d in diags] == [dg.V03.code]
 
 
 _OWNER_FIXED = ["", "PlanetOwner", "NoOwner", "Pirate", "RandomMilitia"]
@@ -1543,7 +1556,7 @@ def test_owner_naming_a_declared_player_is_accepted_before_the_players() -> None
 
 def test_owner_naming_an_undeclared_player_is_v050() -> None:
     diags = _run(_owner_registry(), _owner_body(["Player3"], ["Player1"]))
-    assert [d.code for d in diags] == [dg.V050]
+    assert [d.code for d in diags] == [dg.V05.code]
     assert diags[0].message.startswith("owner:")
 
 
@@ -1556,13 +1569,13 @@ def test_owner_values_are_case_sensitive_and_a_declared_name_is_not_a_fixed_valu
     registry = _owner_registry()
     for owner in ("planetowner", "NOOWNER", "pirate", "Player1"):
         diags = _run(registry, _owner_body([owner], ["Player2"]))
-        assert [d.code for d in diags] == [dg.V050], owner
-    assert [d.code for d in _run(registry, _owner_body(["player1"], ["Player1"]))] == [dg.V050]
+        assert [d.code for d in diags] == [dg.V05.code], owner
+    assert [d.code for d in _run(registry, _owner_body(["player1"], ["Player1"]))] == [dg.V05.code]
 
 
 def test_owner_in_a_file_without_players_accepts_only_the_fixed_values() -> None:
     diags = _run(_owner_registry(), _owner_body(["Player1"], []))
-    assert [d.code for d in diags] == [dg.V050]
+    assert [d.code for d in diags] == [dg.V05.code]
 
 
 def _shallow_block_registry() -> Registry:
@@ -1605,7 +1618,7 @@ _SHALLOW_COUNT = (
 
 def test_shallow_count_line_of_a_block_gives_one_v080_and_nothing_else() -> None:
     diags = _run(_shallow_block_registry(), _SHALLOW_COUNT)
-    assert [d.code for d in diags] == [dg.V080]
+    assert [d.code for d in diags] == [dg.V08.code]
     assert _v080(diags) == [(4, 1)]
     assert "'NumEffects' is indented differently from 'hull' on line 4" in diags[0].message
     fixed = _SHALLOW_COUNT.replace("\tNumEffects", "\t\tNumEffects")
@@ -1615,13 +1628,13 @@ def test_shallow_count_line_of_a_block_gives_one_v080_and_nothing_else() -> None
 def test_shallow_count_line_still_checks_its_run() -> None:
     body = _SHALLOW_COUNT.replace("NumEffects 2", "NumEffects 3")
     codes = sorted(d.code for d in _run(_shallow_block_registry(), body))
-    assert codes == [dg.V030, dg.V080]
+    assert codes == [dg.V03.code, dg.V08.code]
 
 
 def test_shallow_key_that_the_ended_block_does_not_define_stays_v020() -> None:
     body = "Game\n\tDamage\n\t\thull 0.01\n\tzzz 1\n\t\tregen 0.5\n"
     diags = _run(_shallow_block_registry(), body)
-    assert [(d.code, d.range.start.line) for d in diags] == [(dg.V020, 4), (dg.V080, 5)]
+    assert [(d.code, d.range.start.line) for d in diags] == [(dg.V02.code, 4), (dg.V08.code, 5)]
 
 
 def test_shallow_key_that_the_enclosing_block_defines_is_untouched() -> None:
@@ -1632,13 +1645,13 @@ def test_shallow_key_that_the_enclosing_block_defines_is_untouched() -> None:
 def test_key_two_levels_shallower_than_the_block_lines_is_placed_by_definition() -> None:
     body = 'Game\n\tDamage\n\t\t\thull 0.01\n\tNumEffects 1\n\t\tEffectName "a"\n'
     codes = [d.code for d in _run(_shallow_block_registry(), body)]
-    assert codes == [dg.V080, dg.V080]
+    assert codes == [dg.V08.code, dg.V08.code]
 
 
 def test_shallow_member_without_deeper_lines_gives_v080_on_itself() -> None:
     body = "Game\n\tDamage\n\t\thull 0.01\n\tNumEffects 0\n\tResearch\n\t\tr 1\n"
     diags = _run(_shallow_block_registry(), body)
-    assert [d.code for d in diags] == [dg.V080]
+    assert [d.code for d in diags] == [dg.V08.code]
     assert _v080(diags) == [(4, 1)]
     assert "'NumEffects' is indented differently from 'hull' on line 4" in diags[0].message
 
@@ -1649,7 +1662,7 @@ def test_later_shallow_members_of_the_same_block_add_no_further_v080() -> None:
         "\tResearch\n\t\tr 1\n"
     )
     diags = _run(_shallow_block_registry(), body)
-    assert [d.code for d in diags] == [dg.V080]
+    assert [d.code for d in diags] == [dg.V08.code]
     assert _v080(diags) == [(4, 1)]
 
 
@@ -1661,7 +1674,7 @@ def test_txt_file_uses_the_rebellion_185_set() -> None:
     registry = _txt_gate_registry()
     assert _run(registry, "old 1\n", header="TXT") == []
     codes = _brief(_run(registry, "old 1\nnew 2\n", header="TXT"))
-    assert [c[0] for c in codes] == [dg.V020]
+    assert [c[0] for c in codes] == [dg.V02.code]
 
 
 def test_txt2_file_with_unknown_archive_version_keeps_the_project_set() -> None:
@@ -1696,13 +1709,13 @@ def test_txt_galaxy_file_keeps_the_project_set() -> None:
 def test_txt_file_in_a_project_older_than_185_keeps_the_project_version() -> None:
     registry = _txt_gate_registry()
     codes = _brief(_run(registry, "old 1\nnew 2\n", header="TXT", version=GameVersion.DIPLOMACY))
-    assert [c[0] for c in codes] == [dg.V020]
+    assert [c[0] for c in codes] == [dg.V02.code]
 
 
 def test_txt2_file_without_archive_version_is_reported_on_the_header() -> None:
     registry = _registry([_f("a", "Integer")])
     diags = _run(registry, "a 1\n", header="TXT2")
-    assert _brief(diags) == [(dg.V040, 0, 0, len("TXT2"))]
+    assert _brief(diags) == [(dg.V04.code, 0, 0, len("TXT2"))]
     assert "SinsArchiveVersion" in diags[0].message
     assert _run(registry, "SinsArchiveVersion 194\na 1\n", header="TXT2") == []
 
@@ -1742,7 +1755,7 @@ def _hint_registry() -> Registry:
 
 
 def _unknown_message(body: str) -> str:
-    diags = [d for d in _run(_hint_registry(), body) if d.code == dg.V020]
+    diags = [d for d in _run(_hint_registry(), body) if d.code == dg.V02.code]
     return diags[0].message
 
 
@@ -1776,11 +1789,11 @@ def test_unknown_key_hint_counts_values_beyond_the_listing_limit() -> None:
             "enums.json": json.dumps({"enums": [{"name": "K", "values": [*values, "Z"]}]}),
         }
     )
-    diags = [d for d in _run(registry, 'kind "Z"\nshared 1\n') if d.code == dg.V020]
+    diags = [d for d in _run(registry, 'kind "Z"\nshared 1\n') if d.code == dg.V02.code]
     assert "one of V0, V1, V2, V3, V4 and 2 more" in diags[0].message
 
 
 def test_unknown_key_hint_for_a_selector_value_that_selects_no_branch() -> None:
     diags = _run(_hint_registry(), 'kind "Q"\nshared 1\n')
-    unknown = [d for d in diags if d.code == dg.V020]
+    unknown = [d for d in diags if d.code == dg.V02.code]
     assert unknown[0].message.endswith("(kind 'Q' is not a value that selects a branch)")

@@ -23,7 +23,7 @@ extension plus file name and is never the root structure of its extension.
 "B", "version": "Rebellion194", "help": "..."}]}]}``.
 
 Malformed files, malformed elements and dangling structure references yield
-a :class:`LoadWarning` (code ``SOASE-D001``); loading continues.
+a :class:`LoadWarning` (code ``SOASE-D01``); loading continues.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from soase_validator.engine.diagnostics import D001
+from soase_validator.engine.diagnostics import D01
 
 NON_STRUCTURE_FILES = frozenset(
     {"enums.json", "versions.json", "manifest_rules.json", "provenance.json"}
@@ -50,13 +50,13 @@ class LoadWarning:
         file: Name of the Definition file.
         element: Name or description of the offending element.
         message: Human-readable description.
-        code: Diagnostic code, always ``SOASE-D001``.
+        code: Diagnostic code, always ``SOASE-D01``.
     """
 
     file: str
     element: str
     message: str
-    code: str = D001
+    code: str = D01.code
 
 
 @dataclass(frozen=True, slots=True)

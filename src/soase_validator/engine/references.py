@@ -221,7 +221,7 @@ def is_unresolved_reference(
         roots: Top-level nodes of the file.
 
     Returns:
-        True when the caller reports ``SOASE-R010`` for the value.
+        True when the caller reports ``SOASE-R01`` for the value.
 
     Raises:
         None.

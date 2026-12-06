@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from soase_validator.cli.main import main
+from soase_validator.engine.diagnostics import C02, M01
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.layercache import LayerCache
 from soase_validator.engine.registry import load_registry_from_texts
@@ -86,7 +87,7 @@ def test_init_warns_when_the_root_is_unusable_but_still_saves(
     )
 
     assert code == 0
-    assert "SOASE-C020" in capsys.readouterr().err
+    assert C02.code in capsys.readouterr().err
     assert "referenceRoots" in _settings(project)
 
 
@@ -159,7 +160,7 @@ def test_set_reference_root_warns_for_a_missing_directory_but_saves(
     )
 
     assert code == 0
-    assert "SOASE-C020" in capsys.readouterr().err
+    assert C02.code in capsys.readouterr().err
     assert "missing-dir" in (tmp_path / "soase.json").read_text(encoding="utf-8")
 
 
@@ -175,7 +176,7 @@ def test_set_reference_root_warns_when_the_directory_is_not_game_data(
     )
 
     assert code == 0
-    assert "SOASE-C020" in capsys.readouterr().err
+    assert C02.code in capsys.readouterr().err
 
 
 def test_set_reference_root_accepts_game_data_silently(
@@ -334,14 +335,15 @@ def test_sync_prints_advisories_for_lower_layer_manifests_and_leaves_them_alone(
     assert not (base / "entity.manifest.old").exists()
 
 
-def test_check_exits_nonzero_for_an_unlisted_file(
+def test_check_reports_an_unlisted_file_as_a_warning(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     root = _manifest_project(tmp_path, [], ["ship.entity"])
     engine = _engine(tmp_path)
 
-    assert main(["manifest", "check", "--path", str(root)], engine) == 1
-    assert "error" in capsys.readouterr().out
+    # The exit status counts errors only, and M01 is a warning.
+    assert main(["manifest", "check", "--path", str(root)], engine) == 0
+    assert f"warning {M01.code}" in capsys.readouterr().out
 
     main(["manifest", "sync", "--path", str(root), "--write"], engine)
     capsys.readouterr()

@@ -204,7 +204,7 @@ def _unresolved(text: str, file: Path, index: ChainIndex | None) -> list[str]:
     registry = load_registry()
     ctx = ValidationContext(registry, REBELLION, file, lookup=index) if index else None
     ctx = ctx or ValidationContext(registry, REBELLION, file)
-    return [d.message for d in validate(parse(text, file), ctx) if d.code == dg.R010]
+    return [d.message for d in validate(parse(text, file), ctx) if d.code == dg.R01.code]
 
 
 @pytest.mark.parametrize("case", _CASES, ids=lambda c: c.id)
@@ -423,7 +423,7 @@ def test_unresolved_ignore_skips_only_the_unresolved_report(
     path = Path(file)
     ctx = ValidationContext(registry, REBELLION, path, lookup=index)
 
-    messages = [d.message for d in validate(parse(text, path), ctx) if d.code == dg.R010]
+    messages = [d.message for d in validate(parse(text, path), ctx) if d.code == dg.R01.code]
     shape = validate(parse("TXT\nquiet 5\n", path), ctx)
     known = 'TXT\nquiet "KnownEntity"\n'
     popup = hover(
@@ -431,7 +431,7 @@ def test_unresolved_ignore_skips_only_the_unresolved_report(
     )
 
     assert messages == reported
-    assert [d.code for d in shape] == [dg.V050]
+    assert [d.code for d in shape] == [dg.V05.code]
     assert popup is not None
     assert "is provided by Layer `game`" in popup.contents
 

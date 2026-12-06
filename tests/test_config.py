@@ -23,6 +23,7 @@ from soase_validator.engine.config import (
     set_layers,
     set_reference_root,
 )
+from soase_validator.engine.diagnostics import C03
 from soase_validator.engine.model import Severity
 from soase_validator.engine.versions import GameVersion
 
@@ -69,7 +70,7 @@ def test_default_mod_root_without_manifest_or_project(tmp_path: Path, user_file:
 
 
 def test_nearest_project_file_wins_and_falls_through(tmp_path: Path, user_file: Path) -> None:
-    _write(tmp_path / "soase.json", {"gameVersion": "vanilla", "disabledCodes": ["soase-c030"]})
+    _write(tmp_path / "soase.json", {"gameVersion": "vanilla", "disabledCodes": [C03.code.lower()]})
     inner = tmp_path / "overlay"
     _write(inner / "soase.json", {"gameVersion": "diplomacy"})
 
@@ -77,7 +78,7 @@ def test_nearest_project_file_wins_and_falls_through(tmp_path: Path, user_file: 
 
     assert settings.game_version is GameVersion.DIPLOMACY
     assert settings.sources["gameVersion"].path == inner / "soase.json"
-    assert settings.disabled_codes == frozenset({"SOASE-C030"})
+    assert settings.disabled_codes == frozenset({C03.code})
     assert settings.sources["disabledCodes"].path == tmp_path / "soase.json"
     assert settings.project_file == inner / "soase.json"
 
@@ -127,7 +128,7 @@ def test_invalid_settings_report_problem_and_use_default(tmp_path: Path, user_fi
             "gameVersion": "sins2",
             "numeric": {"integerStrict": "yes", "decimalAllowInteger": False},
             "manifest": {"unreferencedSeverity": "loud"},
-            "disabledCodes": "SOASE-C030",
+            "disabledCodes": C03.code,
             "reportOverrides": True,
         },
     )
@@ -144,7 +145,7 @@ def test_invalid_settings_report_problem_and_use_default(tmp_path: Path, user_fi
     assert settings.game_version is GameVersion.REBELLION_198
     assert settings.numeric.integer_strict is False
     assert settings.numeric.decimal_allow_integer is False
-    assert settings.manifest.unreferenced_severity is Severity.INFO
+    assert settings.manifest.unreferenced_severity is Severity.ERROR
     assert settings.disabled_codes == frozenset()
     assert settings.report_overrides is True
 

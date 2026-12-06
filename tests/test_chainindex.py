@@ -1,4 +1,4 @@
-"""Unit tests for name indexing, the merged Chain lookup and the C030 notice."""
+"""Unit tests for name indexing, the merged Chain lookup and the C03.code notice."""
 
 from __future__ import annotations
 
@@ -255,7 +255,7 @@ def test_limited_checks_notice_is_one_info_naming_the_missing_layers() -> None:
 
     assert len(notice) == 1
     only = notice[0]
-    assert only.code == dg.C030 and only.severity is Severity.INFO
+    assert only.code == dg.C03.code and only.severity is Severity.INFO
     assert "base is unusable" in only.message and "@parent is missing" in only.message
     assert "/base" in only.message.replace("\\", "/")
     assert "set-reference-root" in only.message
@@ -296,7 +296,7 @@ def test_validator_reports_unresolved_reference_naming_type_and_value() -> None:
 
     assert _validate(index, 'b "ICON"\n') == []
     diagnostics = _validate(index, 'b "Gone"\nm "Hull"\n')
-    assert [d.code for d in diagnostics] == [dg.R010, dg.R010]
+    assert [d.code for d in diagnostics] == [dg.R01.code, dg.R01.code]
     assert "Brush" in diagnostics[0].message and "Gone" in diagnostics[0].message
     assert "Mesh" in diagnostics[1].message and "Hull" in diagnostics[1].message
 
@@ -340,7 +340,7 @@ def test_unresolved_absolute_mesh_path_names_the_full_value(value: str) -> None:
     index = _chain_index(fs)
 
     diagnostics = _validate_particle(index, value)
-    assert [d.code for d in diagnostics] == [dg.R010]
+    assert [d.code for d in diagnostics] == [dg.R01.code]
     assert value in diagnostics[0].message
 
 
@@ -350,7 +350,7 @@ def test_relative_mesh_path_keeps_the_whole_value() -> None:
     index = _chain_index(fs)
 
     diagnostics = _validate_particle(index, "Mesh/Imp_Onager.mesh")
-    assert [d.code for d in diagnostics] == [dg.R010]
+    assert [d.code for d in diagnostics] == [dg.R01.code]
     assert _validate_particle(index, "Imp_Onager.mesh") == []
     assert _validate_particle(index, "Imp_Onager") == []
 

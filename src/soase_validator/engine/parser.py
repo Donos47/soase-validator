@@ -9,8 +9,8 @@ Values are quoted strings, ``TRUE``/``FALSE``, numbers, bare hexadecimal
 tokens (colors such as ``ffffffff``) and bracket lists separated by commas or
 whitespace. A line that starts with ``[`` is a keyless row. The form
 ``key = "value"`` (``.constants``) is read as ``key "value"``; any other use of
-``=`` (for example ``key= "v"``) is reported as ``SOASE-P002``. Any text
-after a complete quoted value on the same line is also ``SOASE-P002``.
+``=`` (for example ``key= "v"``) is reported as ``SOASE-P04``. Any text
+after a complete quoted value on the same line is also ``SOASE-P04``.
 
 Block extents are decided purely by relative indentation using an indent
 stack. Tabs and spaces each count as one unit of indentation width.
@@ -22,8 +22,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from soase_validator.engine.diagnostics import P001, P002, P003, P004
-from soase_validator.engine.model import Diagnostic, Severity, Span
+from soase_validator.engine.diagnostics import P01, P02, P03, P04, P05, CodeInfo, make_diagnostic
+from soase_validator.engine.model import Diagnostic, Span
 from soase_validator.engine.versions import GameVersion, archive_level, is_newer_than
 
 HEADERS = ("TXT", "TXT2")
@@ -184,14 +184,13 @@ def read_text_file(path: Path) -> str:
         return data.decode("latin-1")
 
 
-def _diag(file: Path, span: Span, severity: Severity, code: str, message: str) -> Diagnostic:
+def _diag(file: Path, span: Span, info: CodeInfo, message: str) -> Diagnostic:
     """Build a Diagnostic from a span.
 
     Args:
         file: File path.
         span: Offending span.
-        severity: Severity.
-        code: Diagnostic code.
+        info: Catalogue entry of the Diagnostic code.
         message: Message text.
 
     Returns:
@@ -200,7 +199,7 @@ def _diag(file: Path, span: Span, severity: Severity, code: str, message: str) -
     Raises:
         None.
     """
-    return Diagnostic(file, span.to_range(), severity, code, message)
+    return make_diagnostic(file, span.to_range(), info, message)
 
 
 def _number(raw: str) -> NumberValue | None:
@@ -297,7 +296,7 @@ def parse(
         file: Path used in Diagnostics (defaults to an empty path).
         game_version: The project's Game Version. A ``SinsArchiveVersion``
             that is known and not newer than it gives no Diagnostic; an
-            unknown or newer one gives an informational ``SOASE-P004``. When
+            unknown or newer one gives ``SOASE-P03``. When
             None, the check is skipped.
 
     Returns:
@@ -329,8 +328,7 @@ def parse(
             _diag(
                 path,
                 Span(0, 0, 0, len(lines[0]) if lines else 0),
-                Severity.ERROR,
-                P001,
+                P01,
                 "Missing file header: the first line must be TXT or TXT2",
             )
         )
@@ -367,8 +365,7 @@ def parse(
                         _diag(
                             path,
                             value_span,
-                            Severity.ERROR,
-                            P003,
+                            P05,
                             "Unterminated quoted string",
                         )
                     )
@@ -394,8 +391,7 @@ def parse(
                 _diag(
                     path,
                     Span(lineno, indent, lineno, len(line.rstrip(_WS))),
-                    Severity.ERROR,
-                    P002,
+                    P04,
                     f"Line could not be parsed and was skipped: {line.strip()!r}",
                 )
             )
@@ -438,7 +434,7 @@ def _check_version(
 
     Archive versions are backwards compatible: a known version that is not
     newer than the project is fine. An unknown version, or one newer than the
-    project, is informational and the file is validated at the project level.
+    project, is a warning and the file is validated at the project level.
 
     Args:
         node: The version node.
@@ -455,9 +451,7 @@ def _check_version(
     span = node.value_span or node.key_span
     val = node.value
     if not isinstance(val, NumberValue) or not val.is_integer:
-        diags.append(
-            _diag(path, span, Severity.ERROR, P004, "SinsArchiveVersion must be an integer")
-        )
+        diags.append(_diag(path, span, P02, "SinsArchiveVersion must be an integer"))
     elif project is not None:
         level = archive_level(val.value)
         if level is None:
@@ -471,7 +465,7 @@ def _check_version(
             )
         else:
             return
-        diags.append(_diag(path, span, Severity.INFO, P004, message))
+        diags.append(_diag(path, span, P03, message))
 
 
 def _format_value(value: Value) -> str:

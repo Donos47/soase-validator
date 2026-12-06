@@ -1,15 +1,21 @@
 """Stable Diagnostic code catalogue and code filtering.
 
-Code families: ``P`` parser, ``V`` validator, ``R`` reference, ``C``
-chain/config, ``M`` manifest, ``D`` definition load, ``X`` internal.
+Every code is one module-level :class:`CodeInfo` constant that carries the
+code string, family, default severity and title. Emit sites use
+``X.code`` and ``X.severity``; :data:`CODE_CATALOGUE` indexes the constants
+by code string. Code families: ``P`` parser, ``V`` validator, ``R``
+reference, ``C`` chain/config, ``M`` manifest, ``D`` definition load, ``X``
+internal.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
-from soase_validator.engine.model import Diagnostic, Severity
+from soase_validator.engine.model import Diagnostic, Range, Severity
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,101 +23,93 @@ class CodeInfo:
     """Catalogue entry for a Diagnostic code.
 
     Attributes:
-        code: Stable code such as ``SOASE-V020``.
-        family: Family letter (P, V, R, C, M, D or X).
+        code: Stable code such as ``SOASE-V02``.
         severity: Default severity.
-        summary: Short description of the condition.
+        title: Short description of the condition.
     """
 
     code: str
-    family: str
     severity: Severity
-    summary: str
+    title: str
+
+    @property
+    def family(self) -> str:
+        """Return the family letter (P, V, R, C, M, D or X) of the code."""
+        return self.code.removeprefix("SOASE-")[0]
 
 
-# Parser codes.
-P001 = "SOASE-P001"
-P002 = "SOASE-P002"
-P003 = "SOASE-P003"
-P004 = "SOASE-P004"
-# Validator codes.
-V010 = "SOASE-V010"
-V020 = "SOASE-V020"
-V030 = "SOASE-V030"
-V040 = "SOASE-V040"
-V050 = "SOASE-V050"
-V060 = "SOASE-V060"
-V070 = "SOASE-V070"
-V080 = "SOASE-V080"
-V090 = "SOASE-V090"
-V100 = "SOASE-V100"
-# Reference codes.
-R010 = "SOASE-R010"
-# Chain and configuration codes.
-C010 = "SOASE-C010"
-C020 = "SOASE-C020"
-C030 = "SOASE-C030"
-C040 = "SOASE-C040"
-C050 = "SOASE-C050"
-# Manifest codes.
-M010 = "SOASE-M010"
-M020 = "SOASE-M020"
-M030 = "SOASE-M030"
-M040 = "SOASE-M040"
-# Definition load codes.
-D001 = "SOASE-D001"
-# Internal codes.
-X001 = "SOASE-X001"
+P01 = CodeInfo("SOASE-P01", Severity.ERROR, "Missing or invalid file header (TXT or TXT2)")
+P02 = CodeInfo("SOASE-P02", Severity.ERROR, "SinsArchiveVersion value is not an integer")
+P03 = CodeInfo(
+    "SOASE-P03", Severity.WARNING, "Unrecognised SinsArchiveVersion for the game version"
+)
+P04 = CodeInfo("SOASE-P04", Severity.ERROR, "Line could not be parsed and was skipped")
+P05 = CodeInfo("SOASE-P05", Severity.WARNING, "Unterminated quoted string")
+V01 = CodeInfo("SOASE-V01", Severity.ERROR, "Unknown entityType for the game version")
+V02 = CodeInfo("SOASE-V02", Severity.ERROR, "Unknown key for the structure")
+V03 = CodeInfo("SOASE-V03", Severity.ERROR, "Iterative count mismatch or limit exceeded")
+V04 = CodeInfo("SOASE-V04", Severity.ERROR, "Required field missing")
+V05 = CodeInfo("SOASE-V05", Severity.ERROR, "Invalid value for the field")
+V06 = CodeInfo("SOASE-V06", Severity.ERROR, "Key out of the declared order")
+V07 = CodeInfo("SOASE-V07", Severity.ERROR, "Duplicate key in a block")
+V08 = CodeInfo("SOASE-V08", Severity.INFO, "Unexpected indentation")
+V09 = CodeInfo("SOASE-V09", Severity.WARNING, "No screen Definition for the file name")
+V10 = CodeInfo("SOASE-V10", Severity.INFO, "Research costs differ from the configured tier costs")
+R01 = CodeInfo("SOASE-R01", Severity.WARNING, "Unresolved reference")
+C01 = CodeInfo("SOASE-C01", Severity.WARNING, "Circular layer dependency")
+C02 = CodeInfo("SOASE-C02", Severity.WARNING, "Layer missing or unusable")
+C03 = CodeInfo("SOASE-C03", Severity.INFO, "Reference checks limited by missing Layers")
+C04 = CodeInfo("SOASE-C04", Severity.INFO, "Project file overrides a file of a lower Layer")
+C05 = CodeInfo(
+    "SOASE-C05", Severity.WARNING, "File is outside every Mod Root; it was not validated"
+)
+M01 = CodeInfo("SOASE-M01", Severity.WARNING, "File not listed in governing manifest")
+M02 = CodeInfo("SOASE-M02", Severity.ERROR, "Manifest entry matches no file in any Layer")
+M03 = CodeInfo("SOASE-M03", Severity.ERROR, "Manifest count differs from the listed names")
+M04 = CodeInfo("SOASE-M04", Severity.INFO, "Duplicate manifest entry")
+D01 = CodeInfo("SOASE-D01", Severity.WARNING, "Definition load problem")
+X01 = CodeInfo("SOASE-X01", Severity.ERROR, "Internal error; results may be partial")
+
+ALL_CODES: tuple[CodeInfo, ...] = (
+    P01, P02, P03, P04, P05,
+    V01, V02, V03, V04, V05, V06, V07, V08, V09, V10,
+    R01,
+    C01, C02, C03, C04, C05,
+    M01, M02, M03, M04,
+    D01,
+    X01,
+)  # fmt: skip
+
+CODE_CATALOGUE: dict[str, CodeInfo] = {info.code: info for info in ALL_CODES}
 
 
-def _info(code: str, severity: Severity, summary: str) -> CodeInfo:
-    """Build a catalogue entry, deriving the family from the code.
+def make_diagnostic(
+    file: Path,
+    range: Range,
+    info: CodeInfo,
+    message: str,
+    data: Mapping[str, Any] | None = None,
+    severity: Severity | None = None,
+) -> Diagnostic:
+    """Build a Diagnostic for a catalogue code.
 
     Args:
-        code: Full code string.
-        severity: Default severity.
-        summary: Short description.
+        file: Path of the file the finding belongs to.
+        range: Zero-based range of the offending text.
+        info: Catalogue entry of the code.
+        message: Human-readable message.
+        data: Optional payload for quick fixes or Layer information.
+        severity: Explicit severity; the catalogue severity when omitted.
 
     Returns:
-        The catalogue entry.
+        The Diagnostic.
 
     Raises:
         None.
     """
-    return CodeInfo(code, code.removeprefix("SOASE-")[0], severity, summary)
-
-
-CODE_CATALOGUE: dict[str, CodeInfo] = {
-    info.code: info
-    for info in (
-        _info(P001, Severity.ERROR, "Missing or invalid file header (TXT or TXT2)"),
-        _info(P002, Severity.ERROR, "Line could not be parsed and was skipped"),
-        _info(P003, Severity.ERROR, "Unterminated quoted string"),
-        _info(P004, Severity.INFO, "Unrecognised SinsArchiveVersion for the game version"),
-        _info(V010, Severity.ERROR, "Unknown entityType for the game version"),
-        _info(V020, Severity.ERROR, "Unknown key for the structure"),
-        _info(V030, Severity.ERROR, "Iterative count mismatch or limit exceeded"),
-        _info(V040, Severity.ERROR, "Required field missing"),
-        _info(V050, Severity.ERROR, "Invalid value for the field"),
-        _info(V060, Severity.ERROR, "Key out of the declared order"),
-        _info(V070, Severity.ERROR, "Duplicate key in a block"),
-        _info(V080, Severity.INFO, "Unexpected indentation"),
-        _info(V090, Severity.ERROR, "No screen Definition for the file name"),
-        _info(V100, Severity.INFO, "Research costs differ from the configured tier costs"),
-        _info(R010, Severity.ERROR, "Unresolved reference"),
-        _info(C010, Severity.ERROR, "Layer chain cycle"),
-        _info(C020, Severity.WARNING, "Layer missing or unusable"),
-        _info(C030, Severity.INFO, "Reference checks limited by missing Layers"),
-        _info(C040, Severity.INFO, "Project file overrides a file of a lower Layer"),
-        _info(C050, Severity.WARNING, "File is outside every Mod Root; it was not validated"),
-        _info(M010, Severity.ERROR, "File not listed in governing manifest"),
-        _info(M020, Severity.INFO, "Manifest entry matches no file in any Layer"),
-        _info(M030, Severity.ERROR, "Manifest count differs from the listed names"),
-        _info(M040, Severity.INFO, "Duplicate manifest entry"),
-        _info(D001, Severity.WARNING, "Definition load problem"),
-        _info(X001, Severity.ERROR, "Internal error; results may be partial"),
+    return Diagnostic(
+        file, range, info.severity if severity is None else severity, info.code, message, data
     )
-}
 
 
 def filter_disabled(
@@ -125,7 +123,7 @@ def filter_disabled(
 
     Args:
         diagnostics: Diagnostics to filter.
-        disabled_codes: Codes to remove, such as ``SOASE-C030``.
+        disabled_codes: Codes to remove, such as ``SOASE-C03``.
 
     Returns:
         A new list containing only Diagnostics whose code is not disabled.

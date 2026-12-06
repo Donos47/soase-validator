@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from soase_validator.engine.diagnostics import C03
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.layercache import LayerCache
 from soase_validator.engine.versions import GameVersion
@@ -153,7 +154,7 @@ def test_no_default_is_reported_when_a_root_is_supplied_or_the_project_defines_o
 def test_existing_file_is_merged_and_other_keys_kept(tmp_path: Path, engine: Engine) -> None:
     file = tmp_path / "soase.json"
     file.write_text(
-        json.dumps({"disabledCodes": ["SOASE-V001"], "referenceRoots": {"vanilla": "v"}}),
+        json.dumps({"disabledCodes": [C03.code], "referenceRoots": {"vanilla": "v"}}),
         encoding="utf-8",
     )
 
@@ -161,7 +162,7 @@ def test_existing_file_is_merged_and_other_keys_kept(tmp_path: Path, engine: Eng
 
     assert result.created is False
     assert _read(file) == {
-        "disabledCodes": ["SOASE-V001"],
+        "disabledCodes": [C03.code],
         "referenceRoots": {"vanilla": "v", VERSION.value: "r"},
         "language": "en",
     }

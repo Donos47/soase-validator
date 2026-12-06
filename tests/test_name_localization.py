@@ -432,9 +432,9 @@ def _owner_registry() -> object:
     [
         ("NoOwner", None, []),
         ("PlanetOwner", None, []),
-        ("RandomMilitia", None, [dg.R010]),
+        ("RandomMilitia", None, [dg.R01.code]),
         ("RandomMilitia", "Militia2", []),
-        ("Tech", None, [dg.R010]),
+        ("Tech", None, [dg.R01.code]),
     ],
 )
 def test_validator_reports_owner_tokens_by_their_rules(

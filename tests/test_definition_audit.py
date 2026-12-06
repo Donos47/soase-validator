@@ -85,13 +85,13 @@ def test_starscapedata_file_shape_is_valid() -> None:
 
 def test_starscapedata_rejects_wrong_shapes() -> None:
     wrong_value = ['starWidth "wide"' if ln.startswith("starWidth") else ln for ln in _STARSCAPE]
-    assert _run("Example.starscapedata", wrong_value) == [(dg.V050, 2)]
+    assert _run("Example.starscapedata", wrong_value) == [(dg.V05.code, 2)]
     entity_key = [*_STARSCAPE, 'resource "x"']
-    assert _run("Example.starscapedata", entity_key) == [(dg.V020, len(entity_key))]
+    assert _run("Example.starscapedata", entity_key) == [(dg.V02.code, len(entity_key))]
     eleventh = [*_STARSCAPE, 'starTextureName:10 ""']
-    assert _run("Example.starscapedata", eleventh) == [(dg.V020, len(eleventh))]
+    assert _run("Example.starscapedata", eleventh) == [(dg.V02.code, len(eleventh))]
     swapped = [_STARSCAPE[0], _STARSCAPE[2], _STARSCAPE[1], *_STARSCAPE[3:]]
-    assert [code for code, _ in _run("Example.starscapedata", swapped)] == [dg.V060]
+    assert [code for code, _ in _run("Example.starscapedata", swapped)] == [dg.V06.code]
 
 
 def _random_stars(depth: int, count: int = 1) -> list[str]:
@@ -148,18 +148,18 @@ def test_random_map_star_run_inside_randomizer_params_is_valid() -> None:
 @pytest.mark.parametrize("depth", [0, 1])
 def test_random_map_star_run_still_checks_its_content(depth: int) -> None:
     lines = _RANDOM_HEAD + _random_stars(depth, count=2)
-    assert [code for code, _ in _run("Example.galaxy", lines)] == [dg.V030]
+    assert [code for code, _ in _run("Example.galaxy", lines)] == [dg.V03.code]
     unknown = _RANDOM_HEAD + _random_stars(depth)
     unknown.insert(len(_RANDOM_HEAD) + 4, "\t" * (depth + 2) + "bogus 1")
-    assert [code for code, _ in _run("Example.galaxy", unknown)] == [dg.V020]
+    assert [code for code, _ in _run("Example.galaxy", unknown)] == [dg.V02.code]
 
 
 def test_version_number_is_the_first_galaxy_key() -> None:
     assert _run("Example.galaxy", ["TXT", "versionNumber 193", "isBrowsable TRUE"]) == []
     quoted = ["TXT", 'versionNumber "193"', "isBrowsable TRUE"]
-    assert _run("Example.galaxy", quoted) == [(dg.V050, 2)]
+    assert _run("Example.galaxy", quoted) == [(dg.V05.code, 2)]
     late = ["TXT", "isBrowsable TRUE", "versionNumber 193"]
-    assert [code for code, _ in _run("Example.galaxy", late)] == [dg.V060]
+    assert [code for code, _ in _run("Example.galaxy", late)] == [dg.V06.code]
 
 
 def _fixed_galaxy(owner: str) -> list[str]:
@@ -223,7 +223,7 @@ class _NothingDefined:
 @pytest.mark.parametrize("owner", ["Player1", "P6", "p0", "Neutral"])
 def test_planet_owner_naming_no_declared_player_is_unresolved(owner: str) -> None:
     found = _run("Example.galaxy", _fixed_galaxy(owner), lookup=_NothingDefined())
-    assert [item for item in found if item[1] == 22] == [(dg.R010, 22)]
+    assert [item for item in found if item[1] == 22] == [(dg.R01.code, 22)]
 
 
 def test_planet_owner_naming_a_player_of_the_chain_is_accepted() -> None:
@@ -242,7 +242,7 @@ def test_planet_owner_one_level_too_shallow_is_still_reported() -> None:
     lines = _fixed_galaxy("Player1")
     lines[21] = lines[21].removeprefix("\t")
     codes = {code for code, _ in _run("Example.galaxy", lines)}
-    assert dg.V080 in codes
+    assert dg.V08.code in codes
 
 
 _OUTLAW = [
@@ -291,18 +291,20 @@ def test_rebellion_185_outlaw_sectors_format_is_valid_in_txt_files_only() -> Non
     assert _run("Example.constants", old, GameVersion.REBELLION_198) == []
     labelled = ["TXT2", "SinsArchiveVersion 194", "GameplayConstants", *_OUTLAW_185]
     found = _run("Example.constants", labelled, GameVersion.REBELLION_198)
-    assert [c for c, _ in found] == [dg.V020]
+    assert [c for c, _ in found] == [dg.V02.code]
     new = ["TXT", "GameplayConstants", *_OUTLAW[:4]]
-    assert {c for c, _ in _run("Example.constants", new, GameVersion.REBELLION_185)} == {dg.V020}
+    assert {c for c, _ in _run("Example.constants", new, GameVersion.REBELLION_185)} == {
+        dg.V02.code
+    }
 
 
 def test_outlaw_sectors_content_is_checked() -> None:
     bad = ["TXT2", "SinsArchiveVersion 194", "GameplayConstants", *_OUTLAW]
     bad[3 + 14] = "\t\tnumOutlawSpawnShipsOptionsCount 2"
-    assert [c for c, _ in _run("Example.constants", bad)] == [dg.V030]
+    assert [c for c, _ in _run("Example.constants", bad)] == [dg.V03.code]
     bad = ["TXT2", "SinsArchiveVersion 194", "GameplayConstants", *_OUTLAW]
     bad[3 + 13] = '\t\toutlawSpawnShipsType "Random"'
-    assert [c for c, _ in _run("Example.constants", bad)] == [dg.V050]
+    assert [c for c, _ in _run("Example.constants", bad)] == [dg.V05.code]
 
 
 def _event(spawn: list[str], tail: list[str]) -> list[str]:
@@ -357,16 +359,16 @@ def test_random_event_spawn_types_and_racial_buff_pairs_are_valid() -> None:
 
 def test_random_event_spawn_type_rejects_other_enumerations_and_old_versions() -> None:
     other = ["TXT", "randomEventDefCount 1", *_event(['\t\tspawnType "RandomFromUp"'], _TRIGGER)]
-    assert [(c, ln) for c, ln in _run("Example.randomeventdefs", other)] == [(dg.V050, 7)]
+    assert [(c, ln) for c, ln in _run("Example.randomeventdefs", other)] == [(dg.V05.code, 7)]
     projectile = ["TXT", "randomEventDefCount 1", *_event(_PROJECTILE, _TRIGGER)]
     gated = _run("Example.randomeventdefs", projectile, GameVersion.DIPLOMACY)
-    assert (dg.V050, 7) in gated
+    assert (dg.V05.code, 7) in gated
 
 
 def test_racial_buff_count_must_match_the_pairs() -> None:
     wrong = [ln.replace("racialBuffCount 2", "racialBuffCount 3") for ln in _RACIAL]
     lines = ["TXT", "randomEventDefCount 1", *_event(wrong, _TRIGGER)]
-    assert [c for c, _ in _run("Example.randomeventdefs", lines)] == [dg.V030]
+    assert [c for c, _ in _run("Example.randomeventdefs", lines)] == [dg.V03.code]
     wrapped = [
         '\t\tspawnType "RacialBuffAtLocation"',
         "\t\tracialBuffCount 1",
@@ -374,7 +376,7 @@ def test_racial_buff_count_must_match_the_pairs() -> None:
         '\t\t\t\trace "IDS_RACE_A"',
     ]
     lines = ["TXT", "randomEventDefCount 1", *_event(wrapped, _TRIGGER)]
-    assert dg.V020 in {c for c, _ in _run("Example.randomeventdefs", lines)}
+    assert dg.V02.code in {c for c, _ in _run("Example.randomeventdefs", lines)}
 
 
 def _buff(finish: list[str]) -> list[str]:
@@ -413,12 +415,12 @@ def test_finish_condition_trigger_type_is_checked_and_not_shared() -> None:
         '\tfinishConditionType "AnyInstantActionWithTriggerTypeDone"',
         '\tinstantActionTriggerType "NotATrigger"',
     ]
-    assert _run("Example.entity", _buff(bad_value)) == [(dg.V050, 19)]
+    assert _run("Example.entity", _buff(bad_value)) == [(dg.V05.code, 19)]
     other_type = [
         '\tfinishConditionType "AbilityUsed"',
         '\tinstantActionTriggerType "OnColonizeAbilityUsed"',
     ]
-    assert _run("Example.entity", _buff(other_type)) == [(dg.V020, 19)]
+    assert _run("Example.entity", _buff(other_type)) == [(dg.V02.code, 19)]
     assert _run("Example.entity", _buff(['\tfinishConditionType "AbilityUsed"'])) == []
 
 
@@ -430,7 +432,7 @@ def test_empire_window_node_hyperspace_icon_is_valid_in_rebellion() -> None:
         'hyperspaceNodeIcon "ExampleIcon"',
     ]
     assert _run("Example.entity", lines) == []
-    assert _run("Example.entity", [*lines, "bogus 1"]) == [(dg.V020, 5)]
+    assert _run("Example.entity", [*lines, "bogus 1"]) == [(dg.V02.code, 5)]
 
 
 _RESEARCH = [
@@ -469,15 +471,15 @@ def test_research_modifier_runs_are_told_apart_by_their_count_line() -> None:
 
 def test_research_modifier_rejects_wrong_shapes() -> None:
     swapped = [ln.replace("researchBoolModifiers 2", "researchBoolModifiers 3") for ln in _RESEARCH]
-    assert dg.V030 in {c for c, _ in _run("Example.entity", swapped)}
+    assert dg.V03.code in {c for c, _ in _run("Example.entity", swapped)}
     unknown = _RESEARCH.copy()
     unknown.insert(13, "\tbogusKey 1")
-    assert _run("Example.entity", unknown) == [(dg.V020, 14)]
+    assert _run("Example.entity", unknown) == [(dg.V02.code, 14)]
     bad_type = [ln.replace("WeaponDamageAdjustment", "NotAModifier") for ln in _RESEARCH]
-    assert _run("Example.entity", bad_type)[0] == (dg.V050, 12)
+    assert _run("Example.entity", bad_type)[0] == (dg.V05.code, 12)
     float_name_in_bool_run = _RESEARCH.copy()
     float_name_in_bool_run[5] = '\tmodifierType "WeaponDamageAdjustment"'
-    assert _run("Example.entity", float_name_in_bool_run)[0] == (dg.V050, 6)
+    assert _run("Example.entity", float_name_in_bool_run)[0] == (dg.V05.code, 6)
 
 
 _PLAYER = [
@@ -511,11 +513,11 @@ def test_race_relations_modifier_blocks_are_valid_in_rebellion() -> None:
 def test_race_relations_modifier_rejects_wrong_shapes() -> None:
     unknown = _PLAYER.copy()
     unknown.insert(6, "\tbogusKey 1")
-    assert _run("Example.entity", unknown) == [(dg.V020, 7)]
+    assert _run("Example.entity", unknown) == [(dg.V02.code, 7)]
     text = [ln.replace("modifierMin -1.500000", 'modifierMin "low"') for ln in _PLAYER]
-    assert _run("Example.entity", text) == [(dg.V050, 7)]
+    assert _run("Example.entity", text) == [(dg.V05.code, 7)]
     short = [ln.replace("raceRelationsModCount 2", "raceRelationsModCount 3") for ln in _PLAYER]
-    assert [c for c, _ in _run("Example.entity", short)] == [dg.V030]
+    assert [c for c, _ in _run("Example.entity", short)] == [dg.V03.code]
 
 
 def _buff_with_action(action: list[str]) -> list[str]:
@@ -584,7 +586,7 @@ def test_damage_type_after_the_trigger_is_rejected_for_other_actions() -> None:
         *_RETALIATE_LEVELS,
     ]
     codes = {code for code, _ in _run("Example.entity", _buff_with_action(action))}
-    assert dg.V020 in codes
+    assert dg.V02.code in codes
 
 
 def test_do_damage_on_damage_taken_takes_only_its_own_damage_type() -> None:
@@ -599,7 +601,7 @@ def test_do_damage_on_damage_taken_takes_only_its_own_damage_type() -> None:
     assert _run("Example.entity", _buff_with_action(own)) == []
     leading = [*own[:2], 'damageType "PHYSICAL"', *own[2:]]
     codes = {code for code, _ in _run("Example.entity", _buff_with_action(leading))}
-    assert dg.V070 in codes or dg.V060 in codes
+    assert dg.V07.code in codes or dg.V06.code in codes
 
 
 def test_restore_anti_matter_perc_takes_instant_trigger_delay_and_amount() -> None:
@@ -616,7 +618,7 @@ def test_restore_anti_matter_perc_takes_instant_trigger_delay_and_amount() -> No
     assert _run("Example.entity", _buff_with_action(action)) == []
     without_amount = action[:3]
     codes = {code for code, _ in _run("Example.entity", _buff_with_action(without_amount))}
-    assert dg.V040 in codes
+    assert dg.V04.code in codes
 
 
 def _buff_with_modifier(modifier: list[str]) -> list[str]:
@@ -638,10 +640,10 @@ def test_energy_damage_as_damage_target_is_a_buff_entity_modifier_type() -> None
     levels = [f"\tLevel:{i} 0.100000" for i in range(4)]
     good = ['buffEntityModifierType "EnergyDamageAsDamageTarget"', "value", *levels]
     found = _run("Example.entity", _buff_with_modifier(good))
-    assert [code for code, _ in found if code in (dg.V050, dg.V020)] == []
+    assert [code for code, _ in found if code in (dg.V05.code, dg.V02.code)] == []
     bad = ['buffEntityModifierType "EnergyDamageAsDamageNowhere"', "value", *levels]
     codes = {code for code, _ in _run("Example.entity", _buff_with_modifier(bad))}
-    assert dg.V050 in codes
+    assert dg.V05.code in codes
 
 
 def test_smuggler_is_a_linked_planet_upgrade_type() -> None:

@@ -84,7 +84,7 @@ class Diagnostic:
         file: Path of the file the finding belongs to.
         range: Zero-based range of the offending text.
         severity: Error, warning or info.
-        code: Stable code such as ``SOASE-V020``.
+        code: Stable code such as ``SOASE-V02``.
         message: Human-readable message.
         data: Optional payload for quick fixes or Layer information.
     """

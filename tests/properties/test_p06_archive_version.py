@@ -17,6 +17,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from tests.strategies.trees import GenNode, render_tree, trees
 
+from soase_validator.engine.diagnostics import P02, P03, P04
 from soase_validator.engine.model import Severity
 from soase_validator.engine.parser import parse
 from soase_validator.engine.versions import (
@@ -55,20 +56,20 @@ def _with_version(tree: list[GenNode], header: str, value_text: str | None) -> s
 
 
 def _version_diags(text: str, known: GameVersion | None) -> list:
-    """Parse text and return the P004 Diagnostics.
+    """Parse text and return the archive version Diagnostics.
 
     Args:
         text: File text.
         known: The project's Game Version, or None.
 
     Returns:
-        The ``SOASE-P004`` Diagnostics.
+        The ``SOASE-P02`` and ``SOASE-P03`` Diagnostics.
 
     Raises:
         None.
     """
     parsed = parse(text, game_version=known)
-    return [d for d in parsed.diagnostics if d.code == "SOASE-P004"]
+    return [d for d in parsed.diagnostics if d.code in (P02.code, P03.code)]
 
 
 @settings(max_examples=100, deadline=None)
@@ -91,7 +92,7 @@ def test_txt_files_never_get_version_diagnostics(
         None.
 
     Raises:
-        AssertionError: If any P004 is produced.
+        AssertionError: If any version Diagnostic is produced.
     """
     assert _version_diags(_with_version(tree, "TXT", value), known) == []
 
@@ -101,7 +102,7 @@ def test_txt_files_never_get_version_diagnostics(
 def test_txt2_non_integer_version_is_error(
     tree: list[GenNode], value: str, known: GameVersion | None
 ) -> None:
-    """A non-integer version in a TXT2 file gives a P004 error.
+    """A non-integer version in a TXT2 file gives a P02 error.
 
     Args:
         tree: Generated body tree.
@@ -112,15 +113,15 @@ def test_txt2_non_integer_version_is_error(
         None.
 
     Raises:
-        AssertionError: If no error P004 is produced.
+        AssertionError: If no error P02 is produced.
     """
     parsed = parse(_with_version(tree, "TXT2", value), game_version=known)
-    # Values that parse (decimals, booleans, strings, lists, no value) give P004;
-    # unparseable text is rejected by the tolerant parser with P002 instead.
+    # Values that parse (decimals, booleans, strings, lists, no value) give P02;
+    # unparseable text is rejected by the tolerant parser with P04 instead.
     on_line = [d for d in parsed.diagnostics if d.range.start.line == 1]
     assert on_line
-    assert all(d.severity is Severity.ERROR for d in on_line)
-    assert {d.code for d in on_line} <= {"SOASE-P002", "SOASE-P004"}
+    assert all(d.severity is P02.severity for d in on_line)
+    assert {d.code for d in on_line} <= {P04.code, P02.code}
 
 
 @settings(max_examples=100, deadline=None)
@@ -132,7 +133,7 @@ def test_txt2_non_integer_version_is_error(
 def test_txt2_integer_version_known_or_unknown(
     tree: list[GenNode], version: int, known: GameVersion
 ) -> None:
-    """An unknown or newer integer gives one informational P004; otherwise none.
+    """An unknown or newer integer gives one P03 warning; otherwise none.
 
     Args:
         tree: Generated body tree.
@@ -151,7 +152,8 @@ def test_txt2_integer_version_known_or_unknown(
         assert diags == []
     else:
         assert len(diags) == 1
-        assert diags[0].severity is Severity.INFO
+        assert diags[0].code == P03.code
+        assert diags[0].severity is P03.severity
         # No error-level Diagnostic arises from the version line itself.
         assert all(d.severity is not Severity.ERROR for d in diags)
 
@@ -171,6 +173,6 @@ def test_txt2_integer_version_without_game_version_is_silent(
         None.
 
     Raises:
-        AssertionError: If any P004 is produced.
+        AssertionError: If any version Diagnostic is produced.
     """
     assert _version_diags(_with_version(tree, "TXT2", str(version)), None) == []

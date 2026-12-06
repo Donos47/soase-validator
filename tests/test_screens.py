@@ -76,9 +76,9 @@ def test_screen_is_selected_by_file_name_ignoring_case() -> None:
     assert _check(_GOOD, "demo.WINDOW") == []
 
 
-def test_file_name_without_a_screen_definition_is_an_error() -> None:
+def test_file_name_without_a_screen_definition_is_a_warning() -> None:
     found = _check(_GOOD, "Other.window")
-    assert [(d.code, d.severity) for d in found] == [(dg.V090, Severity.ERROR)]
+    assert [(d.code, d.severity) for d in found] == [(dg.V09.code, dg.V09.severity)]
     assert found[0].range.start.line == 0
     assert "Other.window" in found[0].message
 
@@ -89,40 +89,40 @@ def test_extension_without_screens_is_not_validated() -> None:
 
 def test_unknown_key_is_an_error() -> None:
     found = _check(_GOOD + "extra 1\n")
-    assert [(d.code, d.severity) for d in found] == [(dg.V020, Severity.ERROR)]
+    assert [(d.code, d.severity) for d in found] == [(dg.V02.code, Severity.ERROR)]
 
 
 def test_unknown_block_is_reported_once_and_not_entered() -> None:
     found = _check(_GOOD + "ghost\n\tarea [0]\n\tother 1\n")
-    assert [d.code for d in found] == [dg.V020]
+    assert [d.code for d in found] == [dg.V02.code]
     assert "ghost" in found[0].message
 
 
 def test_key_at_another_header_path_is_an_error_naming_its_path() -> None:
     nested = _GOOD.replace("\tgap 4\n", '\tgap 4\n\ttip "b"\n')
     found = _check(nested)
-    assert [(d.code, d.severity) for d in found] == [(dg.V020, Severity.ERROR)]
+    assert [(d.code, d.severity) for d in found] == [(dg.V02.code, Severity.ERROR)]
     assert "the top level" in found[0].message
     one_level_up = _GOOD.replace("\tgap 4\n", "gap 4\n")
     found = _check(one_level_up)
-    assert [d.code for d in found] == [dg.V020]
+    assert [d.code for d in found] == [dg.V02.code]
     assert "box" in found[0].message
 
 
 def test_omitted_key_is_a_warning_on_its_block() -> None:
     top = _check(_GOOD.replace('tip "a"\n', ""))
     assert [(d.code, d.severity, d.range.start.line) for d in top] == [
-        (dg.V040, Severity.WARNING, 0)
+        (dg.V04.code, Severity.WARNING, 0)
     ]
     inner = _check(_GOOD.replace("\tarea [0, 1, 2, 3]\n", ""))
     assert [(d.code, d.severity, d.range.start.line) for d in inner] == [
-        (dg.V040, Severity.WARNING, 3)
+        (dg.V04.code, Severity.WARNING, 3)
     ]
 
 
 def test_omitted_block_is_a_warning() -> None:
     found = _check('TXT\nsize [10, 20]\ntip "a"\n')
-    assert [(d.code, d.severity) for d in found] == [(dg.V040, Severity.WARNING)]
+    assert [(d.code, d.severity) for d in found] == [(dg.V04.code, Severity.WARNING)]
     assert "box" in found[0].message
 
 
@@ -144,10 +144,10 @@ def test_optional_key_may_be_omitted() -> None:
     ],
 )
 def test_wrong_value_shape_is_an_error(bad: str) -> None:
-    found = [d for d in _check(bad) if d.code not in {dg.P003, dg.V040}]
+    found = [d for d in _check(bad) if d.code not in {dg.P05.code, dg.V04.code}]
     assert found
-    assert {d.code for d in found} <= {dg.V050, dg.V020}
-    assert dg.V050 in {d.code for d in found}
+    assert {d.code for d in found} <= {dg.V05.code, dg.V02.code}
+    assert dg.V05.code in {d.code for d in found}
 
 
 def test_repeated_keys_and_any_order_are_accepted() -> None:
@@ -161,13 +161,13 @@ def test_archive_version_of_a_txt2_file_is_accepted() -> None:
 
 def test_keyless_row_is_an_error() -> None:
     found = _check(_GOOD + "[ 1, 2 ]\n")
-    assert [d.code for d in found] == [dg.V020]
+    assert [d.code for d in found] == [dg.V02.code]
 
 
 def test_screen_without_extension_is_a_load_warning() -> None:
     bad = {"name": "S", "screen": "demo", "children": []}
     registry = load_registry_from_texts({"w.json": json.dumps({"structures": [bad]})})
-    assert [w.code for w in registry.warnings] == [dg.D001]
+    assert [w.code for w in registry.warnings] == [dg.D01.code]
     assert registry.structure("S") is None
 
 
@@ -175,7 +175,7 @@ def test_two_structures_for_one_screen_are_a_load_warning() -> None:
     first = {"name": "A", "extension": ".window", "screen": "demo", "children": []}
     second = {"name": "B", "extension": ".window", "screen": "DEMO", "children": []}
     registry = load_registry_from_texts({"w.json": json.dumps({"structures": [first, second]})})
-    assert [w.code for w in registry.warnings] == [dg.D001]
+    assert [w.code for w in registry.warnings] == [dg.D01.code]
     assert registry.structure_for_screen(".window", "demo") is registry.structure("A")
 
 
@@ -324,7 +324,7 @@ def test_every_bundled_screen_rejects_a_key_moved_to_another_header_path() -> No
         header = lines.index(block.name)
         moved = [*lines[: header + 1], f"\t{top.name} {_sample(top)}", *lines[header + 1 :]]
         found = _check("TXT\n" + "\n".join(moved) + "\n", f"{structure.screen}.window", registry)
-        assert [d.code for d in found] == [dg.V020], structure.name
+        assert [d.code for d in found] == [dg.V02.code], structure.name
         assert found[0].severity is Severity.ERROR
         checked += 1
     assert checked
@@ -332,7 +332,7 @@ def test_every_bundled_screen_rejects_a_key_moved_to_another_header_path() -> No
 
 def test_bundled_window_file_name_without_a_definition_is_an_error() -> None:
     found = _check("TXT\n", "NoSuchScreen.window", load_registry())
-    assert [d.code for d in found] == [dg.V090]
+    assert [d.code for d in found] == [dg.V09.code]
 
 
 def test_facade_validates_window_files_by_name(tmp_path: Path) -> None:
@@ -348,7 +348,7 @@ def test_facade_validates_window_files_by_name(tmp_path: Path) -> None:
     other = tmp_path / "Other.window"
     other.write_text(_GOOD, encoding="utf-8", newline="\n")
     assert engine.validate_file(good) == []
-    assert [d.code for d in engine.validate_file(other)] == [dg.V090]
+    assert [d.code for d in engine.validate_file(other)] == [dg.V09.code]
 
 
 _STEAM_OPTIONAL = (
@@ -386,4 +386,4 @@ def test_steam_main_menu_screen_still_requires_the_other_keys() -> None:
     registry = load_registry()
     text = "TXT\n" + "\n".join(_steam_lines(("backdrop",))) + "\n"
     found = _check(text, "SteamMainMenuScreen.window", registry)
-    assert [d.code for d in found] == [dg.V040]
+    assert [d.code for d in found] == [dg.V04.code]

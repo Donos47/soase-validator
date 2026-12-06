@@ -15,7 +15,7 @@ from soase_validator.engine.chain import (
     resolve_chain,
 )
 from soase_validator.engine.config import ManifestPrefs, ResolvedSettings
-from soase_validator.engine.diagnostics import C010, C020
+from soase_validator.engine.diagnostics import C01, C02
 from soase_validator.engine.primitives import NumericPrefs
 from soase_validator.engine.versions import DEFAULT_REBELLION, GameVersion
 
@@ -107,9 +107,14 @@ def test_extends_cycle_is_reported_once(tmp_path: Path) -> None:
     _mod(a, [str(b)])
     _mod(b, [str(a)])
     chain = resolve_chain(_settings((str(a),), (), game))
-    cycles = [p for p in chain.problems if p.code == C010]
+    cycles = [p for p in chain.problems if p.code == C01.code]
     assert len(cycles) == 1
     assert str(a) in cycles[0].message and str(b) in cycles[0].message
+    assert cycles[0].message.startswith("Layer cycle: ")
+    assert cycles[0].message.endswith(
+        '. Each Layer\'s soase.json "extends" points back to a Layer already in the chain. '
+        'The repeat is ignored. Remove one "extends" entry to break the loop.'
+    )
     assert set(_names(chain)) == {"game", "a", "b"}
 
 
@@ -127,7 +132,7 @@ def test_undefined_alias_is_missing_and_incomplete(tmp_path: Path) -> None:
     chain = resolve_chain(_settings(("@nope",), (), game))
     assert chain.layers[-1].status == "missing"
     assert not chain.complete
-    assert any(p.code == C020 and "@nope" in p.message for p in chain.problems)
+    assert any(p.code == C02.code and "@nope" in p.message for p in chain.problems)
 
 
 def test_missing_layer_warns_once_and_chain_continues(tmp_path: Path) -> None:
@@ -135,7 +140,7 @@ def test_missing_layer_warns_once_and_chain_continues(tmp_path: Path) -> None:
     gone = tmp_path / "gone"
     chain = resolve_chain(_settings((str(gone),), (), game))
     assert [layer.status for layer in chain.layers] == ["ok", "missing"]
-    warnings = [p for p in chain.problems if p.code == C020]
+    warnings = [p for p in chain.problems if p.code == C02.code]
     assert len(warnings) == 1 and str(gone) in warnings[0].message
     assert not chain.complete
 
@@ -148,7 +153,7 @@ def test_game_root_without_game_data_is_unusable(tmp_path: Path) -> None:
     assert chain.layers[0].kind == "game"
     assert chain.layers[0].status == "unusable"
     assert not chain.complete
-    assert [p.code for p in chain.problems] == [C020]
+    assert [p.code for p in chain.problems] == [C02.code]
 
 
 def test_no_game_layer_with_ok_mods_is_complete(tmp_path: Path) -> None:
@@ -232,7 +237,7 @@ def test_malformed_extends_is_reported(tmp_path: Path) -> None:
     (bad / "soase.json").write_text('{"extends": "x"}', encoding="utf-8")
     chain = resolve_chain(_settings((str(bad),), (), game))
     assert _names(chain) == ["game", "bad"]
-    assert any(p.code == C020 and "extends" in p.message for p in chain.problems)
+    assert any(p.code == C02.code and "extends" in p.message for p in chain.problems)
 
 
 def test_enabled_mods_file_is_ignored(tmp_path: Path) -> None:

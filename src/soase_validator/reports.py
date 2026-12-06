@@ -5,7 +5,7 @@ were validated. It is built from the per-file results of the Engine and is
 written as JSON or text. This module holds no MCP SDK code.
 
 A result entry counts as a validated file unless it carries a
-``SOASE-C050`` Diagnostic: that code marks a file, or a directory, outside
+``SOASE-C05`` Diagnostic: that code marks a file, or a directory, outside
 every Mod Root that was not validated. Its Diagnostic is still a finding.
 """
 
@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from soase_validator.engine.diagnostics import C050
+from soase_validator.engine.diagnostics import C05
 from soase_validator.engine.model import Diagnostic, Severity
 
 TOP_FILE_LIMIT = 10
@@ -84,7 +84,7 @@ def build_report(results: Mapping[Path, Sequence[Diagnostic]]) -> Report:
     by_code: dict[str, int] = {}
     validated = 0
     for path, found in results.items():
-        if not any(item.code == C050 for item in found):
+        if not any(item.code == C05.code for item in found):
             validated += 1
         if not found:
             continue

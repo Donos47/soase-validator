@@ -1,0 +1,27 @@
+{
+    "id":  "FEAT-002",
+    "type":  "docs",
+    "description":  "Apply the new codes to docs, specs, steering, PROVENANCE.json and the VS Code extension, add the 0.3.5 \"Changed\" sections to both READMEs, and add tests/test_code_catalogue.py as the drift test comparing the README table, text files and extension against CODE_CATALOGUE. Also edits the root README.md: replaces the five parser rows of the Diagnostic codes table with P01..P05 and changes the manifest.unreferencedSeverity default row to error; the changelog marks the renumbering as a breaking change (old codes stop working, no aliases). Depends on FEAT-001. Steps 6-8 of plan.md; plan.md Maintainer decisions override this file.",
+    "status":  "completed",
+    "steps":  [
+                  "Map the 26 old codes (old P004 by hand: P02 or P03) in .kiro/specs/**, .kiro/steering/product.md and tech.md (do not change task statuses), PROVENANCE.json (7 hits, in place), root README.md outside the table and outside historic changelog entries, vscode-extension/README.md outside the changelog; update the design.md golden paragraph (baseline counts error and warning findings, R01 stays baselined as a warning) and the diagnostics.py description.",
+                  "Add a \"Changed\" subsection to the existing 0.3.5 entry of README.md and vscode-extension/README.md: BREAKING renumbering (old codes stop working, no aliases), five parser codes, seven severity changes, manifest.unreferencedSeverity default now error, C01 title and message change, compact old-to-new mapping (26 old codes), note that old disabledCodes entries no longer match. Keep the Added file-icon item. Do not touch entries below 0.3.5. Do not change versions.",
+                  "Update vscode-extension/package.json setting descriptions (lines ~126,141,149,157,162,167) vscode-extension/test/stub/stub-constants.ts (SOASE-M01), and the manifest.unreferencedSeverity default in package.json if it documents one.",
+                  "Add tests/test_code_catalogue.py: README table (27 rows) equals catalogue rows; every SOASE- token in listed text files is a catalogue code; no old-shape token; no SOASE- literal in src/tests/tools outside diagnostics.py and the test; catalogue self-checks. Prove it fails on a temporary edit, then restore.",
+                  "Run ruff, pytest, and from vscode-extension/ npm run compile, lint, test, package. Commit docs, extension and test as separate Conventional Commits with explicit paths; README.md keeps the maintainer\u0027s table edit except the five parser rows replaced per decision 1."
+              ],
+    "acceptance_criteria":  [
+                                "git grep for old three-digit codes finds only historic changelog entries, the new mapping, and pyproject D103.",
+                                "tests/test_code_catalogue.py passes and fails when a table row or stub code is altered.",
+                                "ruff, pytest and extension compile, lint, test pass; .vsix 0.3.5 rebuilt; no version number changed; no BOM or line-ending churn in git diff.",
+                                "findings records anything that could not be run."
+                            ],
+    "verification":  [
+                         "uv run ruff check",
+                         "uv run ruff format --check",
+                         "uv run pytest -q",
+                         "cd vscode-extension; npm run compile; npm run lint; npm run test; npm run package"
+                     ],
+    "blocked_reason":  null,
+    "findings":  "Commits: 2348976 docs, 993369f feat(vscode), 6a430a8 test. Spec documents under .kiro/specs (soase-validator, vscode-extension, planned-enhancements) were NOT changed, per maintainer instruction: they still contain old codes, the old P004 text and the old golden-test description (design.md says the baseline counts error findings only; decision 3 wants errors and warnings). The drift test does not scan .kiro/specs. Steering product.md and tech.md, PROVENANCE.json (13 hits mapped in place), README.md (outside table and history; P01..P05 rows; M02 default error; 0.3.5 Changed section), vscode-extension/README.md (same Changed section) and package.json/stub-constants.ts were updated. package.json documents no default for manifest.unreferencedSeverity, so none changed. Verification: ruff check, ruff format --check pass; pytest 1404 passed, 6 skipped, 4 failed (p09 x2, p11 x2, same as on 6459041, not caused by this work); extension compile, lint, test, package pass (0.3.5 vsix rebuilt). tests/test_code_catalogue.py fails when a README row severity or the stub code is altered (tried, restored). No emit-site severity differences beyond FEAT-001\u0027s: screens V04 emitted as warning (catalogue error), M02 follows manifest.unreferencedSeverity. Open items: (1) CLI and audit exit status ignore warnings (not decided). (2) Spec docs still describe old codes; maintainer may want a note or leave as history. (3) README \u0027Future improvements\u0027 still lists \u0027Review and revise Diagnostic code severities, numbering and descriptions\u0027, now done; left as is. (4) design.md still says \u0027SOASE-C001\u0027 for invalid soase.json (a non-catalogue legacy code; unchanged). Not run: pytest golden test was part of the full run with SOASE_REFERENCE_ROOT_REBELLION_198 set; the 6 skips are unaudited versions."
+}

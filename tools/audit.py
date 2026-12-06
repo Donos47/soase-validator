@@ -48,7 +48,7 @@ from pathlib import Path
 from typing import Any
 
 from soase_validator.engine.config import ENV_REFERENCE_ROOT_PREFIX
-from soase_validator.engine.diagnostics import V010, V020, V050
+from soase_validator.engine.diagnostics import V01, V02, V05
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.layercache import LayerCache
 from soase_validator.engine.model import Diagnostic, Range, Severity
@@ -199,7 +199,7 @@ def _needs_text(diagnostic: Diagnostic) -> bool:
         True for an unknown key, an unknown entity type or a rejected
         enumeration value.
     """
-    return diagnostic.code in (V010, V020) or _enum_key(diagnostic) is not None
+    return diagnostic.code in (V01.code, V02.code) or _enum_key(diagnostic) is not None
 
 
 def _enum_key(diagnostic: Diagnostic) -> str | None:
@@ -211,7 +211,7 @@ def _enum_key(diagnostic: Diagnostic) -> str | None:
     Returns:
         The key, or None when the Diagnostic is not an enumeration failure.
     """
-    if diagnostic.code != V050:
+    if diagnostic.code != V05.code:
         return None
     found = _ENUM_MESSAGE.match(diagnostic.message)
     return found.group("key") if found else None
@@ -264,11 +264,11 @@ def _signature(diagnostic: Diagnostic, lines: Sequence[str]) -> tuple[str, ...]:
         rejected enumeration value or entity type, otherwise ``("message",
         code, message)`` with digit runs replaced by ``#``.
     """
-    if diagnostic.code == V020:
+    if diagnostic.code == V02.code:
         key = _slice(lines, diagnostic.range)
         if key:
             return ("key", key)
-    elif diagnostic.code == V010:
+    elif diagnostic.code == V01.code:
         value = _slice(lines, diagnostic.range)
         if value:
             return ("value", "entityType", value)

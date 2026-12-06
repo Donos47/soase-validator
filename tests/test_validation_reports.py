@@ -13,6 +13,7 @@ from mcp.client import Client
 from mcp.shared.exceptions import MCPError
 
 from soase_validator.cli.main import main
+from soase_validator.engine.diagnostics import C05, V02
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.layercache import LayerCache
 from soase_validator.engine.registry import load_registry_from_texts
@@ -80,7 +81,7 @@ def test_json_report_lists_only_files_with_findings(
     assert data["files_with_findings"] == 2
     assert set(data["files"]) == {str(project / "bad.foo"), str(project / "worse.foo")}
     assert data["counts"] == {"error": 3, "warning": 0, "info": 0}
-    assert data["by_code"] == {"SOASE-V020": 3}
+    assert data["by_code"] == {V02.code: 3}
     assert set(data["files"][str(project / "bad.foo")][0]) >= {"line", "column", "end_line"}
     assert capsys.readouterr().out.strip() == (
         f"3 files validated, 3 errors, 0 warnings, 0 info; report: {report}"
@@ -97,7 +98,7 @@ def test_text_report_has_lines_and_a_summary(
 
     lines = report.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 4
-    assert lines[0].startswith(f"{project / 'bad.foo'}:2:1: error SOASE-V020 ")
+    assert lines[0].startswith(f"{project / 'bad.foo'}:2:1: error {V02.code} ")
     assert lines[-1] == "3 files validated, 3 errors, 0 warnings, 0 info"
     captured = capsys.readouterr()
     assert captured.out.count("\n") == 1
@@ -177,7 +178,7 @@ def test_a_file_outside_every_mod_root_is_a_finding_but_not_validated(tmp_path: 
     data = json.loads(report.read_text(encoding="utf-8"))
     assert code == 0
     assert data["files_validated"] == 0
-    assert data["by_code"] == {"SOASE-C050": 1}
+    assert data["by_code"] == {C05.code: 1}
     assert data["counts"]["warning"] == 1
 
 
@@ -210,7 +211,7 @@ def test_mcp_summary_fields_and_top_files(tmp_path: Path) -> None:
         "files_validated": 3,
         "files_with_findings": 2,
         "counts": {"error": 3, "warning": 0, "info": 0},
-        "by_code": {"SOASE-V020": 3},
+        "by_code": {V02.code: 3},
         "top_files": [
             {"file": str(project / "worse.foo"), "count": 2},
             {"file": str(project / "bad.foo"), "count": 1},

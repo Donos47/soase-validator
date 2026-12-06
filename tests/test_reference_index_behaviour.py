@@ -110,7 +110,7 @@ def test_incomplete_chain_notice_names_each_missing_layer_and_how_to_configure(
     assert not chain.complete
     assert len(notice) == 1
     only = notice[0]
-    assert only.code == dg.C030 and only.severity is Severity.INFO
+    assert only.code == dg.C03.code and only.severity is Severity.INFO
     assert f"gone is missing ({gone})" in only.message
     assert "not-game" not in only.message
     assert CONFIGURATION_HINT in only.message
@@ -161,8 +161,8 @@ def test_nonexistent_layer_gives_one_warning_naming_the_path_and_chain_continues
     project = _layer(tmp_path / "project", "ModBrush")
     chain = resolve_chain(_settings((gone, parent), (project,)))
 
-    assert [p.code for p in chain.problems] == [dg.C020]
-    assert dg.CODE_CATALOGUE[dg.C020].severity is Severity.WARNING
+    assert [p.code for p in chain.problems] == [dg.C02.code]
+    assert dg.CODE_CATALOGUE[dg.C02.code].severity is Severity.WARNING
     assert chain.problems[0].path == gone
     assert "gone" in chain.problems[0].message and str(gone) in chain.problems[0].message
     assert [layer.status for layer in chain.layers] == ["missing", "ok", "ok"]
@@ -177,7 +177,7 @@ def test_reference_root_that_is_not_game_data_gives_one_warning_and_is_unusable(
     project = _layer(tmp_path / "project", "ModBrush")
     chain = resolve_chain(_settings((), (project,), root))
 
-    assert [p.code for p in chain.problems] == [dg.C020]
+    assert [p.code for p in chain.problems] == [dg.C02.code]
     assert chain.problems[0].path == root
     assert "unusable" in chain.problems[0].message
     assert chain.layers[0].kind == "game" and chain.layers[0].status == "unusable"
@@ -257,7 +257,7 @@ def test_damaged_cache_file_is_replaced_and_references_still_resolve(
     index = _index(chain, LayerCache(cache_dir))
 
     assert _validate(index, "parentbrush") == []
-    assert [d.code for d in _validate(index, "Gone")] == [dg.R010]
+    assert [d.code for d in _validate(index, "Gone")] == [dg.R01.code]
     for file in files:
         assert json.loads(file.read_text(encoding="utf-8"))["schema"] == SCHEMA_VERSION
 
@@ -288,7 +288,7 @@ def test_no_reference_root_project_only_chain_is_complete_and_reports_unresolved
     assert _notice(chain, settings) == []
     assert _validate(index, "modbrush") == []
     unresolved = _validate(index, "Gone")
-    assert [d.code for d in unresolved] == [dg.R010]
+    assert [d.code for d in unresolved] == [dg.R01.code]
     assert "Brush" in unresolved[0].message and "Gone" in unresolved[0].message
 
 
@@ -305,7 +305,7 @@ def test_no_reference_root_with_declared_usable_layers_resolves_against_them(
     assert _notice(chain, settings) == []
     assert _validate(index, "ParentBrush") == []
     assert _validate(index, "ModBrush") == []
-    assert [d.code for d in _validate(index, "Gone")] == [dg.R010]
+    assert [d.code for d in _validate(index, "Gone")] == [dg.R01.code]
 
 
 def test_no_reference_root_and_no_layers_at_all_is_complete_with_no_notice() -> None:
@@ -372,7 +372,7 @@ def test_scenario_definition_names_resolve_in_every_file_type(tmp_path: Path) ->
 
     for suffix in (".galaxy", ".other"):
         assert _galaxy_diagnostics(index, "", 'TXT\nplanetType "DESERT"\n', suffix) == []
-        assert _galaxy_diagnostics(index, "", 'TXT\nplanetType "Gone"\n', suffix) == [dg.R010]
+        assert _galaxy_diagnostics(index, "", 'TXT\nplanetType "Gone"\n', suffix) == [dg.R01.code]
     assert _galaxy_diagnostics(index, "", 'TXT\ntemplateRef "common"\n', ".galaxy") == []
 
 
@@ -384,12 +384,12 @@ def test_names_declared_in_a_galaxy_file_resolve_only_inside_that_file(tmp_path:
     )
 
     assert _galaxy_diagnostics(index, "", declared, ".galaxy") == []
-    assert _galaxy_diagnostics(index, "", 'TXT\nplanetType "Mine"\n', ".galaxy") == [dg.R010]
+    assert _galaxy_diagnostics(index, "", 'TXT\nplanetType "Mine"\n', ".galaxy") == [dg.R01.code]
     assert _galaxy_diagnostics(index, "", 'TXT\ntemplateRef "LocalTemplate"\n', ".galaxy") == [
-        dg.R010
+        dg.R01.code
     ]
     other = 'TXT\nplanetType "Mine"\nplayer\n\tdesignName "Mine"\n'
-    assert _galaxy_diagnostics(index, "", other, ".other") == [dg.R010]
+    assert _galaxy_diagnostics(index, "", other, ".other") == [dg.R01.code]
 
 
 def test_names_declared_in_a_galaxy_file_are_not_asked_of_the_lookup(tmp_path: Path) -> None:

@@ -8,6 +8,7 @@ import pytest
 from lsprotocol import types
 from pygls.uris import from_fs_path, to_fs_path
 
+from soase_validator.engine.diagnostics import V02
 from soase_validator.engine.manifests import ManifestEdit
 from soase_validator.engine.model import Diagnostic, Position, Range, Severity
 from soase_validator.lsp.server import (
@@ -35,11 +36,11 @@ def test_diagnostic_conversion_keeps_zero_based_positions(
 ) -> None:
     """Severity maps one to one and positions are not shifted."""
     source = Diagnostic(
-        Path("a.entity"), Range(Position(2, 3), Position(2, 9)), severity, "SOASE-V020", "bad"
+        Path("a.entity"), Range(Position(2, 3), Position(2, 9)), severity, V02.code, "bad"
     )
     result = to_lsp_diagnostic(source)
     assert result.severity == expected
-    assert result.code == "SOASE-V020"
+    assert result.code == V02.code
     assert (result.range.start.line, result.range.start.character) == (2, 3)
     assert (result.range.end.line, result.range.end.character) == (2, 9)
 

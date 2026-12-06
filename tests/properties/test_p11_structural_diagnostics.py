@@ -10,10 +10,10 @@ these for a file generated without those faults.
 
 Codes and locations, as emitted by ``engine/validator.py``:
 
-* ``SOASE-V040`` required field missing, on the key of the enclosing block,
+* ``SOASE-V04`` required field missing, on the key of the enclosing block,
   or on the header line (line 0) for the file root (Requirement 3.5);
-* ``SOASE-V020`` key not defined for the active Game Version, on the key;
-* ``SOASE-V030`` count differs from the number of repeats, or exceeds the
+* ``SOASE-V02`` key not defined for the active Game Version, on the key;
+* ``SOASE-V03`` count differs from the number of repeats, or exceeds the
   ``limit``, on the count line (a count that is both wrong and over the
   limit yields both).
 
@@ -31,7 +31,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from tests.strategies.definitions import VERSION_GATES
 
-from soase_validator.engine.diagnostics import V020, V030, V040
+from soase_validator.engine.diagnostics import V02, V03, V04
 from soase_validator.engine.model import Diagnostic, Severity
 from soase_validator.engine.parser import parse
 from soase_validator.engine.registry import load_registry_from_texts
@@ -108,9 +108,9 @@ def _cases(draw: st.DrawFn):
         if present:
             lines.append(f"f{i} 1")
             if not allowed:
-                expected.append((V020, len(lines) - 1, 0, len(lines) - 1, 1 + len(str(i))))
+                expected.append((V02.code, len(lines) - 1, 0, len(lines) - 1, 1 + len(str(i))))
         elif allowed and req:
-            expected.append((V040, 0, 0, 0, len(_HEADER)))
+            expected.append((V04.code, 0, 0, 0, len(_HEADER)))
 
     iter_allowed = gate_allows(iter_gate, version)
     has_count = draw(st.booleans())
@@ -123,17 +123,17 @@ def _cases(draw: st.DrawFn):
         lines.extend("w 1" for _ in range(repeats))
         if not iter_allowed:
             # Neither the count line nor its repeats are defined for the version;
-            expected.append((V020, count_line, 0, count_line, len("wCount")))
+            expected.append((V02.code, count_line, 0, count_line, len("wCount")))
             expected.extend(
-                (V020, count_line + 1 + k, 0, count_line + 1 + k, 1) for k in range(repeats)
+                (V02.code, count_line + 1 + k, 0, count_line + 1 + k, 1) for k in range(repeats)
             )
         else:
             if limit is not None and count > limit:
-                expected.append((V030, count_line, 0, count_line, width))
+                expected.append((V03.code, count_line, 0, count_line, width))
             if count != repeats:
-                expected.append((V030, count_line, 0, count_line, width))
+                expected.append((V03.code, count_line, 0, count_line, width))
     elif iter_allowed and iter_required:
-        expected.append((V040, 0, 0, 0, len(_HEADER)))
+        expected.append((V04.code, 0, 0, 0, len(_HEADER)))
 
     return files, version, "\n".join(lines) + "\n", sorted(expected)
 
@@ -203,9 +203,9 @@ def _nested_files() -> dict[str, str]:
 
 
 def test_missing_required_in_block_is_reported_on_the_block_key() -> None:
-    """V040 for a nested block sits on the block's key, not the header."""
+    """V04 for a nested block sits on the block's key, not the header."""
     diags = _run(_nested_files(), "TXT\nblk\n", GameVersion.REBELLION_198)
-    assert [_where(d) for d in diags] == [(V040, 1, 0, 1, 3)]
+    assert [_where(d) for d in diags] == [(V04.code, 1, 0, 1, 3)]
 
 
 def test_nested_block_with_required_field_is_clean() -> None:
@@ -214,6 +214,6 @@ def test_nested_block_with_required_field_is_clean() -> None:
 
 
 def test_unknown_key_is_reported_on_the_key() -> None:
-    """V020 spans the key of a key the structure does not define."""
+    """V02 spans the key of a key the structure does not define."""
     diags = _run(_nested_files(), "TXT\nblk\n\tx 1\nzz 2\n", GameVersion.REBELLION_198)
-    assert [_where(d) for d in diags] == [(V020, 3, 0, 3, 2)]
+    assert [_where(d) for d in diags] == [(V02.code, 3, 0, 3, 2)]

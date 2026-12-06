@@ -51,9 +51,9 @@ def test_unlisted_project_entity_reports_m010_naming_file_manifest_and_layer(tmp
 
     found = manifest_check([_index(root)])
 
-    assert _codes(found) == [dg.M010]
+    assert _codes(found) == [dg.M01.code]
     diag = found[0]
-    assert diag.severity is Severity.ERROR
+    assert diag.severity is dg.M01.severity
     assert diag.file == root / "GameInfo" / "B.entity"
     assert "B.entity" in diag.message and "entity.manifest" in diag.message
     assert "Layer mod" in diag.message
@@ -84,7 +84,7 @@ def test_overlay_without_manifest_uses_lower_layer_manifest(tmp_path):
     assert governing is not None and governing.index.layer.name == "base"
 
     found = manifest_check(indexes)
-    assert _codes(found) == [dg.M010]
+    assert _codes(found) == [dg.M01.code]
     assert found[0].file == overlay / "GameInfo" / "extra.entity"
     assert "Layer base" in found[0].message
     assert "Add the entry to base's manifest." in found[0].message
@@ -100,7 +100,7 @@ def test_highest_layer_manifest_governs(tmp_path):
 
     found = manifest_check(indexes)
 
-    assert _codes(found) == [dg.M010]
+    assert _codes(found) == [dg.M01.code]
     assert "Layer overlay" in found[0].message
 
 
@@ -138,7 +138,7 @@ def test_galaxy_manifest_names_carry_no_extension(tmp_path):
 
     found = manifest_check([_index(root)])
 
-    assert _codes(found) == [dg.M010]
+    assert _codes(found) == [dg.M01.code]
     assert found[0].file.name == "beta.galaxy"
 
 
@@ -150,7 +150,7 @@ def test_brush_files_are_governed_by_extension(tmp_path):
 
     found = manifest_check([_index(root)])
 
-    assert _codes(found) == [dg.M010]
+    assert _codes(found) == [dg.M01.code]
     assert found[0].file.name == "b.brushes"
 
 
@@ -173,7 +173,7 @@ def test_window_manifests_govern_only_files_directly_in_window(
 
     found = manifest_check([_index(root)])
 
-    assert _codes(found) == [dg.M010]
+    assert _codes(found) == [dg.M01.code]
     assert found[0].file.name == f"a{extension}"
 
 
@@ -191,7 +191,7 @@ def test_skybox_manifest_governs_only_meshes_named_by_backdrop_data(tmp_path):
 
     found = manifest_check([_index(root)])
 
-    assert _codes(found) == [dg.M010]
+    assert _codes(found) == [dg.M01.code]
     assert found[0].file.name == "Sky2.MESH"
 
 
@@ -204,7 +204,7 @@ def test_skybox_names_come_from_lower_layer_data(tmp_path):
 
     found = manifest_check([_index(base, "mod"), _index(overlay)])
 
-    assert _codes(found) == [dg.M010]
+    assert _codes(found) == [dg.M01.code]
 
 
 def test_base_game_unlisted_names_are_not_reported(tmp_path, monkeypatch):
@@ -248,13 +248,13 @@ def test_listed_name_without_file_reports_m020_at_configured_severity(tmp_path):
     _write(root, "GameInfo/here.entity")
 
     default = manifest_check([_index(root)])
-    strict = manifest_check([_index(root)], ManifestPrefs(unreferenced_severity=Severity.ERROR))
+    quiet = manifest_check([_index(root)], ManifestPrefs(unreferenced_severity=Severity.INFO))
 
-    assert _codes(default) == [dg.M020]
-    assert default[0].severity is Severity.INFO
+    assert _codes(default) == [dg.M02.code]
+    assert default[0].severity is dg.M02.severity
     assert default[0].file == root / "entity.manifest"
     assert default[0].range.start.line == 2
-    assert strict[0].severity is Severity.ERROR
+    assert quiet[0].severity is Severity.INFO
 
 
 def test_m020_accepts_file_from_lower_layer_and_honours_exemptions(tmp_path):
@@ -290,7 +290,7 @@ def test_count_mismatch_reports_m030_on_count_line(tmp_path):
 
     found = manifest_check([_index(root)])
 
-    assert _codes(found) == [dg.M030]
+    assert _codes(found) == [dg.M03.code]
     assert found[0].severity is Severity.ERROR
     assert found[0].range.start.line == 1
 
@@ -302,7 +302,7 @@ def test_duplicate_name_reports_m040_as_info(tmp_path):
 
     found = manifest_check([_index(root)])
 
-    assert _codes(found) == [dg.M040]
+    assert _codes(found) == [dg.M04.code]
     assert found[0].severity is Severity.INFO
     assert found[0].range.start.line == 3
     assert "line 3" in found[0].message

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import re
 from pathlib import Path
 
 import pytest
@@ -28,22 +29,28 @@ def test_span_to_range_is_zero_based() -> None:
     assert Span(0, 1, 2, 3).to_range() == Range(Position(0, 1), Position(2, 3))
 
 
-def test_catalogue_contains_required_codes() -> None:
-    expected = {
-        "SOASE-P001", "SOASE-P002", "SOASE-P003", "SOASE-P004",
-        "SOASE-V010", "SOASE-V020", "SOASE-V030", "SOASE-V040",
-        "SOASE-V050", "SOASE-V060", "SOASE-V070", "SOASE-V080",
-        "SOASE-V090", "SOASE-V100",
-        "SOASE-R010",
-        "SOASE-C010", "SOASE-C020", "SOASE-C030", "SOASE-C040", "SOASE-C050",
-        "SOASE-M010", "SOASE-M020", "SOASE-M030", "SOASE-M040",
-        "SOASE-D001", "SOASE-X001",
-    }  # fmt: skip
-    assert set(dg.CODE_CATALOGUE) == expected
-    assert all(i.code.removeprefix("SOASE-")[0] == i.family for i in dg.CODE_CATALOGUE.values())
+def test_catalogue_indexes_every_code_constant() -> None:
+    assert len(dg.ALL_CODES) == 27
+    assert set(dg.CODE_CATALOGUE) == {info.code for info in dg.ALL_CODES}
+    assert len(dg.CODE_CATALOGUE) == len(dg.ALL_CODES)
+
+
+def test_catalogue_codes_are_letter_and_two_digits() -> None:
+    for code, info in dg.CODE_CATALOGUE.items():
+        assert re.fullmatch(r"SOASE-[PVRCMDX]\d{2}", code)
+        assert code.removeprefix("SOASE-")[0] == info.family
+        assert isinstance(info.severity, Severity)
+
+
+def test_make_diagnostic_uses_catalogue_severity_unless_overridden() -> None:
+    rng = Range(Position(0, 0), Position(0, 1))
+    found = dg.make_diagnostic(Path("a.entity"), rng, dg.R01, "msg")
+    assert (found.code, found.severity) == (dg.R01.code, dg.R01.severity)
+    forced = dg.make_diagnostic(Path("a.entity"), rng, dg.R01, "msg", severity=Severity.INFO)
+    assert forced.severity is Severity.INFO
 
 
 def test_filter_disabled_removes_only_disabled_codes() -> None:
-    items = [_diag(dg.V020), _diag(dg.C030), _diag(dg.V020)]
-    assert dg.filter_disabled(items, {dg.C030}) == [items[0], items[2]]
+    items = [_diag(dg.V02.code), _diag(dg.C03.code), _diag(dg.V02.code)]
+    assert dg.filter_disabled(items, {dg.C03.code}) == [items[0], items[2]]
     assert dg.filter_disabled(items, []) == items

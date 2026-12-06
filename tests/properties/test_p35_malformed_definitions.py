@@ -8,7 +8,7 @@ in: files that are not JSON, files with a non-object top level, malformed
 structures, nodes, element rules and enums, and dangling structure
 references. Loading must not raise, every valid structure, element rule and
 enum must still load equal to the model, and each problem must yield exactly
-one ``SOASE-D001`` warning naming the file and element.
+one ``SOASE-D01`` warning naming the file and element.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from tests.strategies.definitions import ENUMS_FILE, DefinitionSet, definitions, serialize
 
+from soase_validator.engine.diagnostics import D01
 from soase_validator.engine.registry import load_registry_from_texts
 
 _INVALID_JSON = st.sampled_from(["{", "not json", '{"structures": [', "", "{'a': 1}"])
@@ -95,7 +96,7 @@ def test_malformed_definitions_do_not_block_loading(
     with_dangling: bool,
     with_bad_enum: bool,
 ) -> None:
-    """Valid Definitions load intact and each problem yields one SOASE-D001.
+    """Valid Definitions load intact and each problem yields one SOASE-D01.
 
     Args:
         defs: Valid generated Definitions.
@@ -145,6 +146,6 @@ def test_malformed_definitions_do_not_block_loading(
     for enum in defs.enums:
         assert registry.enum(enum.name) == enum
 
-    assert all(w.code == "SOASE-D001" for w in registry.warnings)
+    assert all(w.code == D01.code for w in registry.warnings)
     reported = [(w.file, w.element) for w in registry.warnings]
     assert set(reported) == expected

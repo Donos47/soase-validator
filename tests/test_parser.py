@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from soase_validator.engine.diagnostics import P01, P02, P03, P04, P05
 from soase_validator.engine.parser import (
     BoolValue,
     ListValue,
@@ -48,34 +49,42 @@ def test_colon_key_and_mixed_indent_blocks() -> None:
 
 def test_missing_header_and_empty_file() -> None:
     p = parse("a 1\n")
-    assert [d.code for d in p.diagnostics] == ["SOASE-P001"]
+    assert [d.code for d in p.diagnostics] == [P01.code]
     assert p.diagnostics[0].range.start.line == 0 and p.nodes[0].key == "a"
-    assert _codes("") == ["SOASE-P001"]
+    assert _codes("") == [P01.code]
 
 
 def test_unterminated_quote_and_skipped_line() -> None:
     p = parse('TXT\na "oops\nb ???\nc 1\n')
-    assert _codes('TXT\na "oops\nb ???\nc 1\n') == ["SOASE-P003", "SOASE-P002"]
+    assert _codes('TXT\na "oops\nb ???\nc 1\n') == [P05.code, P04.code]
     assert p.nodes[0].value == StringValue("oops", terminated=False)
     assert [n.key for n in p.nodes] == ["a", "c"] and not p.complete
 
 
+def test_parser_diagnostics_carry_the_catalogue_severity() -> None:
+    found = parse('TXT\na "oops\nb ???\n').diagnostics
+    assert [(d.code, d.severity) for d in found] == [
+        (P05.code, P05.severity),
+        (P04.code, P04.severity),
+    ]
+
+
 def test_archive_version_checks() -> None:
     v198, v193 = GameVersion.REBELLION_198, GameVersion.REBELLION_193
-    # Unknown number and a number newer than the project: informational P004.
-    assert _codes("TXT2\nSinsArchiveVersion 999\n", game_version=v198) == ["SOASE-P004"]
-    assert _codes("TXT2\nSinsArchiveVersion 194\n", game_version=v193) == ["SOASE-P004"]
+    # Unknown number and a number newer than the project: P03.
+    assert _codes("TXT2\nSinsArchiveVersion 999\n", game_version=v198) == [P03.code]
+    assert _codes("TXT2\nSinsArchiveVersion 194\n", game_version=v193) == [P03.code]
     infos = parse("TXT2\nSinsArchiveVersion 999\n", game_version=v198).diagnostics
-    assert infos[0].severity == "info"
-    # Known and not newer than the project (backwards compatible): no P004.
+    assert infos[0].severity == P03.severity
+    # Known and not newer than the project (backwards compatible): no P03.
     for n in (185, 193, 194):
         assert _codes(f"TXT2\nSinsArchiveVersion {n}\n", game_version=v198) == []
     assert _codes("TXT2\nSinsArchiveVersion 193\n", game_version=v193) == []
     # No project version: the recognition check is skipped.
     assert _codes("TXT2\nSinsArchiveVersion 999\n") == []
     d = parse("TXT2\nSinsArchiveVersion 1.5\n").diagnostics[0]
-    assert d.severity == "error"
-    assert _codes("TXT\nSinsArchiveVersion xyz\n") == ["SOASE-P002"]
+    assert d.code == P02.code and d.severity == P02.severity
+    assert _codes("TXT\nSinsArchiveVersion xyz\n") == [P04.code]
     assert _codes("TXT\nversionNumber 193\n") == []
     assert _codes("TXT2\na 1\n") == []
 

@@ -22,9 +22,9 @@ from pathlib import Path
 
 from soase_validator.engine.chain import Chain, Layer
 from soase_validator.engine.config import DEFAULT_LANGUAGE
-from soase_validator.engine.diagnostics import C030
+from soase_validator.engine.diagnostics import C03, make_diagnostic
 from soase_validator.engine.layercache import LayerCache
-from soase_validator.engine.model import Diagnostic, Position, Range, Severity
+from soase_validator.engine.model import Diagnostic, Position, Range
 from soase_validator.engine.nameindex import (
     NAMED_KINDS,
     BuiltinToken,
@@ -301,7 +301,7 @@ def limited_checks_notice(
         suppressed: True when the notice is switched off by configuration.
 
     Returns:
-        One ``SOASE-C030`` Diagnostic at the start of the file, naming each
+        One ``SOASE-C03`` Diagnostic at the start of the file, naming each
         missing or unusable Layer and how to configure it; an empty list for
         a complete Chain or when suppressed.
     """
@@ -315,7 +315,7 @@ def limited_checks_notice(
         f"Unresolved references are not reported. {CONFIGURATION_HINT}."
     )
     start = Position(0, 0)
-    return [Diagnostic(file, Range(start, start), Severity.INFO, C030, message)]
+    return [make_diagnostic(file, Range(start, start), C03, message)]
 
 
 __all__ = [

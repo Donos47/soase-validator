@@ -15,7 +15,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from tests.strategies.trees import GenNode, headers, render_tree, separators, trees
 
-from soase_validator.engine.diagnostics import Diagnostic
+from soase_validator.engine.diagnostics import P04, P05, Diagnostic
 from soase_validator.engine.parser import Node, StringValue, Value, parse
 
 _GARBAGE = ["@@@", "12xyz", "[1, x]", "[1,2", "TRUEISH", "1.2.3", "{}", "-", "[1] 2"]
@@ -85,7 +85,7 @@ def test_every_garbage_text_is_unparseable_on_its_own() -> None:
     for garbage in _GARBAGE:
         for sep in ("\t", " "):
             result = parse(f"TXT\nBroken{sep}{garbage}\n")
-            assert [d.code for d in result.diagnostics] == ["SOASE-P002"], garbage
+            assert [d.code for d in result.diagnostics] == [P04.code], garbage
             assert result.nodes == [], garbage
 
 
@@ -99,7 +99,7 @@ def test_every_garbage_text_is_unparseable_on_its_own() -> None:
 def test_unparseable_line_is_skipped_and_neighbours_survive(
     nodes: list[GenNode], header: str, sep: str, data: st.DataObject
 ) -> None:
-    """A garbage line is reported (P002) and every other node is returned."""
+    """A garbage line is reported (P04.code) and every other node is returned."""
     flat = _flat_expected(nodes)
     idx = data.draw(st.integers(0, len(flat) - 1))
     garbage = data.draw(st.sampled_from(_GARBAGE))
@@ -110,7 +110,7 @@ def test_unparseable_line_is_skipped_and_neighbours_survive(
 
     result = parse("\n".join(lines))
 
-    assert "SOASE-P002" in _codes(result.diagnostics)
+    assert P04.code in _codes(result.diagnostics)
     assert _flat_parsed(result.nodes) == flat[:idx] + flat[idx + 1 :]
 
 
@@ -125,7 +125,7 @@ def test_unparseable_line_is_skipped_and_neighbours_survive(
 def test_unterminated_quote_is_recovered_and_neighbours_survive(
     nodes: list[GenNode], header: str, sep: str, tail: str, data: st.DataObject
 ) -> None:
-    """An unterminated quote is reported (P003) and all other nodes survive."""
+    """An unterminated quote is reported (P05.code) and all other nodes survive."""
     flat = _flat_expected(nodes)
     idx = data.draw(st.integers(0, len(flat) - 1))
     lines = render_tree(nodes, header, sep).split("\n")
@@ -135,7 +135,7 @@ def test_unterminated_quote_is_recovered_and_neighbours_survive(
 
     result = parse("\n".join(lines))
 
-    assert "SOASE-P003" in _codes(result.diagnostics)
+    assert P05.code in _codes(result.diagnostics)
     got = _flat_parsed(result.nodes)
     assert len(got) == len(flat)
     assert got[idx] == ("Broken", StringValue(tail.rstrip(), terminated=False))
@@ -167,5 +167,5 @@ def test_inserted_garbage_lines_never_raise_and_keep_all_nodes(
 
     result = parse("\n".join(lines))
 
-    assert "SOASE-P002" in _codes(result.diagnostics)
+    assert P04.code in _codes(result.diagnostics)
     assert _flat_parsed(result.nodes) == flat

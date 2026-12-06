@@ -17,7 +17,7 @@ from pathlib import Path
 from hypothesis import strategies as st
 
 from soase_validator.engine.chain import Chain, ChainProblem, Layer, LayerStatus
-from soase_validator.engine.diagnostics import C020
+from soase_validator.engine.diagnostics import C02
 from soase_validator.engine.refindex import VCS_DIRECTORIES, InMemoryFileSystem
 
 LAYER_ROOT = Path("synthetic-layers")
@@ -227,7 +227,7 @@ def chains(draw: st.DrawFn, *, complete: bool | None = None) -> GenChain:
         for relpath in gen.files:
             fs.add_file(gen.layer.path.joinpath(*relpath.split("/")), size=len(relpath))
     problems = tuple(
-        ChainProblem(C020, f"Layer {g.layer.name} is {g.layer.status}", g.layer.path)
+        ChainProblem(C02.code, f"Layer {g.layer.name} is {g.layer.status}", g.layer.path)
         for g in layers
         if g.layer.status != "ok"
     )

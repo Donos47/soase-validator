@@ -51,7 +51,7 @@ def _validate(text: str, *, defined: bool = False) -> list[str]:
     path = Path("a.galaxy")
     ctx = ValidationContext(load_registry(), VERSION, path, lookup=index)
     found = validate(parse(text, path), ctx)
-    return [d.code for d in found if d.code == dg.R010]
+    return [d.code for d in found if d.code == dg.R01.code]
 
 
 def _galaxy(type_: str, param: str, owner: str = "PlanetOwner") -> str:
@@ -67,18 +67,18 @@ def test_race_tokens_are_valid_as_a_quickstart_param(name: str) -> None:
 def test_race_tokens_are_unresolved_as_an_owner(name: str) -> None:
     text = _galaxy("PlanetOwnerIsRaceQuickStart", "Tech", owner=name)
 
-    assert _validate(text) == [dg.R010]
+    assert _validate(text) == [dg.R01.code]
 
 
 @pytest.mark.parametrize(
     "type_", ["PlanetOwnerIsRaceNormalStart", "PlanetOwnerIsMinorFactionWithFactionName"]
 )
 def test_race_tokens_are_unresolved_for_other_condition_types(type_: str) -> None:
-    assert _validate(_galaxy(type_, "Psi")) == [dg.R010]
+    assert _validate(_galaxy(type_, "Psi")) == [dg.R01.code]
 
 
 def test_other_names_stay_unresolved_as_a_quickstart_param() -> None:
-    assert _validate(_galaxy("PlanetOwnerIsRaceQuickStart", "Techs")) == [dg.R010]
+    assert _validate(_galaxy("PlanetOwnerIsRaceQuickStart", "Techs")) == [dg.R01.code]
 
 
 def test_race_tokens_are_unresolved_in_another_file_type() -> None:
@@ -91,7 +91,7 @@ def test_race_tokens_are_unresolved_in_another_file_type() -> None:
 
     found = validate(parse(text, path), ctx)
 
-    assert [d.code for d in found if d.code == dg.R010] == []
+    assert [d.code for d in found if d.code == dg.R01.code] == []
 
 
 def test_a_layer_design_of_the_same_name_still_resolves_and_is_tracked() -> None:
@@ -110,7 +110,7 @@ def test_a_layer_design_of_the_same_name_still_resolves_and_is_tracked() -> None
 
     found = validate(parse(_galaxy("PlanetOwnerIsRaceQuickStart", "Tech"), path), ctx)
 
-    assert [d.code for d in found if d.code == dg.R010] == []
+    assert [d.code for d in found if d.code == dg.R01.code] == []
     tech = [r for r in recorder.references if r.name == "tech"]
     assert [r.layer for r in tech] == [layer]
 
@@ -141,7 +141,7 @@ def test_reference_root_galaxy_design_names_resolve_but_undeclared_players(
         ctx = ValidationContext(registry, VERSION, path, lookup=index)
         found = validate(parse(file.read_text(encoding="utf-8", errors="replace"), path), ctx)
         unresolved += [
-            d.message for d in found if d.code == dg.R010 and "GalaxyDesign" in d.message
+            d.message for d in found if d.code == dg.R01.code and "GalaxyDesign" in d.message
         ]
 
     # Base game data: planets owned by players that no player block declares.

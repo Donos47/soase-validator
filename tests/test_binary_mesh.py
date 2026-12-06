@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from soase_validator.engine.diagnostics import C05
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.layercache import LayerCache
 
@@ -38,7 +39,7 @@ def test_binary_mesh_outside_mod_roots_gives_only_the_outside_warning(tmp_path: 
 
     found = _engine(tmp_path).validate_file(mesh)
 
-    assert [item.code for item in found] == ["SOASE-C050"]
+    assert [item.code for item in found] == [C05.code]
 
 
 BINARY_PARTICLES = {

@@ -38,7 +38,7 @@ def _mod(tmp_path: Path) -> tuple[Path, Path]:
 
 
 def _unknown_keys(codes: list[str]) -> int:
-    return codes.count(dg.V020)
+    return codes.count(dg.V02.code)
 
 
 def test_validate_file_checks_an_entity_file(tmp_path: Path) -> None:

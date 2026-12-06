@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -141,6 +142,7 @@ def _assert_parity(file: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str
     for item, source in zip(mcp, found, strict=True):
         lsp = to_lsp_diagnostic(source)
         assert item["code"] == lsp.code == source.code
+        assert re.fullmatch(r"SOASE-[PVRCMDX]\d{2}", item["code"])
         assert item["severity"] == source.severity.value
         assert lsp.severity == _LSP_SEVERITY[source.severity]
         assert item["message"] == lsp.message
@@ -162,8 +164,8 @@ def test_window_file_diagnostics_are_identical_in_all_front_ends(
 
     found = _engine(tmp_path).validate_file(flawed)
     assert {(d.code, d.severity) for d in found} == {
-        (dg.V020, Severity.ERROR),
-        (dg.V040, Severity.WARNING),
+        (dg.V02.code, Severity.ERROR),
+        (dg.V04.code, Severity.WARNING),
     }
     assert len(codes) == len(found)
 
@@ -174,7 +176,7 @@ def test_window_file_without_a_screen_definition_is_identical_in_all_front_ends(
     _screen, good = _window_sources()
     file = _write(_project(tmp_path), "NoSuchScreen.window", good)
 
-    assert _assert_parity(file, tmp_path, capsys) == [dg.V090]
+    assert _assert_parity(file, tmp_path, capsys) == [dg.V09.code]
 
 
 def test_player_themes_diagnostics_are_identical_in_all_front_ends(
@@ -191,8 +193,8 @@ def test_player_themes_diagnostics_are_identical_in_all_front_ends(
 
     found = _engine(tmp_path).validate_file(flawed)
     assert {(d.code, d.severity) for d in found} == {
-        (dg.V020, Severity.ERROR),
-        (dg.V040, Severity.WARNING),
+        (dg.V02.code, Severity.ERROR),
+        (dg.V04.code, Severity.WARNING),
     }
 
 
@@ -214,8 +216,8 @@ def test_research_mismatch_diagnostic_is_identical_in_all_front_ends(
 
     codes = _assert_parity(file, tmp_path, capsys)
 
-    assert dg.V100 in codes
-    found = [d for d in _engine(tmp_path).validate_file(file) if d.code == dg.V100]
+    assert dg.V10.code in codes
+    found = [d for d in _engine(tmp_path).validate_file(file) if d.code == dg.V10.code]
     assert [d.severity for d in found] == [Severity.INFO]
 
 
@@ -228,7 +230,7 @@ def test_unresolved_window_brush_is_identical_in_all_front_ends(
 
     codes = _assert_parity(file, tmp_path, capsys)
 
-    assert codes == [dg.R010]
+    assert codes == [dg.R01.code]
     (found,) = _engine(tmp_path).validate_file(file)
-    assert found.severity is Severity.ERROR
+    assert found.severity is dg.R01.severity
     assert found.message == "Unresolved Brush reference 'GoneBrush'"

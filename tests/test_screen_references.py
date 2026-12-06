@@ -93,8 +93,8 @@ def test_unresolved_name_gives_the_entity_file_diagnostic(name: str) -> None:
     lookup = _Lookup(NotFound())
     text = 'TXT\nbrush "Gone"\nbox\n\tbrush "Gone"\n'
     found = _screen(text, lookup) if name.endswith(".window") else _blocks(text, lookup)
-    assert _codes(found) == [dg.R010, dg.R010]
-    assert found[0].severity == dg.CODE_CATALOGUE[dg.R010].severity
+    assert _codes(found) == [dg.R01.code, dg.R01.code]
+    assert found[0].severity == dg.CODE_CATALOGUE[dg.R01.code].severity
     assert found[0].message == "Unresolved Brush reference 'Gone'"
     assert (found[0].range.start.line, found[1].range.start.line) == (1, 3)
     assert lookup.calls[0][2] == (".window" if name.endswith(".window") else ".blk")
@@ -113,7 +113,7 @@ def test_incomplete_chain_reports_nothing() -> None:
 
 
 def test_unquoted_reference_value_is_a_value_error() -> None:
-    assert _codes(_screen("TXT\nbrush 5\n", _Lookup(NotFound()))) == [dg.V050]
+    assert _codes(_screen("TXT\nbrush 5\n", _Lookup(NotFound()))) == [dg.V05.code]
 
 
 def test_default_lookup_reports_no_unresolved_reference() -> None:
@@ -127,7 +127,7 @@ def test_validate_passes_the_context_lookup_to_both_routes() -> None:
     for name in ("Demo.window", "a.blk"):
         path = Path(name)
         context = ValidationContext(_registry(), GameVersion.REBELLION_198, path, lookup=lookup)
-        assert _codes(validate(parse('TXT\nbrush "Gone"\n', path), context)) == [dg.R010]
+        assert _codes(validate(parse('TXT\nbrush "Gone"\n', path), context)) == [dg.R01.code]
 
 
 def test_screen_without_reference_fields_never_asks_the_lookup() -> None:
@@ -166,7 +166,7 @@ def test_engine_reports_unresolved_reference_and_revalidates_on_referenced_file_
 
     assert engine.validate_file(good) == []
     found = engine.validate_file(block)
-    assert _codes(found) == [dg.R010]
+    assert _codes(found) == [dg.R01.code]
     assert "LaterBrush" in found[0].message
 
     added = _write(parent, "Window/new.brushes", _BRUSHES.format(name="LaterBrush"))
@@ -175,7 +175,7 @@ def test_engine_reports_unresolved_reference_and_revalidates_on_referenced_file_
 
     added.unlink()
     assert engine.on_file_saved(added) == {block}
-    assert _codes(engine.validate_file(block)) == [dg.R010]
+    assert _codes(engine.validate_file(block)) == [dg.R01.code]
 
 
 def test_engine_screen_file_is_a_dependent_of_the_names_it_resolved(tmp_path: Path) -> None:
@@ -186,7 +186,7 @@ def test_engine_screen_file_is_a_dependent_of_the_names_it_resolved(tmp_path: Pa
     window = _write(project, "Demo.window", 'TXT\nbrush "NewBrush"\n')
     engine = _engine(tmp_path)
 
-    assert _codes(engine.validate_file(window)) == [dg.R010]
+    assert _codes(engine.validate_file(window)) == [dg.R01.code]
     added = _write(parent, "Window/new.brushes", _BRUSHES.format(name="NewBrush"))
     assert engine.on_file_saved(added) == {window}
     assert engine.validate_file(window) == []
@@ -197,4 +197,4 @@ def test_engine_incomplete_chain_reports_no_unresolved_reference(tmp_path: Path)
     _write(project, "soase.json", json.dumps({"layers": ["../missing"]}))
     window = _write(project, "Demo.window", 'TXT\nbrush "Gone"\n')
     found = _engine(tmp_path).validate_file(window)
-    assert dg.R010 not in _codes(found)
+    assert dg.R01.code not in _codes(found)

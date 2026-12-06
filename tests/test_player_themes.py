@@ -94,7 +94,7 @@ def test_definition_matches_its_provenance() -> None:
 @pytest.mark.parametrize("name", ["X.playerThemes", "X.playerthemes", "X.PLAYERTHEMES"])
 def test_extension_is_matched_ignoring_case(name: str) -> None:
     assert _check(_GOOD, name) == []
-    assert _summary(_check(_GOOD + "extra 1\n", name)) == [(dg.V020, Severity.ERROR)]
+    assert _summary(_check(_GOOD + "extra 1\n", name)) == [(dg.V02.code, Severity.ERROR)]
 
 
 def test_file_name_does_not_select_the_definition() -> None:
@@ -120,46 +120,46 @@ def test_theme_count_is_not_limited() -> None:
 def test_omitted_top_level_key_is_a_warning_on_the_header() -> None:
     found = _check(_GOOD.replace("themeCount 3\n", ""))
     assert [(d.code, d.severity, d.range.start.line) for d in found] == [
-        (dg.V040, Severity.WARNING, 0)
+        (dg.V04.code, Severity.WARNING, 0)
     ]
     assert "themeCount" in found[0].message
 
 
 def test_omitted_block_is_a_warning() -> None:
     found = _check(_GOOD.replace(f"Picture\n{_BLOCK_BODY}", ""))
-    assert _summary(found) == [(dg.V040, Severity.WARNING)]
+    assert _summary(found) == [(dg.V04.code, Severity.WARNING)]
     assert "Picture" in found[0].message
 
 
 def test_omitted_child_key_is_a_warning_on_its_block() -> None:
     found = _check(_GOOD.replace("\theight 5\n", "", 1))
     assert [(d.code, d.severity, d.range.start.line) for d in found] == [
-        (dg.V040, Severity.WARNING, 2)
+        (dg.V04.code, Severity.WARNING, 2)
     ]
     assert "height" in found[0].message
 
 
 def test_unknown_key_is_an_error() -> None:
-    assert _summary(_check(_GOOD + "extra 1\n")) == [(dg.V020, Severity.ERROR)]
+    assert _summary(_check(_GOOD + "extra 1\n")) == [(dg.V02.code, Severity.ERROR)]
     inner = _GOOD.replace("\theight 5\n", "\theight 5\n\textra 1\n", 1)
-    assert _summary(_check(inner)) == [(dg.V020, Severity.ERROR)]
+    assert _summary(_check(inner)) == [(dg.V02.code, Severity.ERROR)]
 
 
 def test_unknown_block_is_reported_once_and_not_entered() -> None:
     found = _check(_GOOD + "Ghost\n\twidth 1\n\tother 2\n")
-    assert [d.code for d in found] == [dg.V020]
+    assert [d.code for d in found] == [dg.V02.code]
     assert "Ghost" in found[0].message
 
 
 def test_key_at_another_header_path_is_an_error_naming_its_path() -> None:
     top = _check(_GOOD + "width 4\n")
-    assert _summary(top) == [(dg.V020, Severity.ERROR)]
+    assert _summary(top) == [(dg.V02.code, Severity.ERROR)]
     assert "Icon" in top[0].message
     inner = _check(_GOOD.replace("\twidth 4\n", "\twidth 4\n\tthemeCount 3\n", 1))
-    assert _summary(inner) == [(dg.V020, Severity.ERROR)]
+    assert _summary(inner) == [(dg.V02.code, Severity.ERROR)]
     assert "the top level" in inner[0].message
     nested = _check(_GOOD.replace("\twidth 4\n", "\twidth 4\n\tPicture\n", 1))
-    assert dg.V020 in {d.code for d in nested}
+    assert dg.V02.code in {d.code for d in nested}
 
 
 @pytest.mark.parametrize(
@@ -179,9 +179,9 @@ def test_key_at_another_header_path_is_an_error_naming_its_path() -> None:
     ],
 )
 def test_wrong_value_shape_is_an_error(bad: str) -> None:
-    found = [d for d in _check(bad) if d.code not in {dg.P003, dg.V040}]
-    assert dg.V050 in {d.code for d in found}
-    assert {d.code for d in found} <= {dg.V050, dg.V020}
+    found = [d for d in _check(bad) if d.code not in {dg.P05.code, dg.V04.code}]
+    assert dg.V05.code in {d.code for d in found}
+    assert {d.code for d in found} <= {dg.V05.code, dg.V02.code}
 
 
 def test_children_under_a_valued_key_are_reported() -> None:
@@ -189,12 +189,12 @@ def test_children_under_a_valued_key_are_reported() -> None:
     inner = _check(_GOOD.replace("\theight 5", "\theight 5\n\t\tsub 1"))
     for found in (top, inner):
         assert found
-        assert {d.code for d in found} == {dg.V020}
+        assert {d.code for d in found} == {dg.V02.code}
         assert {d.severity for d in found} == {Severity.ERROR}
 
 
 def test_keyless_row_is_an_error() -> None:
-    assert _summary(_check(_GOOD + "[ 1, 2 ]\n")) == [(dg.V020, Severity.ERROR)]
+    assert _summary(_check(_GOOD + "[ 1, 2 ]\n")) == [(dg.V02.code, Severity.ERROR)]
 
 
 def test_facade_validates_player_themes_files(tmp_path: Path) -> None:
@@ -211,4 +211,4 @@ def test_facade_validates_player_themes_files(tmp_path: Path) -> None:
     lower = tmp_path / "Other.playerthemes"
     lower.write_text(_GOOD + "extra 1\n", encoding="utf-8", newline="\n")
     assert engine.validate_file(good) == []
-    assert [d.code for d in engine.validate_file(lower)] == [dg.V020]
+    assert [d.code for d in engine.validate_file(lower)] == [dg.V02.code]

@@ -10,6 +10,7 @@ import pytest
 
 from soase_validator.engine.chain import Chain, Layer
 from soase_validator.engine.config import DEFAULT_RESEARCH_TIERS, ResearchPrefs
+from soase_validator.engine.diagnostics import X01
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.layercache import LayerCache
 from soase_validator.engine.research import (
@@ -289,4 +290,4 @@ def test_engine_turns_an_unexpected_error_into_a_problem(
 
     plan = engine.research_plan(tmp_path)
 
-    assert plan.edits == () and plan.problems[0].startswith("SOASE-X001")
+    assert plan.edits == () and plan.problems[0].startswith(X01.code)

@@ -8,34 +8,34 @@ merges them.
 
 Codes produced
 --------------
-``SOASE-V010``
+``SOASE-V01``
     Unknown ``entityType`` for the active Game Version (on the value).
-``SOASE-V020``
+``SOASE-V02``
     Key not defined by the governing structure or selected branch (on the
     key). A key that exists only in a branch other than the selected one is
     reported the same way, with a hint naming that branch.
-``SOASE-V030``
+``SOASE-V03``
     Iterative count differs from the number of repeats, count over the
     ``limit``, or a repeat with no count line before it (on the count line,
     or the repeated key).
-``SOASE-V040``
+``SOASE-V04``
     Required field missing (on the key of the enclosing block, or the
     header line for the file root).
-``SOASE-V050``
+``SOASE-V05``
     Invalid value: a primitive checker failed, an enumeration value is not a
     member for the Game Version, or a block/value was found where the other
     was expected (on the value, or on the key when there is no value).
-``SOASE-V060``
+``SOASE-V06``
     Key out of the declared order of its block (on the key). The message
     names the in-order key it must come before or after.
-``SOASE-V070``
+``SOASE-V07``
     Plain key or count line used more than once in a block (on the repeated
     key); the message gives the line of the first use.
-``SOASE-V080``
+``SOASE-V08``
     Unexpected indentation (on the line's key): the line is not at the
     indentation its block expects; the message names the line or block it
     should match. Informational.
-``SOASE-R010``
+``SOASE-R01``
     Reference value that the ``ReferenceLookup`` reports as not found (on
     the value). An ``Unknown`` result (incomplete Chain) reports nothing.
 
@@ -64,10 +64,10 @@ Walk rules
   selector, and an iterative field's count line plus its run of repeats
   occupies the field's declared position. Plain keys and count lines may
   appear once per declared slot; repeats inside a counted run are not duplicates.
-  A duplicate takes no position (``SOASE-V070`` only), and an unknown key
-  takes none either (``SOASE-V020`` only). Of the placed keys, a longest
+  A duplicate takes no position (``SOASE-V07`` only), and an unknown key
+  takes none either (``SOASE-V02`` only). Of the placed keys, a longest
   strictly increasing run of declared positions is "in order"; each other
-  key gets one ``SOASE-V060``, so one misplaced key never blames the keys
+  key gets one ``SOASE-V06``, so one misplaced key never blames the keys
   after it.
 * Keys declared more than once: a key that several selected branches
   declare (for example `buffType` in the `buffInstantActionType`,
@@ -75,7 +75,7 @@ Walk rules
   the `OnDamageTaken` trigger and `DoDamage`) has one slot per
   declaration. Each use takes the first free slot after the previously
   placed key, so an earlier declaration may be skipped. A use beyond the
-  free slots is `SOASE-V070`.
+  free slots is `SOASE-V07`.
 * Declared values: a field with ``values_from`` (a dotted key path from
   the file root, for example ``player.designName``) accepts its ``values``
   plus every quoted value found at that path anywhere in the file, so a
@@ -93,8 +93,8 @@ Walk rules
   one level short, an over-indented header). The walk validates that
   placed tree, so misplaced indentation gives no unknown-key, count, order
   or duplicate findings. A key no open block defines is unknown
-  (``SOASE-V020``) and is neither placed nor checked for indentation.
-* Indentation: ``place`` also reports ``SOASE-V080`` for a line whose
+  (``SOASE-V02``) and is neither placed nor checked for indentation.
+* Indentation: ``place`` also reports ``SOASE-V08`` for a line whose
   indentation differs from the one its block expects (the indentation most
   of the block's members use, deeper than the block's own expected line;
   a counted run at the count line's indentation or one shared deeper
@@ -111,18 +111,19 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from soase_validator.engine.diagnostics import (
-    CODE_CATALOGUE,
-    R010,
-    V010,
-    V020,
-    V030,
-    V040,
-    V050,
-    V060,
-    V070,
-    V080,
+    R01,
+    V01,
+    V02,
+    V03,
+    V04,
+    V05,
+    V06,
+    V07,
+    V08,
+    CodeInfo,
+    make_diagnostic,
 )
-from soase_validator.engine.model import Diagnostic, Severity, Span
+from soase_validator.engine.model import Diagnostic, Span
 from soase_validator.engine.parser import (
     BINARY_HEADERS,
     BoolValue,
@@ -230,7 +231,7 @@ def definition_warnings(registry: Registry) -> tuple[LoadWarning, ...]:
         registry: Loaded Definitions.
 
     Returns:
-        One ``SOASE-D001`` LoadWarning per offending field or element rule,
+        One ``SOASE-D01`` LoadWarning per offending field or element rule,
         naming the Definition file and the field.
 
     Raises:
@@ -383,12 +384,12 @@ class _Walker:
             self._gates[gate] = cached
         return cached
 
-    def emit(self, span: Span, code: str, message: str) -> None:
+    def emit(self, span: Span, info: CodeInfo, message: str) -> None:
         """Record a Diagnostic at its catalogue severity.
 
         Args:
             span: Where the problem is.
-            code: Diagnostic code.
+            info: Catalogue entry of the Diagnostic code.
             message: Human-readable message.
 
         Returns:
@@ -397,8 +398,7 @@ class _Walker:
         Raises:
             None.
         """
-        severity = CODE_CATALOGUE[code].severity if code in CODE_CATALOGUE else Severity.ERROR
-        self.diags.append(Diagnostic(self.ctx.file, span.to_range(), severity, code, message))
+        self.diags.append(make_diagnostic(self.ctx.file, span.to_range(), info, message))
 
     def _structure_allowed(self, name: str) -> StructureDef | None:
         """Look up a structure that is defined for the active version.
@@ -452,7 +452,7 @@ class _Walker:
             nodes = [n for n in nodes if n.key != ARCHIVE_VERSION_KEY]
         self._scope(root.children, nodes, None, root.name, anchor)
         for finding in placement.findings:
-            self.emit(finding.node.key_span, V080, finding.message)
+            self.emit(finding.node.key_span, V08, finding.message)
         return self.diags
 
     def _set_file_version(self, parsed: ParsedFile) -> None:
@@ -553,14 +553,14 @@ class _Walker:
         """
         node = next((n for n in nodes if n.key == ENTITY_TYPE_KEY), None)
         if node is None:
-            self.emit(anchor, V040, f"Required field '{ENTITY_TYPE_KEY}' is missing in the file")
+            self.emit(anchor, V04, f"Required field '{ENTITY_TYPE_KEY}' is missing in the file")
             return None
         text = node.value.text if isinstance(node.value, StringValue) else None
         enum = self.registry.enum(ENTITY_TYPE_ENUM)
         if text is None:
             self.emit(
                 _value_span(node),
-                V010,
+                V01,
                 f"{ENTITY_TYPE_KEY} must be a quoted entity type name",
             )
             return None
@@ -569,7 +569,7 @@ class _Walker:
         if struct is None:
             self.emit(
                 _value_span(node),
-                V010,
+                V01,
                 f"Unknown entityType '{text}' for {self.version.value}",
             )
         return struct
@@ -606,7 +606,7 @@ class _Walker:
         if not skip_required:
             where = owner.key_span if owner is not None else anchor
             for key in cursor.missing_required():
-                self.emit(where, V040, f"Required field '{key}' is missing in {label}")
+                self.emit(where, V04, f"Required field '{key}' is missing in {label}")
         return cursor
 
     def _walk_nodes(
@@ -649,7 +649,7 @@ class _Walker:
         for node, side, neighbour in cursor.out_of_order():
             self.emit(
                 node.key_span,
-                V060,
+                V06,
                 f"'{node.key}' is out of order in {label}: it must come {side} '{neighbour}'",
             )
 
@@ -674,7 +674,7 @@ class _Walker:
         if earlier is not None:
             self.emit(
                 node.key_span,
-                V070,
+                V07,
                 f"Duplicate key '{node.key}' in {label}; first used on line "
                 f"{earlier.key_span.line + 1}",
             )
@@ -697,24 +697,24 @@ class _Walker:
             None.
         """
         if not node.key:
-            self.emit(node.key_span, V020, f"Unexpected list row in {label}")
+            self.emit(node.key_span, V02, f"Unexpected list row in {label}")
             return
         owners = cursor.repeats.get(node.key)
         if owners:
             counts = ", ".join(sorted({it.count_key for it in owners}))
             self.emit(
                 node.key_span,
-                V030,
+                V03,
                 f"'{node.key}' is a repeated entry and must follow its count line ({counts})",
             )
             return
         newer = self._introduced_hint(defs, node.key)
         if newer:
-            self.emit(node.key_span, V020, newer)
+            self.emit(node.key_span, V02, newer)
             return
         hint = self._branch_hint(defs, node)
         suffix = f" ({hint})" if hint else ""
-        self.emit(node.key_span, V020, f"Unknown key '{node.key}' in {label}{suffix}")
+        self.emit(node.key_span, V02, f"Unknown key '{node.key}' in {label}{suffix}")
 
     def _branch_hint(self, defs: Iterable[DefNode], node: Node) -> str | None:
         """Explain which selector values define an unknown key.
@@ -791,7 +791,7 @@ class _Walker:
             if target is None:
                 self.emit(
                     node.key_span,
-                    V020,
+                    V02,
                     f"No structure is defined for '{node.key}' when {definition.selector} "
                     f"is {text!r}",
                 )
@@ -868,7 +868,7 @@ class _Walker:
             None.
         """
         if node.value is not None:
-            self.emit(_value_span(node), V050, f"'{node.key}' must be a block, found a value")
+            self.emit(_value_span(node), V05, f"'{node.key}' must be a block, found a value")
             return
         struct = self.registry.structure(structure_name)
         if struct is None:
@@ -911,13 +911,13 @@ class _Walker:
             if iterative.limit is not None and count > iterative.limit:
                 self.emit(
                     line,
-                    V030,
+                    V03,
                     f"{count_node.key} {count} exceeds the limit of {iterative.limit}",
                 )
             if count != found:
                 self.emit(
                     line,
-                    V030,
+                    V03,
                     f"{count_node.key} is {count} but {found} '{iterative.name}' "
                     f"{'entries' if found != 1 else 'entry'} follow",
                 )
@@ -940,7 +940,7 @@ class _Walker:
             return int(value.value)
         self.emit(
             _value_span(node),
-            V050,
+            V05,
             f"{node.key} must be a non-negative integer count",
         )
         return None
@@ -974,7 +974,7 @@ class _Walker:
                 if repeat.value is not None:
                     self.emit(
                         _value_span(repeat),
-                        V050,
+                        V05,
                         f"'{repeat.key}' must be a block, found a value",
                     )
                     continue
@@ -1088,12 +1088,12 @@ class _Walker:
             self._report(node, check_orientation(node, self.ctx.numeric))
             return
         if node.children:
-            self.emit(_value_span(node), V050, f"'{node.key}' must be a value, found a block")
+            self.emit(_value_span(node), V05, f"'{node.key}' must be a value, found a block")
             return
         if node.value is None:
             if validation == "Any":
                 return
-            self.emit(node.key_span, V050, f"'{node.key}' needs a value")
+            self.emit(node.key_span, V05, f"'{node.key}' needs a value")
             return
         if validation in _PRIMITIVES:
             constraint = rule.constraint
@@ -1109,7 +1109,7 @@ class _Walker:
             self._check_name(node, validation or "", rule.unresolved != "ignore")
 
     def _report(self, node: Node, result: PrimitiveResult) -> None:
-        """Record a failed primitive result as ``SOASE-V050``.
+        """Record a failed primitive result as ``SOASE-V05``.
 
         Args:
             node: The checked node.
@@ -1122,7 +1122,7 @@ class _Walker:
             None.
         """
         if not result.ok:
-            self.emit(_value_span(node), V050, f"{node.key}: {result.message}")
+            self.emit(_value_span(node), V05, f"{node.key}: {result.message}")
 
     def _check_enum(self, node: Node, rule: _Rule, enum: EnumDef | None) -> None:
         """Validate an enumeration value.
@@ -1139,10 +1139,10 @@ class _Walker:
             None.
         """
         if node.children:
-            self.emit(_value_span(node), V050, f"'{node.key}' must be a value, found a block")
+            self.emit(_value_span(node), V05, f"'{node.key}' must be a value, found a block")
             return
         if not isinstance(node.value, StringValue | BoolValue | NumberValue | HexValue):
-            self.emit(node.key_span, V050, f"'{node.key}' needs a value")
+            self.emit(node.key_span, V05, f"'{node.key}' needs a value")
             return
         text = _member_text(node.value)
         if rule.values is not None:
@@ -1153,7 +1153,7 @@ class _Walker:
             shown = text_of(node.value)
             self.emit(
                 _value_span(node),
-                V050,
+                V05,
                 f"{node.key}: {shown!r} is not a valid value for {self.version.value}",
             )
 
@@ -1173,14 +1173,14 @@ class _Walker:
             None.
         """
         if not isinstance(node.value, StringValue):
-            self.emit(_value_span(node), V050, f"{node.key}: expected a quoted {kind} name")
+            self.emit(_value_span(node), V05, f"{node.key}: expected a quoted {kind} name")
             return
         if report_unresolved and is_unresolved_reference(
             node, kind, self.ctx.file, self.ctx.lookup, self._roots
         ):
             self.emit(
                 _value_span(node),
-                R010,
+                R01,
                 f"Unresolved {kind} reference '{node.value.text}'",
             )
 
@@ -1197,7 +1197,7 @@ def validate(parsed: ParsedFile, ctx: ValidationContext) -> list[Diagnostic]:
         Validator Diagnostics (``V`` and ``R`` families), in walk order.
         Parser Diagnostics stay in ``parsed.diagnostics``. A binary-format
         file yields an empty list. A `TXT2` file of a supported extension
-        with no `SinsArchiveVersion` gets `SOASE-V040` on its header line.
+        with no `SinsArchiveVersion` gets `SOASE-V04` on its header line.
         A file with an extension that has no Definition yields an empty list. A file whose
         extension has per-file screen Definitions is validated by
         :func:`soase_validator.engine.screens.validate_screen`. A file whose
@@ -1235,7 +1235,7 @@ def _missing_archive_version(parsed: ParsedFile, ctx: ValidationContext) -> list
         ctx: Registry, Game Version and file path.
 
     Returns:
-        One ``SOASE-V040`` Diagnostic on the header line, or an empty list
+        One ``SOASE-V04`` Diagnostic on the header line, or an empty list
         when the header is not ``TXT2`` or the key is present.
 
     Raises:
@@ -1245,11 +1245,10 @@ def _missing_archive_version(parsed: ParsedFile, ctx: ValidationContext) -> list
         return []
     span = Span(0, 0, 0, len(parsed.header))
     return [
-        Diagnostic(
+        make_diagnostic(
             ctx.file,
             span.to_range(),
-            CODE_CATALOGUE[V040].severity,
-            V040,
+            V04,
             f"Required field '{ARCHIVE_VERSION_KEY}' is missing in the file",
         )
     ]

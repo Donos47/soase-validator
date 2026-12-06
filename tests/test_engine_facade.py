@@ -12,6 +12,7 @@ import pytest
 from soase_validator.engine import diagnostics as dg
 from soase_validator.engine import facade as facade_module
 from soase_validator.engine.chain import Layer
+from soase_validator.engine.diagnostics import R01
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.layercache import LayerCache
 from soase_validator.engine.model import Diagnostic, Position, Severity
@@ -115,7 +116,7 @@ def test_unresolved_reference_is_reported_and_parent_reference_resolves(
     assert engine.validate_file(good) == []
     found = engine.validate_file(bad)
 
-    assert _codes(found) == [dg.R010]
+    assert _codes(found) == [dg.R01.code]
     assert "Gone" in found[0].message and "Brush" in found[0].message
 
 
@@ -139,7 +140,7 @@ def test_file_outside_the_mod_roots_gets_one_warning(
 
     found = engine.validate_file(outside)
 
-    assert _codes(found) == [dg.C050]
+    assert _codes(found) == [dg.C05.code]
     assert found[0].severity is Severity.WARNING
     assert found[0].file == outside
     assert found[0].range.start == Position(0, 0)
@@ -150,7 +151,7 @@ def test_file_outside_the_mod_roots_gets_one_warning(
 def test_disabled_codes_hide_the_outside_warning(tmp_path: Path) -> None:
     folder = tmp_path / "loose"
     outside = _write(folder, "a.foo", _foo("Gone"))
-    _config(folder, disabledCodes=[dg.C050], modRoots=["other"])
+    _config(folder, disabledCodes=[dg.C05.code], modRoots=["other"])
     engine = _engine(tmp_path)
 
     assert engine.validate_file(outside) == []
@@ -166,7 +167,7 @@ def test_directory_without_any_mod_root_file_gets_one_warning(tmp_path: Path) ->
     results = engine.validate_directory(folder)
 
     assert list(results) == [folder]
-    assert _codes(results[folder]) == [dg.C050]
+    assert _codes(results[folder]) == [dg.C05.code]
     assert str(folder) in results[folder][0].message
 
 
@@ -205,14 +206,14 @@ def test_directory_mixing_inside_and_outside_files_skips_outside_silently(
 
     assert set(results) == {inside}
     assert outside not in results
-    assert dg.C050 not in _codes([d for found in results.values() for d in found])
+    assert dg.C05.code not in _codes([d for found in results.values() for d in found])
 
 
 def test_directory_warning_is_hidden_by_disabled_codes(tmp_path: Path) -> None:
     folder = tmp_path / "loose"
     _write(folder, "a.foo", _foo("Gone"))
     engine = _engine(tmp_path)
-    engine.set_editor_settings({"disabledCodes": [dg.C050]})
+    engine.set_editor_settings({"disabledCodes": [dg.C05.code]})
 
     assert engine.validate_directory(folder) == {folder: []}
 
@@ -225,18 +226,18 @@ def test_parent_layer_files_are_not_validated(
     file = _write(parent, "Window/read-only.foo", _foo("Gone"))
     settings = engine.resolve_settings(project)
 
-    assert _codes(engine.validate_file(file, None, settings)) == [dg.C050]
+    assert _codes(engine.validate_file(file, None, settings)) == [dg.C05.code]
 
 
 def test_disabled_codes_are_removed_in_one_place(tmp_path: Path) -> None:
     project = tmp_path / "project"
-    _config(project, disabledCodes=["soase-r010"])
+    _config(project, disabledCodes=[dg.R01.code.lower()])
     engine = _engine(tmp_path)
     file = _write(project, "a.foo", _foo("Gone"))
     unhidden = _write(project, "b.foo", 'b "Gone"\n')
 
     assert engine.validate_file(file) == []
-    assert _codes(engine.validate_file(unhidden)) == [dg.P001]
+    assert _codes(engine.validate_file(unhidden)) == [dg.P01.code]
 
 
 def test_incomplete_chain_reports_layer_problem_and_limited_notice(tmp_path: Path) -> None:
@@ -247,7 +248,7 @@ def test_incomplete_chain_reports_layer_problem_and_limited_notice(tmp_path: Pat
 
     found = engine.validate_file(file)
 
-    assert _codes(found) == [dg.C020, dg.C030]
+    assert _codes(found) == [dg.C02.code, dg.C03.code]
 
 
 def _manifest_project(root: Path, **settings: object) -> Path:
@@ -260,8 +261,8 @@ def test_incomplete_chain_manifest_gets_limited_notice_and_no_m020(tmp_path: Pat
     manifest = _manifest_project(project, layers=["../missing"])
     engine = _engine(tmp_path)
 
-    assert _codes(engine.validate_file(manifest)) == [dg.C030]
-    assert dg.M020 not in _codes(engine.manifest_check(project))
+    assert _codes(engine.validate_file(manifest)) == [dg.C03.code]
+    assert dg.M02.code not in _codes(engine.manifest_check(project))
 
 
 def test_incomplete_chain_manifest_notice_honours_suppression(tmp_path: Path) -> None:
@@ -279,8 +280,8 @@ def test_complete_chain_manifest_still_reports_m020_and_no_notice(tmp_path: Path
     manifest = _manifest_project(project)
     engine = _engine(tmp_path)
 
-    assert _codes(engine.validate_file(manifest)) == [dg.M020]
-    assert _codes(engine.manifest_check(project)) == [dg.M020]
+    assert _codes(engine.validate_file(manifest)) == [dg.M02.code]
+    assert _codes(engine.manifest_check(project)) == [dg.M02.code]
 
 
 def test_incomplete_chain_manifest_plan_still_removes_stale_entry(tmp_path: Path) -> None:
@@ -312,7 +313,7 @@ def test_internal_error_returns_partial_diagnostics_and_logs_to_stderr(
     with caplog.at_level(logging.ERROR):
         found = engine.validate_file(file)
 
-    assert _codes(found) == [dg.P001, dg.X001]
+    assert _codes(found) == [dg.P01.code, dg.X01.code]
     assert "boom" not in found[-1].message
     assert any(r.exc_info for r in caplog.records)
     assert capsys.readouterr().out == ""
@@ -332,7 +333,7 @@ def test_internal_error_in_directory_validation_is_contained(
     monkeypatch.setattr(engine, "_walk_into", explode)
     results = engine.validate_directory(project)
 
-    assert [_codes(v) for v in results.values()] == [[dg.X001]]
+    assert [_codes(v) for v in results.values()] == [[dg.X01.code]]
 
 
 def test_validate_directory_covers_supported_files_and_skips_hidden_directories(
@@ -349,7 +350,7 @@ def test_validate_directory_covers_supported_files_and_skips_hidden_directories(
 
     assert set(results) == {good, bad}
     assert results[good] == []
-    assert _codes(results[bad]) == [dg.R010]
+    assert _codes(results[bad]) == [dg.R01.code]
 
 
 def test_per_folder_soase_json_gives_each_overlay_its_own_chain(tmp_path: Path) -> None:
@@ -365,14 +366,14 @@ def test_per_folder_soase_json_gives_each_overlay_its_own_chain(tmp_path: Path) 
     results = engine.validate_directory(repo)
 
     assert results[in_a] == []
-    assert _codes(results[in_b]) == [dg.R010]
+    assert _codes(results[in_b]) == [dg.R01.code]
 
 
 def test_nearest_soase_json_overrides_the_one_above_for_its_own_settings(
     tmp_path: Path,
 ) -> None:
     repo = tmp_path / "repo"
-    _config(repo, disabledCodes=["SOASE-R010"], modRoots=["."])
+    _config(repo, disabledCodes=[R01.code], modRoots=["."])
     _config(repo / "inner", modRoots=["."])
     outer = _write(repo, "outer.foo", _foo("Gone"))
     inner = _write(repo, "inner/inner.foo", _foo("Gone"))
@@ -382,7 +383,7 @@ def test_nearest_soase_json_overrides_the_one_above_for_its_own_settings(
 
     assert results[outer] == []
     assert _codes(results[inner]) == []
-    assert engine.resolve_settings(inner).disabled_codes == frozenset({"SOASE-R010"})
+    assert engine.resolve_settings(inner).disabled_codes == frozenset({R01.code})
 
 
 def test_on_file_saved_finds_dependents_when_a_referenced_name_appears_and_disappears(
@@ -392,7 +393,7 @@ def test_on_file_saved_finds_dependents_when_a_referenced_name_appears_and_disap
     engine = _engine(tmp_path)
     dependent = _write(project, "dep.foo", _foo("NewBrush"))
     unrelated = _write(project, "other.foo", _foo("ParentBrush"))
-    assert _codes(engine.validate_file(dependent)) == [dg.R010]
+    assert _codes(engine.validate_file(dependent)) == [dg.R01.code]
     assert engine.validate_file(unrelated) == []
 
     added = _write(parent, "Window/new.brushes", BRUSHES.format(name="NewBrush"))
@@ -401,7 +402,7 @@ def test_on_file_saved_finds_dependents_when_a_referenced_name_appears_and_disap
 
     added.unlink()
     assert engine.on_file_saved(added) == {dependent}
-    assert _codes(engine.validate_file(dependent)) == [dg.R010]
+    assert _codes(engine.validate_file(dependent)) == [dg.R01.code]
 
 
 def test_on_file_saved_ignores_changes_below_an_overriding_layer(
@@ -430,7 +431,7 @@ def test_on_layer_files_changed_rescans_the_layer(
     parent, project = tree()
     engine = _engine(tmp_path)
     dependent = _write(project, "dep.foo", _foo("Later"))
-    assert _codes(engine.validate_file(dependent)) == [dg.R010]
+    assert _codes(engine.validate_file(dependent)) == [dg.R01.code]
 
     _write(parent, "Window/later.brushes", BRUSHES.format(name="Later"))
     layer = engine._states[next(iter(engine._states))].chain.layers[0]
@@ -475,7 +476,7 @@ def test_overlay_project_needs_no_manifests_and_reports_overrides_when_enabled(
     engine.reload_configuration()
     found = engine.validate_file(shared)
 
-    assert _codes(found) == [dg.C040]
+    assert _codes(found) == [dg.C04.code]
     assert found[0].severity is Severity.INFO
     assert "Layer parent" in found[0].message
     assert engine.validate_file(overlay / "Window/own.brushes") == []
@@ -490,8 +491,8 @@ def test_manifest_check_plan_and_apply_round_trip(tmp_path: Path) -> None:
     engine = _engine(tmp_path)
 
     checked = engine.manifest_check(project)
-    assert _codes(checked) == [dg.M010]
-    assert [d.code for d in engine.validate_file(unlisted)] == [dg.M010]
+    assert _codes(checked) == [dg.M01.code]
+    assert [d.code for d in engine.validate_file(unlisted)] == [dg.M01.code]
 
     plan = engine.manifest_plan(project)
     assert [edit.added for edit in plan.edits] == [("b.entity",)]
@@ -539,7 +540,7 @@ def test_manifest_add_edit_is_none_for_a_listed_file_and_a_lower_layer_manifest(
     engine = _engine(tmp_path)
 
     assert engine.manifest_add_edit(listed) is None
-    assert [d.code for d in engine.validate_file(added)] == [dg.M010]
+    assert [d.code for d in engine.validate_file(added)] == [dg.M01.code]
     assert engine.manifest_add_edit(added) is None
 
 
@@ -551,14 +552,14 @@ def test_editor_settings_reach_every_call_below_the_environment_and_project(
     unlisted = _write(project, "GameInfo/b.entity", ENTITY_STUB)
     _write(project, "entity.manifest", "TXT\nentityNameCount 0\n")
     engine = _engine(tmp_path)
-    assert [d.code for d in engine.validate_file(unlisted)] == [dg.M010]
+    assert [d.code for d in engine.validate_file(unlisted)] == [dg.M01.code]
 
-    engine.set_editor_settings({"disabledCodes": [dg.M010]})
+    engine.set_editor_settings({"disabledCodes": [dg.M01.code]})
     assert engine.validate_file(unlisted) == []
-    assert engine.resolve_settings(unlisted).disabled_codes == {dg.M010}
+    assert engine.resolve_settings(unlisted).disabled_codes == {dg.M01.code}
 
     engine.set_editor_settings(None)
-    assert [d.code for d in engine.validate_file(unlisted)] == [dg.M010]
+    assert [d.code for d in engine.validate_file(unlisted)] == [dg.M01.code]
 
 
 def test_chain_layers_lists_the_project_chain(
@@ -583,8 +584,8 @@ def test_validate_directory_includes_manifest_findings_for_unsupported_files(
 
     results = engine.validate_directory(project)
 
-    assert _codes(results[unlisted]) == [dg.M010]
-    assert _codes(results[manifest]) == [dg.M030]
+    assert _codes(results[unlisted]) == [dg.M01.code]
+    assert _codes(results[manifest]) == [dg.M03.code]
 
 
 def test_entity_references_are_limited_to_files_the_governing_manifest_lists(
@@ -600,7 +601,7 @@ def test_entity_references_are_limited_to_files_the_governing_manifest_lists(
     unlisted = _write(project, "b.foo", 'TXT\ne "Unlisted"\n')
 
     assert engine.validate_file(listed) == []
-    assert _codes(engine.validate_file(unlisted)) == [dg.R010]
+    assert _codes(engine.validate_file(unlisted)) == [dg.R01.code]
 
 
 def test_changing_a_manifest_invalidates_every_validated_file(tmp_path: Path) -> None:
@@ -610,7 +611,7 @@ def test_changing_a_manifest_invalidates_every_validated_file(tmp_path: Path) ->
     _write(project, "GameInfo/Late.entity", ENTITY_STUB)
     engine = _engine(tmp_path)
     file = _write(project, "a.foo", 'TXT\ne "Late"\n')
-    assert _codes(engine.validate_file(file)) == [dg.R010]
+    assert _codes(engine.validate_file(file)) == [dg.R01.code]
 
     manifest.write_text('TXT\nentityNameCount 1\nentityName "Late.entity"\n', encoding="utf-8")
 

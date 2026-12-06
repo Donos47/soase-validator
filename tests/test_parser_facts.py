@@ -6,6 +6,7 @@ import inspect
 from pathlib import Path
 
 from soase_validator.engine import parser
+from soase_validator.engine.diagnostics import P04, P05
 from soase_validator.engine.model import Span
 from soase_validator.engine.parser import (
     HexValue,
@@ -66,7 +67,7 @@ def test_space_indented_blocks_accepted_without_diagnostic() -> None:
 
 def test_unterminated_quote_reports_p003() -> None:
     p = parse('TXT\nname "open\n')
-    assert [d.code for d in p.diagnostics] == ["SOASE-P003"]
+    assert [d.code for d in p.diagnostics] == [P05.code]
     assert p.nodes[0].value == StringValue("open", terminated=False)
 
 
@@ -126,7 +127,7 @@ def test_keyless_rows_become_children_of_the_header() -> None:
 
 def test_malformed_lists_are_still_rejected() -> None:
     p = parse("TXT\na [ 1 , 2\nb [ 1 , 2 ]]\nc 1\n")
-    assert [d.code for d in p.diagnostics] == ["SOASE-P002", "SOASE-P002"]
+    assert [d.code for d in p.diagnostics] == [P04.code, P04.code]
     assert [n.key for n in p.nodes] == ["c"]
 
 
@@ -157,7 +158,7 @@ def test_equals_form_works_for_empty_and_nested_values() -> None:
 
 def test_equals_form_unterminated_quote_still_reported() -> None:
     p = parse('TXT2\nk = "oops\n')
-    assert [d.code for d in p.diagnostics] == ["SOASE-P003"]
+    assert [d.code for d in p.diagnostics] == [P05.code]
     assert p.nodes[0].value == StringValue("oops", terminated=False)
 
 
@@ -166,7 +167,7 @@ def test_key_containing_equals_is_skipped() -> None:
     # the accepted shape.
     for line in ('k= "v"', 'a=b "v"', "k= 5", "k=", '=k "v"'):
         p = parse(f"TXT2\n{line}\nz 1\n")
-        assert [d.code for d in p.diagnostics] == ["SOASE-P002"], line
+        assert [d.code for d in p.diagnostics] == [P04.code], line
         assert [n.key for n in p.nodes] == ["z"], line
         assert not p.complete, line
 
@@ -176,7 +177,7 @@ def test_equals_without_quoted_value_is_still_skipped() -> None:
     # after `=`, no bare `=`.
     for line in ("k = 5", 'k ="v"', "k =", "k = TRUE"):
         p = parse(f"TXT2\n{line}\nz 1\n")
-        assert [d.code for d in p.diagnostics] == ["SOASE-P002"], line
+        assert [d.code for d in p.diagnostics] == [P04.code], line
         assert [n.key for n in p.nodes] == ["z"], line
 
 
@@ -191,7 +192,7 @@ def test_text_after_closing_quote_is_skipped_as_p002() -> None:
     }
     for name, line in cases.items():
         p = parse(f"TXT2\n{line}\nz 1\n")
-        assert [d.code for d in p.diagnostics] == ["SOASE-P002"], name
+        assert [d.code for d in p.diagnostics] == [P04.code], name
         assert [n.key for n in p.nodes] == ["z"], name
         assert not p.complete, name
 
@@ -204,7 +205,7 @@ def test_trailing_text_p002_span_covers_the_line() -> None:
 
 def test_unterminated_quote_stays_p003_not_p002() -> None:
     p = parse('TXT2\na "x" "y\nb "open\n')
-    assert [d.code for d in p.diagnostics] == ["SOASE-P002", "SOASE-P003"]
+    assert [d.code for d in p.diagnostics] == [P04.code, P05.code]
 
 
 def test_complete_quoted_values_still_parse() -> None:

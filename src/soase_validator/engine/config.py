@@ -113,7 +113,7 @@ class ManifestPrefs:
             check.
     """
 
-    unreferenced_severity: Severity = Severity.INFO
+    unreferenced_severity: Severity = Severity.ERROR
     exempt_unlisted: tuple[str, ...] = ()
     exempt_unreferenced: tuple[str, ...] = ()
 
@@ -888,7 +888,7 @@ class _Resolver:
                 "manifest.unreferencedSeverity",
                 ("manifest", "unreferencedSeverity"),
                 _parse_severity,
-                Severity.INFO,
+                Severity.ERROR,
             ),
             exempt_unlisted=self._setting(
                 "manifest.exemptUnlisted",

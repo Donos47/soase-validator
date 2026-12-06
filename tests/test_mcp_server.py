@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from mcp.client import Client
 
+from soase_validator.engine.diagnostics import C02, V02
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.layercache import LayerCache
 from soase_validator.engine.model import Diagnostic, Position, Range, Severity
@@ -317,7 +318,7 @@ def _diagnostic(
         file=file,
         range=Range(Position(*start), Position(*end)),
         severity=severity,
-        code="SOASE-V001",
+        code=V02.code,
         message="message",
     )
 
@@ -334,7 +335,7 @@ def test_diagnostic_to_dict_converts_to_one_based_positions(tmp_path: Path) -> N
         "end_line": 3,
         "end_column": 5,
         "severity": "warning",
-        "code": "SOASE-V001",
+        "code": V02.code,
         "message": "message",
     }
     assert json.loads(json.dumps(result)) == result
@@ -458,7 +459,7 @@ def test_configure_creates_project_file_and_reports_effective_config(tmp_path: P
 def test_configure_skips_conflicts_until_overwrite(tmp_path: Path) -> None:
     engine = _engine(tmp_path)
     file = tmp_path / "soase.json"
-    file.write_text('{"language": "fr", "disabledCodes": ["SOASE-V001"]}', encoding="utf-8")
+    file.write_text(json.dumps({"language": "fr", "disabledCodes": [V02.code]}), encoding="utf-8")
     arguments = {"path": str(tmp_path), "language": "de", "layers": ["a"]}
 
     first = _call(engine, "configure", arguments)
@@ -471,7 +472,7 @@ def test_configure_skips_conflicts_until_overwrite(tmp_path: Path) -> None:
     assert second["unchanged"] == ["layers"]
     saved = json.loads(file.read_text(encoding="utf-8"))
     assert saved["language"] == "de"
-    assert saved["disabledCodes"] == ["SOASE-V001"]
+    assert saved["disabledCodes"] == [V02.code]
 
 
 def test_configure_writes_mod_roots_and_reports_the_user_default_root(tmp_path: Path) -> None:
@@ -679,7 +680,7 @@ def test_set_reference_root_warns_when_the_directory_holds_no_game_data(tmp_path
     assert plain["found"] is True
     assert plain["warnings"] == [
         {
-            "code": "SOASE-C020",
+            "code": C02.code,
             "message": (
                 f"Reference Root does not look like a game data directory: {tmp_path / 'plain'}"
             ),
@@ -704,7 +705,7 @@ def test_configure_warns_when_the_reference_root_holds_no_game_data(tmp_path: Pa
     result = _call(engine, "configure", {"path": str(project), "reference_root": "../plain"})
     quiet = _call(engine, "configure", {"path": str(project), "language": "en"})
 
-    assert [w["code"] for w in result["warnings"]] == ["SOASE-C020"]
+    assert [w["code"] for w in result["warnings"]] == [C02.code]
     assert result["warnings"][0]["path"] == str(tmp_path / "plain")
     assert "does not look like a game data directory" in result["warnings"][0]["message"]
     assert "referenceRoots.rebellion-1.98" in result["set"]

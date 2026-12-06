@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from soase_validator.engine.diagnostics import D01
 from soase_validator.engine.registry import (
     ConditionReferenceDef,
     FieldDef,
@@ -73,7 +74,7 @@ def test_malformed_and_dangling_do_not_block_loading() -> None:
     assert reg.structure("Root") is not None
     assert reg.structure("S") is not None
     assert {w.file for w in reg.warnings} == {"bad.json", "d.json"}
-    assert all(w.code == "SOASE-D001" for w in reg.warnings)
+    assert all(w.code == D01.code for w in reg.warnings)
     assert len(reg.warnings) == 4
 
 

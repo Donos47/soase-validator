@@ -14,21 +14,21 @@ malformed input. Parser Diagnostics stay in ``ParsedFile.diagnostics``.
 
 Codes produced
 --------------
-``SOASE-V090``
+``SOASE-V09``
     No screen Definition for the file name (on the header line).
-``SOASE-V020``
+``SOASE-V02``
     Key that the screen does not list at that header path (on the key). A key
     that the screen lists at another path is reported the same way, with a
     hint naming that path. A block with an unknown name is not entered.
-``SOASE-V040``
+``SOASE-V04``
     Key or block that the screen lists and the file omits (on the enclosing
     block header, or on the header line for the file root). It is a warning:
     the game loads files that omit such keys.
-``SOASE-V050``
+``SOASE-V05``
     Invalid value, a block where a value is expected, or a value where a
     block is expected (on the value, or on the key when there is no value).
 
-``SOASE-R010``
+``SOASE-R01``
     Value of a field that declares a reference kind and that the lookup
     reports as not found (on the value). An empty value, a value the lookup
     cannot decide (incomplete Chain) and the other exemptions of
@@ -47,7 +47,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
-from soase_validator.engine.diagnostics import CODE_CATALOGUE, R010, V020, V040, V050, V090
+from soase_validator.engine.diagnostics import R01, V02, V04, V05, V09, CodeInfo, make_diagnostic
 from soase_validator.engine.model import Diagnostic, Severity, Span
 from soase_validator.engine.parser import Node, ParsedFile, StringValue
 from soase_validator.engine.primitives import PRIMITIVE_CHECKS, NumericPrefs, PrimitiveResult
@@ -135,12 +135,14 @@ class _ScreenWalker:
         self.diags: list[Diagnostic] = []
         self.paths: dict[str, list[tuple[str, ...]]] = {}
 
-    def emit(self, span: Span, code: str, message: str, severity: Severity | None = None) -> None:
+    def emit(
+        self, span: Span, info: CodeInfo, message: str, severity: Severity | None = None
+    ) -> None:
         """Record a Diagnostic.
 
         Args:
             span: Where the problem is.
-            code: Diagnostic code.
+            info: Catalogue entry of the Diagnostic code.
             message: Human-readable message.
             severity: Severity overriding the catalogue default.
 
@@ -150,9 +152,8 @@ class _ScreenWalker:
         Raises:
             None.
         """
-        level = severity or (CODE_CATALOGUE[code].severity if code in CODE_CATALOGUE else None)
         self.diags.append(
-            Diagnostic(self.file, span.to_range(), level or Severity.ERROR, code, message)
+            make_diagnostic(self.file, span.to_range(), info, message, severity=severity)
         )
 
     def block(
@@ -189,7 +190,7 @@ class _ScreenWalker:
             if isinstance(definition, BlockDef):
                 if node.value is not None:
                     span = node.value_span or node.key_span
-                    self.emit(span, V050, f"'{node.key}' must be a block, found a value")
+                    self.emit(span, V05, f"'{node.key}' must be a block, found a value")
                 else:
                     self.block(definition.children, node.children, (*path, node.key), node.key_span)
             elif isinstance(definition, FieldDef):
@@ -198,7 +199,7 @@ class _ScreenWalker:
             if definition.required and name not in seen:
                 self.emit(
                     where,
-                    V040,
+                    V04,
                     f"Required key '{name}' is missing at {_describe(path)} in {self.subject}",
                     Severity.WARNING,
                 )
@@ -217,7 +218,7 @@ class _ScreenWalker:
             None.
         """
         if not node.key:
-            self.emit(node.key_span, V020, f"Unexpected list row at {_describe(path)}")
+            self.emit(node.key_span, V02, f"Unexpected list row at {_describe(path)}")
             return
         message = f"Unknown key '{node.key}' at {_describe(path)} in {self.subject}"
         elsewhere = self.paths.get(node.key)
@@ -225,7 +226,7 @@ class _ScreenWalker:
             shown = "; ".join(_describe(p) for p in elsewhere[:_MAX_HINT_PATHS])
             more = ", ..." if len(elsewhere) > _MAX_HINT_PATHS else ""
             message += f" (the screen defines it at: {shown}{more})"
-        self.emit(node.key_span, V020, message)
+        self.emit(node.key_span, V02, message)
 
     def _value(self, definition: FieldDef, node: Node) -> None:
         """Validate the value of a key against its field.
@@ -242,10 +243,10 @@ class _ScreenWalker:
         """
         span = node.value_span or node.key_span
         if node.children:
-            self.emit(span, V050, f"'{node.key}' must be a value, found a block")
+            self.emit(span, V05, f"'{node.key}' must be a value, found a block")
             return
         if node.value is None:
-            self.emit(node.key_span, V050, f"'{node.key}' needs a value")
+            self.emit(node.key_span, V05, f"'{node.key}' needs a value")
             return
         kind = definition.validation or ""
         if kind in REFERENCE_KINDS:
@@ -277,15 +278,15 @@ class _ScreenWalker:
         """
         span = node.value_span or node.key_span
         if not isinstance(node.value, StringValue):
-            self.emit(span, V050, f"{node.key}: expected a quoted {kind} name")
+            self.emit(span, V05, f"{node.key}: expected a quoted {kind} name")
             return
         if report_unresolved and is_unresolved_reference(
             node, kind, self.file, self.lookup, self.roots
         ):
-            self.emit(span, R010, f"Unresolved {kind} reference '{node.value.text}'")
+            self.emit(span, R01, f"Unresolved {kind} reference '{node.value.text}'")
 
     def _report(self, span: Span, key: str, result: PrimitiveResult) -> None:
-        """Record a failed primitive result as ``SOASE-V050``.
+        """Record a failed primitive result as ``SOASE-V05``.
 
         Args:
             span: Span of the value.
@@ -299,7 +300,7 @@ class _ScreenWalker:
             None.
         """
         if not result.ok:
-            self.emit(span, V050, f"{key}: {result.message}")
+            self.emit(span, V05, f"{key}: {result.message}")
 
 
 def validate_blocks(
@@ -359,7 +360,7 @@ def validate_screen(
 
     Returns:
         The Diagnostics found. A file name with no screen Definition gives one
-        ``SOASE-V090``.
+        ``SOASE-V09``.
 
     Raises:
         None. Malformed input becomes Diagnostics.
@@ -370,7 +371,7 @@ def validate_screen(
         walker = _ScreenWalker(f"screen {file.stem}", file, numeric, NullReferenceLookup())
         walker.emit(
             Span(0, 0, 0, header_end),
-            V090,
+            V09,
             f"No screen Definition for '{file.name}'; the file name must be the name of a screen",
         )
         return walker.diags

@@ -5,7 +5,7 @@
 For any condition field, selector value and generated file, validation accepts
 exactly the keys of the selected branch, and keys that exist only in other
 branches are reported as undefined (Requirement 3.8). The undefined key is
-``SOASE-V020`` on the key.
+``SOASE-V02`` on the key.
 
 Synthetic Definitions only; no game files.
 
@@ -21,7 +21,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from tests.strategies.definitions import enum_to_json
 
-from soase_validator.engine.diagnostics import V020
+from soase_validator.engine.diagnostics import V02
 from soase_validator.engine.parser import parse
 from soase_validator.engine.registry import EnumDef, EnumValueDef, load_registry_from_texts
 from soase_validator.engine.validator import ValidationContext, validate
@@ -85,7 +85,7 @@ def test_selected_branch_keys_are_accepted(branches: dict[str, list[str]], data)
 @settings(max_examples=100)
 @given(branches=_branch_sets(), data=st.data())
 def test_keys_only_in_other_branches_are_undefined(branches: dict[str, list[str]], data) -> None:
-    """A key that only another branch defines is ``SOASE-V020`` on that key."""
+    """A key that only another branch defines is ``SOASE-V02`` on that key."""
     selected = data.draw(st.sampled_from(list(branches)))
     foreign = [(v, k) for v, keys in branches.items() if v != selected for k in keys]
     if not foreign:
@@ -93,7 +93,7 @@ def test_keys_only_in_other_branches_are_undefined(branches: dict[str, list[str]
     _, key = data.draw(st.sampled_from(foreign))
     lines = [*_file(selected, branches), f"{key} 1"]
     diags = _validate(branches, lines)
-    assert [d.code for d in diags] == [V020]
+    assert [d.code for d in diags] == [V02.code]
     (diag,) = diags
     assert diag.range.start.line == len(lines)
     assert diag.range.start.col == 0
@@ -113,4 +113,4 @@ def test_selector_value_decides_which_keys_are_defined(
     other = data.draw(st.sampled_from([v for v in branches if v != owner]))
     assert _validate(branches, _file(owner, branches)) == []
     lines = [*_file(other, branches), f"{key} 1"]
-    assert [d.code for d in _validate(branches, lines)] == [V020]
+    assert [d.code for d in _validate(branches, lines)] == [V02.code]

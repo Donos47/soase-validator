@@ -29,7 +29,7 @@ def _project(tmp_path: Path, settings: dict[str, Any] | None = None) -> Path:
 
 
 def _mismatches(found: list[Diagnostic]) -> list[Diagnostic]:
-    return [d for d in found if d.code == dg.V100]
+    return [d for d in found if d.code == dg.V10.code]
 
 
 def test_matching_subject_gives_nothing(tmp_path: Path) -> None:
@@ -146,7 +146,7 @@ def test_reference_root_file_gives_nothing(tmp_path: Path) -> None:
 
 
 def test_disabled_code_removes_the_diagnostic(tmp_path: Path) -> None:
-    project = _project(tmp_path, {"disabledCodes": [dg.V100]})
+    project = _project(tmp_path, {"disabledCodes": [dg.V10.code]})
     file = _write(project, "GameInfo/a.entity", _subject(_OFF_TIER_2))
 
     assert _mismatches(_engine(tmp_path).validate_file(file)) == []

@@ -28,7 +28,7 @@ from soase_validator.engine.config import (
     ResolvedSettings,
     expand_path,
 )
-from soase_validator.engine.diagnostics import C010, C020
+from soase_validator.engine.diagnostics import C01, C02
 
 EXTENDS_KEY = "extends"
 
@@ -83,7 +83,7 @@ class ChainProblem:
     """A problem found while building a Chain.
 
     Attributes:
-        code: Diagnostic code, ``SOASE-C010`` or ``SOASE-C020``.
+        code: Diagnostic code, ``SOASE-C01`` or ``SOASE-C02``.
         message: Human-readable description naming the Layers involved.
         path: The Layer path or configuration file the problem concerns,
             or None.
@@ -159,14 +159,14 @@ def reference_root_problem(path: Path) -> ChainProblem | None:
         path: The absolute Reference Root directory.
 
     Returns:
-        A ``SOASE-C020`` problem naming the path when the directory does not
+        A ``SOASE-C02`` problem naming the path when the directory does not
         exist or holds no game data directory, otherwise None.
     """
     if not path.is_dir():
-        return ChainProblem(C020, f"Reference Root does not exist: {path}", path)
+        return ChainProblem(C02.code, f"Reference Root does not exist: {path}", path)
     if not looks_like_game_data(path):
         return ChainProblem(
-            C020, f"Reference Root does not look like a game data directory: {path}", path
+            C02.code, f"Reference Root does not look like a game data directory: {path}", path
         )
     return None
 
@@ -223,7 +223,7 @@ class _Builder:
             if layer.status != "ok":
                 self._problems.append(
                     ChainProblem(
-                        C020,
+                        C02.code,
                         f"Layer {layer.name} is {layer.status}: {layer.path}",
                         layer.path,
                     )
@@ -269,7 +269,7 @@ class _Builder:
             target = self._settings.aliases.get(alias)
             if target is None:
                 self._problems.append(
-                    ChainProblem(C020, f"Layer alias {text} is not defined in the user file")
+                    ChainProblem(C02.code, f"Layer alias {text} is not defined in the user file")
                 )
                 return _Entry(text.casefold(), text, Path(text), defined=False)
             entry = self._path_entry(target)
@@ -298,7 +298,7 @@ class _Builder:
 
         Returns:
             Entries from lowest to highest. A repeated entry on the stack
-            yields nothing and records a ``SOASE-C010`` problem.
+            yields nothing and records a ``SOASE-C01`` problem.
         """
         keys = [e.key for e in stack]
         if entry.key in keys:
@@ -308,7 +308,14 @@ class _Builder:
                 self._cycles.add(names)
                 chain = " -> ".join(str(e.path) for e in cycle)
                 self._problems.append(
-                    ChainProblem(C010, f"Layer extends cycle: {chain}", entry.path)
+                    ChainProblem(
+                        C01.code,
+                        f"Layer cycle: {chain}. "
+                        f'Each Layer\'s soase.json "{EXTENDS_KEY}" points back to a Layer already '
+                        "in the chain. The repeat is ignored. "
+                        f'Remove one "{EXTENDS_KEY}" entry to break the loop.',
+                        entry.path,
+                    )
                 )
             return []
         result: list[_Entry] = []
@@ -334,7 +341,7 @@ class _Builder:
         try:
             data = json.loads(file.read_text(encoding="utf-8-sig"))
         except (OSError, ValueError) as error:
-            self._problems.append(ChainProblem(C020, f"Cannot read {file}: {error}", file))
+            self._problems.append(ChainProblem(C02.code, f"Cannot read {file}: {error}", file))
             return []
         if not isinstance(data, dict) or EXTENDS_KEY not in data:
             return []
@@ -342,7 +349,7 @@ class _Builder:
         if not isinstance(value, list) or not all(isinstance(x, str) and x.strip() for x in value):
             self._problems.append(
                 ChainProblem(
-                    C020, f"{EXTENDS_KEY} in {file} must be a list of non-empty strings", file
+                    C02.code, f"{EXTENDS_KEY} in {file} must be a list of non-empty strings", file
                 )
             )
             return []

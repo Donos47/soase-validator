@@ -5,8 +5,8 @@
 For any enumeration, Game Version and candidate value, validation accepts the
 value if and only if it is a member whose gate allows that Game Version. The
 enumeration's own gate is part of that rule (Requirement 3.9). A value that
-fails is reported as ``SOASE-V050`` on the value (Requirement 3.4); an
-``entityType`` that is unknown for the version is reported as ``SOASE-V010``
+fails is reported as ``SOASE-V05`` on the value (Requirement 3.4); an
+``entityType`` that is unknown for the version is reported as ``SOASE-V01``
 on the value (Requirement 3.2).
 
 Synthetic Definitions only; no game files.
@@ -23,7 +23,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from tests.strategies.definitions import VERSION_GATES, enum_to_json
 
-from soase_validator.engine.diagnostics import V010, V050
+from soase_validator.engine.diagnostics import V01, V05
 from soase_validator.engine.model import Diagnostic, Severity
 from soase_validator.engine.parser import parse
 from soase_validator.engine.registry import EnumDef, EnumValueDef, load_registry_from_texts
@@ -92,7 +92,7 @@ def test_member_accepted_iff_gate_allows(enum: EnumDef, version: GameVersion, da
     if _expected(enum, member, version):
         assert diags == []
     else:
-        _only(diags, V050, line, member)
+        _only(diags, V05.code, line, member)
 
 
 @settings(max_examples=100)
@@ -103,7 +103,7 @@ def test_non_member_is_rejected(enum: EnumDef, version: GameVersion, other: str)
         other += "_x"
     line = f'k "{other}"'
     diags = _validate(_field_files(enum), "a.foo", line + "\n", version)
-    _only(diags, V050, line, other)
+    _only(diags, V05.code, line, other)
 
 
 @settings(max_examples=100)
@@ -123,4 +123,4 @@ def test_entity_type_known_iff_member_allows_version(
     if _expected(enum, text, version):
         assert diags == []
     else:
-        _only(diags, V010, line, text)
+        _only(diags, V01.code, line, text)
