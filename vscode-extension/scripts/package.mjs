@@ -2,6 +2,8 @@
  * Builds the `.vsix` file.
  *
  * Steps, in order: clean `out/`, `compile`, `lint`, `contents`, `package`.
+ * The `contents` step copies the repository `CHANGELOG.md` into the extension
+ * directory so `vsce` packages it; the copy is git-ignored.
  * Child processes run through `process.execPath` with the tool's JavaScript
  * entry file and no shell, so the script behaves the same on Windows, macOS
  * and Linux. A failing step prints `package failed at step: <name>`, removes
@@ -10,7 +12,7 @@
  * Usage: `npm run package`
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -130,6 +132,7 @@ function main() {
 
   step('contents', () => {
     writeNotices(ROOT);
+    copyFileSync(path.join(ROOT, '..', 'CHANGELOG.md'), path.join(ROOT, 'CHANGELOG.md'));
     const listing = runNode('contents', vsce, ['ls'], { capture: true });
     const violations = checkContents(listing.split(/\r?\n/), ROOT);
     for (const violation of violations) {

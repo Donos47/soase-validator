@@ -33,3 +33,4 @@ sins-rebellion-reference/
 
 # Local-only steering (describes how reference material is examined)
 .kiro/steering/reference-verification.md
+vscode-extension/CHANGELOG.md

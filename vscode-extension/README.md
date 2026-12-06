@@ -2,104 +2,39 @@
 
 A VS Code extension for Sins of a Solar Empire (Sins 1) mod files. It starts the
 [soase-validator](../README.md) language server and connects it to the editor,
-so you get diagnostics, completion, hover help, go-to-definition and a quick fix
-that adds a file missing from its manifest.
+so you get diagnostics, completion, hover help, go-to-definition, syntax
+coloring and a quick fix that adds a file missing from its manifest.
 
-The extension is a thin wrapper. All validation, completion and configuration
-logic lives in the `soase-validator` Engine behind the language server. The
-extension registers the file types, finds `uvx`, starts the server over stdio,
-forwards editor settings and offers commands to restart and inspect it.
+All validation and configuration logic lives in the `soase-validator` Engine
+behind the language server. The extension registers the file types, finds
+`uvx`, starts the server over stdio, forwards editor settings and offers
+commands to restart and inspect the server.
 
-This is an unofficial community tool. It is not affiliated with or endorsed by
+The extension runs on Windows, macOS and Linux and never transmits mod content.
+It is an unofficial community tool, not affiliated with or endorsed by
 Stardock Entertainment, Ironclad Games, ZombiesRus5 or GoaFan77. See
 [Credits](#credits).
 
-The extension is installed from a `.vsix` file, downloaded from a GitHub release or
-built from source. It is not published on the
-Visual Studio Marketplace or Open VSX.
+The extension is not published on the Visual Studio Marketplace or Open VSX. To
+give an AI agent access to the validator through MCP, see the
+[main README](../README.md#mcp-server).
 
-The extension covers the language server only. To give an AI agent access to
-the validator through MCP in VS Code with GitHub Copilot, Claude Code or Kiro,
-see the [main README](../README.md#use-the-mcp-server-from-vs-code-and-github-copilot).
+## Installation
 
-## Supported files
+The extension needs VS Code 1.131.0 or later. Kiro 1.4.121 and later meet the minimum, so the same `.vsix` installs in
+Kiro. It also needs [uv](#prerequisites) to run the server; syntax coloring works
+without it.
 
-The extension registers the language `soase` for these file extensions:
-`.entity`, `.galaxy`, `.brushes`, `.sounddata`, `.str`, `.constants`,
-`.galaxyScenarioDef`, `.particle`, `.explosiondata`, `.window`,
-`.playerThemes`, `.manifest` and `.mesh`.
-
-- `.window` files are validated per screen file. An unknown or misplaced key is
-  an error, a missing key is a warning, and a `.window` file that matches no
-  screen Definition is reported as `SOASE-V09`.
-- `.playerThemes` files are validated against a closed set of keys.
-- `.manifest` files are colored. Hovering a quoted entry name shows which Layer
-  provides the file, and the Layer it overrides when a lower Layer provides the
-  same name. This works for every manifest type (entity, brush, galaxy,
-  playerPictures, playerThemes and skybox). An entry that no Layer provides gets
-  a popup saying so. When a declared Layer is missing or unusable, an
-  unresolved entry gets no popup and no unresolved-entry diagnostic, and the
-  manifest carries the `SOASE-C03` notice. Manifest checks and sync are also
-  available as
-  `soase-validator validate` (on a project directory or a `.manifest` file) and
-  `soase-validator manifest sync` from the command line.
-- Hovering any value that names a file, in entity files and in `.window`,
-  `.playerThemes`, `.galaxy`, `.galaxyScenarioDef`, `.constants`,
-  `.starscapedata`, `.particle` and `.sounddata` files, shows the file that
-  provides it.
-- The file name in a reference popup or a manifest popup is a link to the file
-  in the providing Layer. Selecting it opens the same file as go-to-definition.
-  When no file provides the name, it is plain text.
-- `.mesh` files are colored when the file is text. Binary meshes are not opened
-  as text by VS Code, so they are never colored or validated.
-
-The extension activates when you open one of these files, or open a folder that
-contains a `soase.json` or a file of one of the types from `.entity` through
-`.explosiondata`. Opening a `.window`, `.playerThemes`, `.manifest` or `.mesh`
-file activates it too, because those open as the `soase` language. In an untrusted workspace the
-server is not started, because the server command and the settings name
-executables and file paths. It starts once you trust the workspace, without a
-window reload.
-
-## Syntax coloring
-
-The extension colors the supported files with a TextMate grammar for the
-language `soase`. The grammar assigns these categories and leaves the actual
-colors to the active theme:
-
-- key
-- string
-- number
-- hex color
-- boolean
-- list punctuation (the `[` and `]` delimiters)
-- the `=` operator
-
-Coloring follows token shape only. The grammar looks at one line at a time and
-does not know which key a value belongs to, so it never judges whether a value
-is valid for its key. Definition-aware coloring is not provided; what the
-Definitions accept is reported as diagnostics by the server.
-
-Coloring works without the server. It is available in an untrusted workspace,
-before the server has started and when `uvx` is not found.
-
-Booleans are matched in any capitalization, so `TRUE`, `true` and `True` are all
-colored as booleans. The server reports lowercase booleans, so a colored
-boolean is not necessarily a valid one.
-
-## Installing uv
+### Prerequisites
 
 The extension runs the server with `uvx`, which is part of
-[uv](https://docs.astral.sh/uv/). Install `uv` by following the
+[uv](https://docs.astral.sh/uv/). Follow the
 [uv installation instructions](https://docs.astral.sh/uv/getting-started/installation/).
-The extension never downloads or installs `uv` itself.
+The extension never installs `uv` itself.
 
-Requirements on the `uv` side:
-
-- `uv` must be able to provide Python 3.14 or later. `uvx` downloads a managed
-  Python when none is available.
-- Managed Python downloads must stay enabled in the `uv` configuration.
-- No minimum `uv` version is required.
+`uv` must be able to provide Python 3.14 or later; `uvx` downloads a managed
+Python when none is available, so managed Python downloads must stay enabled in
+the `uv` configuration. No minimum `uv` version is required.
 
 The extension looks for `uvx` (`uvx.exe` on Windows) in this order:
 
@@ -120,17 +55,11 @@ actions "Open install instructions" and "Set uvPath", sets the status to
 `error`, and writes every searched location to the output channel. After you
 install `uv` or change the setting, run **SoaSE Validator: Restart Server**.
 
-## Installing the .vsix
-
-VS Code and Kiro both install extensions from a `.vsix` file. The
-recommended way is to download a released `.vsix`. If you want an unreleased
-change, or no release suits you, build one from source instead.
+### Installing the .vsix
 
 1. Download `soase-validator-<version>.vsix` from the latest
-   [GitHub release](https://github.com/Donos47/soase-validator/releases). Use the
-   newest release unless you need an older one.
-   To build the file yourself, follow [Building from source](#building-from-source)
-   and use the file it writes to `vscode-extension/dist/`.
+   [GitHub release](https://github.com/Donos47/soase-validator/releases), or
+   build it yourself (see [Building from source](#building-from-source)).
 2. Open the Extensions view.
 3. Choose the `...` menu at the top of the view and select **Install from
    VSIX...**.
@@ -142,39 +71,54 @@ In VS Code you can also install from a terminal:
 code --install-extension <file>.vsix
 ```
 
-The extension needs VS Code 1.131.0 or later and runs on Windows, macOS and
-Linux. Kiro is a VS Code fork that reports VS Code 1.131.0 as its VS Code-compatible
-version (Kiro 1.4.121), which meets this minimum, so the same `.vsix` installs in
-Kiro through the Extensions view. The extension also needs [uv](#installing-uv)
-to run the server; coloring works without it.
+To update, install the newer `.vsix` the same way.
 
-To update, install the newer `.vsix` the same way. A released version is never
-rebuilt under the same number.
+### Building from source
 
-## Settings
+You need Node.js 24 or newer, npm and a clone of this repository. From the
+`vscode-extension/` directory:
 
-Every setting id below starts with `soase-validator.`. For what each Server
-Setting means, see the
-[configuration section of the main README](../README.md#configuration). This
-page does not repeat those meanings.
+```
+npm ci
+npm run package
+```
 
-### Precedence
+`npm run package` compiles, lints, checks the package contents and writes
+`dist/soase-validator-<version>.vsix`. It exits with a non-zero code and leaves
+no partial file when a step fails. Install the file as described in
+[Installing the .vsix](#installing-the-vsix).
 
-The nearest project `soase.json` takes precedence over the editor settings, and
-so do the server's environment variables. The full order is in
-[Where settings come from](../README.md#where-settings-come-from). The
-extension sends only the settings you have set, under a `soase-validator`
-section, and leaves paths unchanged. It does not read `soase.json` or the
-user-level file, and does not interpret values. A setting whose value has the
-wrong type is left out and reported once in the output channel.
+The individual steps:
 
-Changing a Server Setting sends the new values to the running server without a
-restart. Editing `soase.json` or the user-level file needs no action either,
-because the server watches those files.
+- `npm run compile` builds the TypeScript sources into `out/`.
+- `npm run lint` runs ESLint.
+- `npm run test` compiles, then runs the unit and property tests and the VS Code
+  host tests.
+
+## Configuration
+
+The extension works without configuration for a project that has a `soase.json`.
+Otherwise set the Server Settings below, or create a `soase.json` with
+`soase-validator init` (see the
+[main README](../README.md#configuration)). Every setting id starts with
+`soase-validator.`.
+
+### Example
+
+```json
+{
+  "soase-validator.gameVersion": "rebellion-1.98",
+  "soase-validator.referenceRoots": {
+    "rebellion-1.98": "~/path/to/sins-rebellion-reference"
+  },
+  "soase-validator.modRoots": ["~/path/to/my-mod"]
+}
+```
 
 ### Server Settings
 
-These are forwarded to the server, using the `soase.json` key names:
+These are forwarded to the server, using the `soase.json` key names. For what
+each means, see the [main README](../README.md#settings).
 
 - `soase-validator.gameVersion`
 - `soase-validator.referenceRoots`
@@ -190,16 +134,21 @@ These are forwarded to the server, using the `soase.json` key names:
 - `soase-validator.reportOverrides`
 - `soase-validator.suppressLimitedReferenceNotice`
 
-The research cost settings (`research.tiers`) are not an editor setting. Set
-them in `soase.json`; see
-[Research costs](../README.md#research-costs). The command
-`soase-validator research standardize <path> [--write]` and the MCP tool
-`research_standardize` apply them, and the extension has no command for it.
+Research cost settings (`research.tiers`) and Layer aliases (`aliases`) are not
+editor settings. Set `research.tiers` in `soase.json` (see
+[Research costs](../README.md#research-costs)) and add `aliases` to the
+user-level `config.json`, which `soase-validator config show` locates.
 
-Layer aliases (`aliases`) are not an editor setting. The server reads them only
-from the user-level `config.json`, which `soase-validator config show` locates.
-The `soase-validator config` command has no subcommand that writes aliases, so
-add the `aliases` object to that file yourself.
+The extension sends only the settings you have set, leaves paths unchanged and
+does not read `soase.json` or the user-level file. A setting with the wrong type
+is left out and reported once in the output channel. The nearest project
+`soase.json` and the server's environment variables take precedence over editor
+settings; the full order is in
+[Where settings come from](../README.md#where-settings-come-from).
+
+Changing a Server Setting reaches the running server without a restart. Editing
+`soase.json` or the user-level file needs no action either, because the server
+watches those files.
 
 ### Extension Settings
 
@@ -216,19 +165,55 @@ These control the extension and are never sent to the server:
   `off`. `messages` logs the method name and request id of each protocol
   message. `verbose` also logs parameters, which can include mod file content.
 
-### Example
+## Usage
 
-```json
-{
-  "soase-validator.gameVersion": "rebellion-1.98",
-  "soase-validator.referenceRoots": {
-    "rebellion-1.98": "~/path/to/sins-rebellion-reference"
-  },
-  "soase-validator.modRoots": ["~/path/to/my-mod"]
-}
-```
+### Supported files
 
-## Commands
+The extension registers the language `soase` for these file extensions:
+`.entity`, `.galaxy`, `.brushes`, `.sounddata`, `.str`, `.constants`,
+`.galaxyScenarioDef`, `.particle`, `.explosiondata`, `.window`,
+`.playerThemes`, `.manifest` and `.mesh`.
+
+It activates when you open one of these files, or open a folder that contains a
+`soase.json` or a file of one of the types from `.entity` through
+`.explosiondata`. In an untrusted workspace the server is not started, because
+the server command and the settings name executables and file paths. It starts
+once you trust the workspace, without a window reload.
+
+- `.window` files are validated per screen file. An unknown or misplaced key is
+  an error, a missing key is a warning, and a `.window` file that matches no
+  screen Definition is reported as `SOASE-V09`.
+- `.playerThemes` files are validated against a closed set of keys.
+- `.manifest` files are colored. Hovering a quoted entry name shows which Layer
+  provides the file, and the Layer it overrides when a lower Layer provides the
+  same name. This works for every manifest type (entity, brush, galaxy,
+  playerPictures, playerThemes and skybox). An entry that no Layer provides gets
+  a popup saying so. When a declared Layer is missing or unusable, an
+  unresolved entry gets no popup and no unresolved-entry diagnostic, and the
+  manifest carries the `SOASE-C03` notice. Manifest checks and sync are also
+  available from the command line as `soase-validator validate` and
+  `soase-validator manifest sync`.
+- Hovering any value that names a file, in entity files and in `.window`,
+  `.playerThemes`, `.galaxy`, `.galaxyScenarioDef`, `.constants`,
+  `.starscapedata`, `.particle` and `.sounddata` files, shows the file that
+  provides it. The file name in a reference or manifest popup is a link to the
+  file in the providing Layer and opens the same file as go-to-definition.
+- `.mesh` files are colored when the file is text. VS Code does not open binary
+  meshes as text, so they are never colored or validated.
+
+### Syntax coloring
+
+A TextMate grammar colors the supported files by token shape: key, string,
+number, hex color, boolean, list punctuation (`[` and `]`) and the `=` operator.
+The active theme chooses the colors. The grammar reads one line at a time and
+does not know which key a value belongs to, so it never judges whether a value
+is valid; the server reports that as diagnostics.
+
+Coloring works without the server: in an untrusted workspace, before the server
+has started and when `uvx` is not found. Booleans are colored in any
+capitalization, but the server accepts only lowercase.
+
+### Commands
 
 All commands are available from the command palette.
 
@@ -245,7 +230,7 @@ All commands are available from the command palette.
   server command and the server version. Missing values show as `not
   available`; a running server that reports no version shows `unknown`.
 
-## States
+### States
 
 The status bar item reads `SoaSE: <state>` and is visible while a SoaSE file is
 the active editor. Select it to run **Show Status**.
@@ -274,7 +259,7 @@ uvx --from <source> soase-validator-lsp
 ```
 
 `<source>` defaults to `git+https://github.com/Donos47/soase-validator`, which
-follows the default branch of the repository. No tag or commit is pinned.
+follows the default branch of the repository.
 
 To avoid the fetch, point `soase-validator.serverSource` at a local checkout of
 the repository, for example `~/path/to/soase-validator`. `uvx` then builds the
@@ -298,55 +283,34 @@ failure and does not retry on its own.
   not retry; fix the cause and run **Restart Server**.
 - Set `soase-validator.trace.server` to `messages` to see the protocol traffic.
 
-## Building from source
-
-Use this when you want a build of the current source. You need Node.js 24 or newer,
-npm and a clone of this repository. From the `vscode-extension/` directory:
-
-```
-npm ci
-npm run package
-```
-
-`npm run package` compiles, lints, checks the package contents and writes
-`dist/soase-validator-<version>.vsix`. It exits with a non-zero code and leaves
-no partial file when a step fails. Install the file as described in
-[Installing the .vsix](#installing-the-vsix).
-
-The individual steps, which you can also run on their own:
-
-```
-npm run compile
-npm run lint
-npm run test
-```
-
-- `npm run compile` builds the TypeScript sources into `out/`.
-- `npm run lint` runs ESLint.
-- `npm run test` compiles, then runs the unit and property tests and the VS Code
-  host tests.
-
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.md](../CHANGELOG.md).
 
 ## Credits
 
-This extension builds on the work of others.
+This project builds on the work of others. ZombiesRus5 and GoaFan77 have
+given the maintainer permission to use their work here. Their works remain the
+property of their authors. See also `NOTICE`.
 
-- ZombiesRus5 wrote the Eclipse SoaSE plugin. Its Definitions and validation
-  behaviour are what the `soase-validator` Engine reproduces.
-- GoaFan77 wrote the Sins manifest updater script, whose behaviour is
-  incorporated in the Engine's manifest sync.
+- ZombiesRus5 wrote the Eclipse SoaSE plugin. The bundled Definitions in
+  `src/soase_validator/definitions/` are converted from the plugin's XML
+  Definitions, and the Engine follows the plugin's validation behaviour.
+  Corrections made after conversion are recorded in `PROVENANCE.json`.
+- GoaFan77 wrote the Sins manifest updater script. Its behaviour is
+  incorporated in `manifest sync`.
 - Stardock Entertainment and Ironclad Games created Sins of a Solar Empire.
-  The file formats, names and rules the tool checks belong to the game. No game
-  content is included here.
-
-This is an unofficial community tool. It is not affiliated with or endorsed by
-Stardock Entertainment, Ironclad Games, ZombiesRus5 or GoaFan77.
+  The file formats, names and rules this tool checks belong to the game. No
+  game content is included here.
 
 ## License
 
-Released under the MIT License (see `LICENSE`). That license does not cover the
-third-party works credited above. See the
-[main README](../README.md#license) for details.
+The project's original code is released under the MIT License (see
+`LICENSE`). That license does not cover the third-party works credited above:
+the ZombiesRus5 Definitions and behaviour from which the bundled Definitions
+are derived, the GoaFan77 manifest updater script behaviour, and Sins of a
+Solar Empire itself, which remains the property of its owners. ZombiesRus5 and
+GoaFan77 have given the maintainer permission to use their work in this
+project, and those works remain the property of their authors. The MIT License
+covers only the project's original code. `NOTICE` lists the third-party
+attribution.

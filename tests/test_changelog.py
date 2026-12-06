@@ -1,22 +1,26 @@
-"""Tests that the changelog lives in one file, copied into the extension."""
+"""Tests that the changelog lives in one file and the READMEs link to it."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CHANGELOG = ROOT / "CHANGELOG.md"
-EXTENSION_CHANGELOG = ROOT / "vscode-extension" / "CHANGELOG.md"
-READMES = (ROOT / "README.md", ROOT / "vscode-extension" / "README.md")
+README = ROOT / "README.md"
+EXTENSION_README = ROOT / "vscode-extension" / "README.md"
 
 
-def test_extension_changelog_is_a_copy_of_the_root_changelog() -> None:
-    assert EXTENSION_CHANGELOG.read_bytes() == CHANGELOG.read_bytes()
+def test_root_readme_links_to_the_changelog_instead_of_holding_entries() -> None:
+    text = README.read_text(encoding="utf-8")
+    assert "[CHANGELOG.md](CHANGELOG.md)" in text
+    assert "### 0." not in text
 
 
-def test_readmes_link_to_the_changelog_instead_of_holding_entries() -> None:
-    for readme in READMES:
-        text = readme.read_text(encoding="utf-8")
+def test_extension_readme_links_to_the_root_changelog_instead_of_holding_entries() -> None:
+    text = EXTENSION_README.read_text(encoding="utf-8")
+    assert "[CHANGELOG.md](../CHANGELOG.md)" in text
+    assert "### 0." not in text
 
-        assert "[CHANGELOG.md](CHANGELOG.md)" in text, readme.name
-        assert "### 0." not in text, readme.name
+
+def test_extension_has_no_committed_changelog_copy() -> None:
+    gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert "vscode-extension/CHANGELOG.md" in gitignore
