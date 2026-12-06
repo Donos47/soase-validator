@@ -134,3 +134,9 @@ def test_cause_and_fix_are_absent_or_not_blank() -> None:
 def test_severity_descriptions_cover_every_severity() -> None:
     assert set(SEVERITY_DESCRIPTIONS) == set(Severity)
     assert all(text.strip() for text in SEVERITY_DESCRIPTIONS.values())
+
+
+def test_readme_quotes_each_severity_description() -> None:
+    readme = _without_changelog(ROOT / "README.md", _read(ROOT / "README.md"))
+    for severity, description in SEVERITY_DESCRIPTIONS.items():
+        assert f"- {severity.name.lower()}: {description}" in readme

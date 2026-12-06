@@ -2,7 +2,7 @@
     "id":  "FEAT-004",
     "type":  "docs",
     "description":  "README, extension README, 0.4.0 changelog and steering docs. Depends on FEAT-002 and FEAT-003. See plan.md step 5.",
-    "status":  "pending",
+    "status":  "completed",
     "steps":  [
                   "Update README.md sections: Game Versions (versions sentence), Command-line tool, Reference Roots, With and without a Reference Root, Use from Kiro, Use from other MCP clients (tools table, output_path paragraph, resources), Diagnostic codes (severity philosophy quoted from SEVERITY_DESCRIPTIONS; mention codes command and diagnostic_codes tool), Future improvements (remove the consolidation bullet).",
                   "Update the manifest check mention in vscode-extension/README.md.",
@@ -21,5 +21,5 @@
                          "Compare the 0.4.0 changelog sections of README.md and vscode-extension/README.md with a temp-folder script; expect no difference."
                      ],
     "blocked_reason":  null,
-    "findings":  ""
+    "findings":  "README.md and vscode-extension/README.md updated; the 0.4.0 sections (from '### 0.4.0' to '### 0.3.5') are byte-identical (checked after normalising line endings). 0.4.0 now has Added, Changed (three Breaking items: tool set, validate result shape, error reporting), the code mapping table, Removed (MCP tool table and CLI command table with replacements, plus the note to update MCP auto-approve lists) and Fixed (version reporting). The README Diagnostic codes section lists the three SEVERITY_DESCRIPTIONS as '- error: ...' lines and tests/test_code_catalogue.py asserts them; it mentions the codes command and diagnostic_codes tool. The 'Future improvements' section was removed because the consolidation bullet was its only item. Steering: product.md and structure.md updated (tech.md untouched here; FEAT-001 changed it). Released changelog entries are untouched; they still name old tools and commands (the catalogue test skips the changelog). The README states the stale-index caveat for single-file validate. For the final report: the MCP tools table and Removed table describe complete as dropped with no replacement (completion remains in the LSP). Later steps: nothing blocks step 6; the README Changed list holds no version-reporting line (only Fixed has it)."
 }

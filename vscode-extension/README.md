@@ -41,8 +41,8 @@ The extension registers the language `soase` for these file extensions:
   unresolved entry gets no popup and no unresolved-entry diagnostic, and the
   manifest carries the `SOASE-C03` notice. Manifest checks and sync are also
   available as
-  `soase-validator manifest check` and `soase-validator manifest sync` from the
-  command line.
+  `soase-validator validate` (on a project directory or a `.manifest` file) and
+  `soase-validator manifest sync` from the command line.
 - Hovering any value that names a file, in entity files and in `.window`,
   `.playerThemes`, `.galaxy`, `.galaxyScenarioDef`, `.constants`,
   `.starscapedata`, `.particle` and `.sounddata` files, shows the file that
@@ -335,6 +335,12 @@ Newest first. Releases without a date are not yet published.
 #### Added
 
 - `validate --fail-on error|warning|info` sets the lowest severity that makes the exit status 1. The default is `error`.
+- `validate --min-severity error|warning|info` keeps only Diagnostics at or above that severity in the output, the counts, the report and the exit status.
+- `soase-validator codes [CODE...]` and the MCP `diagnostic_codes` tool explain Diagnostic codes: severity, title, explanation and, where the repository establishes them, cause and fix. The MCP `soase://diagnostic-codes` resource serves the same catalogue, and every MCP `validate` result carries the explanation of the codes it contains.
+- The MCP `describe` tool looks up a field, a structure or the `entityType` values of a Game Version.
+- The MCP server sends instructions that define Layer, Chain, Reference Root and Mod Root, state what each severity means and give the order in which to use the tools. Every tool carries annotations that mark it as read-only or not, destructive or not, idempotent or not.
+- `soase-validator init --user` and the MCP `configure` tool with `user` store the Reference Root as the user-level default.
+- `soase-validator config show` and the MCP `get_config` tool list the Game Versions with their audit status and the unverified version gate tokens.
 
 #### Changed
 
@@ -344,6 +350,10 @@ Newest first. Releases without a date are not yet published.
 - `manifest.unreferencedSeverity` now defaults to `error`.
 - The CLI and audit exit status still depend on errors only by default. A Diagnostic that is now a warning no longer counts toward exit status 1, and `SOASE-M02` now does. Use `validate --fail-on warning` to fail on warnings as well.
 - `SOASE-C01` is titled "Circular layer dependency", and its message now names the Layers in the loop, explains that each Layer's `extends` points back to a Layer already in the chain and tells you to remove one `extends` entry.
+- **Breaking:** The MCP server has eight tools: `validate`, `diagnostic_codes`, `describe`, `get_config`, `configure`, `edit_layers`, `manifest_sync` and `research_standardize`. The tools and commands listed under Removed are gone. Update any MCP auto-approve or allow list that names an old tool, because an entry for a removed tool no longer matches anything and the new tools need their own entries.
+- **Breaking:** The MCP `validate` result is `{"files": {path: [diagnostic, ...]}, "summary": {"error": n, "warning": n, "info": n}, "codes": {...}}`. A file path gives a one-entry `files` map, and the `diagnostics` key of `validate_file` is gone. With `output_path` the result keeps `report`, `files_validated`, `files_with_findings`, `by_code` and `top_files`, adds `summary` and `codes`, and `counts` becomes `summary`. The report file layout is unchanged.
+- **Breaking:** Every MCP tool signals failure by raising an error with a message. `research_standardize` no longer returns `error` or `config_problems` for invalid research settings; the error message lists each `setting: message`. Plan problems stay in the `problems` field of a normal result.
+- The "No Reference Root configured" hint names `soase-validator init --reference-root <path> [--game-version <version>] [--user]`.
 
 Old codes map to new codes as follows, without the `SOASE-` prefix:
 
@@ -375,6 +385,35 @@ Old codes map to new codes as follows, without the `SOASE-` prefix:
 | `M040` | `M04` |
 | `D001` | `D01` |
 | `X001` | `X01` |
+
+#### Removed
+
+MCP tools:
+
+| Removed tool | Replacement |
+| --- | --- |
+| `validate_file` | `validate` with a file path (and `text` for unsaved content) |
+| `validate_directory` | `validate` with a directory path |
+| `manifest_check` | `validate` with a project directory, or with a `.manifest` file |
+| `field_help` | `describe` with `structure` and `field` |
+| `list_entity_types` | `describe` with neither `structure` nor `field` |
+| `set_reference_root` | `configure` with `reference_root`, and `user` for the user-level default |
+| `versions` | `get_config`, which lists `game_versions` and `unverified_tokens` |
+| `complete` | None. Completion stays available in the language server. |
+
+CLI commands:
+
+| Removed command | Replacement |
+| --- | --- |
+| `soase-validator config set-reference-root ROOT` | `soase-validator init --reference-root ROOT`, with `--user` for the user-level default |
+| `soase-validator manifest check` | `soase-validator validate` on the project directory or a `.manifest` file |
+| `soase-validator versions` | `soase-validator config show` |
+
+Update MCP auto-approve lists that name any removed tool.
+
+#### Fixed
+
+- `soase-validator --version` and the MCP server report the installed package version. The language server, the MCP server and the CLI read it from one source.
 
 ### 0.3.5 - 2026-12-06
 

@@ -11,8 +11,8 @@ identical Diagnostics everywhere:
 
 - `soase-validator-lsp`: a language server for editors.
 - `soase-validator-mcp`: an MCP server for AI agents and MCP clients.
-- `soase-validator`: a command-line tool (setup, configuration, manifests,
-  versions).
+- `soase-validator`: a command-line tool (setup, configuration, validation,
+  manifest sync, research costs and code explanations).
 
 This is an unofficial community tool. It is not affiliated with or endorsed by
 Stardock Entertainment, Ironclad Games, ZombiesRus5 or GoaFan77. See
@@ -38,8 +38,9 @@ version. Audited means the bundled rules were checked against a Rebellion 1.98
 base game copy. Unaudited versions use the same rules with version gates
 applied and may report false errors or miss real ones.
 
-Run `soase-validator versions` to list the versions, their audit status and any
-version gate tokens whose interpretation is unverified.
+Run `soase-validator config show` to list the versions, their audit status and
+any version gate tokens whose interpretation is unverified. The MCP `get_config`
+tool returns the same lists.
 
 A file whose first line is `TXT` has no `SinsArchiveVersion` and is validated
 with the Rebellion 185 rules in a newer project (`.galaxy` files keep the
@@ -92,19 +93,29 @@ The tool runs on Windows, macOS and Linux.
 ## Command-line tool
 
 ```
-soase-validator init [--path DIR] [--game-version V] [--reference-root DIR]
+soase-validator init [--path DIR] [--game-version V] [--reference-root DIR] [--user]
                      [--mod-root DIR] [--layer DIR] [--language L]
                      [--overwrite] [--no-prompt]
-soase-validator config set-reference-root ROOT [--game-version V] [--path P] [--user]
 soase-validator config show [--path P]
-soase-validator manifest check [--path P]
+soase-validator validate [PATH...] [--path DIR] [--game-version V] [--format text|json]
+                         [--output FILE] [--min-severity error|warning|info]
+                         [--fail-on error|warning|info]
 soase-validator manifest sync [--path P] [--write] [--remove-stale]
 soase-validator research standardize PATH [--write]
-soase-validator versions
+soase-validator codes [CODE...]
 ```
 
-- `manifest check` prints manifest Diagnostics and exits 1 when any is an
-  error.
+- `init` creates or updates `soase.json` and prompts for anything you leave out
+  (see [Configuration](#configuration)). With `--reference-root` and `--user`
+  it stores the root as the user-level default instead, and writes the project
+  `soase.json` only when you also pass another project option.
+- `config show` prints the effective settings, the configuration files, the
+  Chain, every Game Version with its audit status and the version gate tokens
+  that are unverified.
+- To check manifests, run `validate` on a project directory or on a `.manifest`
+  file. A directory reports `SOASE-M01` to `SOASE-M04`. A `.manifest` file
+  reports `SOASE-M02` to `SOASE-M04` for that manifest, and `SOASE-M01` is
+  reported on the mod file that the manifest does not list.
 - `manifest sync` is a dry run that prints a diff. With `--write` it saves each
   changed manifest after copying the old one to `<name>.old`. It adds missing
   names and removes stale entries only with `--remove-stale`.
@@ -118,13 +129,12 @@ soase-validator versions
   setting is invalid, when the plan reports a problem, or when reading or writing
   fails.
 
-- `validate` checks files and directories with the same Engine as the MCP
-  `validate_file` and `validate_directory` tools, so the Diagnostics are
-  identical.
+- `codes` prints the severity descriptions and, for each Diagnostic code (or
+  only the codes you name), its title, explanation and, where known, its cause
+  and fix. An unknown code is named on stderr and the exit status stays 0.
 
-```
-soase-validator validate PATH... [--path DIR] [--game-version VERSION] [--format text|json] [--output FILE] [--fail-on error|warning|info]
-```
+- `validate` checks files and directories with the same Engine as the MCP
+  `validate` tool, so the Diagnostics are identical.
 
   Text output has one line per Diagnostic, `file:line:column: severity code
   message`, with one-based positions. `--format json` prints
@@ -132,8 +142,10 @@ soase-validator validate PATH... [--path DIR] [--game-version VERSION] [--format
   `severity`, `code`, `message`, `end_line`, `end_column`). Without a `PATH`,
   the directory given by `--path` (default: current) is validated.
   `--game-version` applies when no `soase.json` or environment variable sets
-  one. The exit status is 1 when any Diagnostic is at or above the
-  `--fail-on` severity (default: `error`, so warnings and info do not fail
+  one. `--min-severity` keeps only Diagnostics at or above that severity. It
+  applies before printing, counting, the report and the exit status, so a
+  `--fail-on` below `--min-severity` never triggers. The exit status is 1 when
+  any Diagnostic is at or above the `--fail-on` severity (default: `error`, so warnings and info do not fail
   the run), 2 for a missing path, an unknown Game Version or a report that
   cannot be written, and 0 otherwise. Errors go to stderr.
 
@@ -266,7 +278,7 @@ A Reference Root is the base game data directory for a Game Version, read in
 place and never copied. Set one for a project:
 
 ```
-soase-validator config set-reference-root ~/path/to/sins-rebellion-reference --game-version rebellion-1.98
+soase-validator init --reference-root ~/path/to/sins-rebellion-reference --game-version rebellion-1.98
 ```
 
 Add `--user` to store it as a default for every project. A root that does not
@@ -281,13 +293,12 @@ the Layers you declare. A name that none of those Layers provides is reported as
 configure a Reference Root that provides it. If a configured Layer or Reference
 Root directory is missing or unusable, the Chain is incomplete: unresolved
 references are not reported, and a single `SOASE-C03` notice per file lists the
-missing Layers. The same holds for manifests: `manifest check` and
-`validate_file` do not report a manifest entry that no Layer provides
-(`SOASE-M02`), and `validate_file` adds the `SOASE-C03` notice to a
-`.manifest` file. The manifest hover popup shows nothing for an entry that no
+missing Layers. The same holds for manifests: `validate` does not report a
+manifest entry that no Layer provides (`SOASE-M02`), and adds the `SOASE-C03`
+notice to a `.manifest` file. The manifest hover popup shows nothing for an entry that no
 available Layer provides. With a Reference Root and parent Layers configured, references
-resolve across the whole Chain, the highest Layer winning, and `manifest check`
-considers files and manifests from every Layer.
+resolve across the whole Chain, the highest Layer winning, and the manifest
+checks of `validate` consider files and manifests from every Layer.
 
 ## Use from VS Code
 
@@ -370,7 +381,7 @@ in the guided flow only when the experimental
 `chat.mcp.workspaceRootConfig.enabled` setting is on. You can always edit the
 file by hand.
 
-To check the setup, ask Copilot to run the `versions` tool, and confirm in the
+To check the setup, ask Copilot to run the `get_config` tool, and confirm in the
 chat that the tool call happened. Approve tool calls as Copilot asks.
 
 GitHub Copilot CLI reads the same `~/.copilot/mcp-config.json`, so one entry
@@ -443,7 +454,8 @@ the user-level settings file:
 
 To start a new mod project, ask the agent to run the `configure` tool, or run
 `soase-validator init` yourself. To add a Reference Root afterwards, use the
-`set_reference_root` tool or `soase-validator config set-reference-root`.
+`configure` tool with `reference_root` (and `user` for a user-level default) or
+`soase-validator init --reference-root <path>`.
 
 ## Use from other MCP clients
 
@@ -455,34 +467,59 @@ Tools:
 
 | Tool | Purpose |
 | --- | --- |
-| `validate_file` | Validate one file, optionally from unsaved text |
-| `validate_directory` | Validate every supported file below a directory; with `output_path`, write the JSON report there and return a summary |
-| `complete` | Completion candidates at a one-based line and column |
-| `field_help` | Help for a field of a structure Definition |
-| `list_entity_types` | `entityType` values valid for a Game Version |
-| `manifest_check` | Check manifests against files |
-| `manifest_sync` | Plan, and with `write` apply, a manifest sync (dry run by default) |
-| `configure` | First-time `soase.json` setup |
-| `get_config` | Effective configuration and Chain |
-| `set_reference_root` | Set the Reference Root of a Game Version |
+| `validate` | Validate a file or a directory (optionally from unsaved `text` for a file), including manifests; filter with `min_severity`; with `output_path`, write the JSON report there and return a summary |
+| `diagnostic_codes` | Explain Diagnostic codes: severity, title, explanation, cause and fix |
+| `describe` | Look up the Definitions: a field of a structure, a structure, or the `entityType` values of a Game Version |
+| `get_config` | Effective configuration, the Chain, the Game Versions with audit status and the unverified gate tokens |
+| `configure` | Set up `soase.json`, or with `user` set the user-level Reference Root |
 | `edit_layers` | Add, remove, move or reorder parent Layers |
+| `manifest_sync` | Plan, and with `write` apply, a manifest sync (dry run by default) |
 | `research_standardize` | Plan, and with `write` apply, research cost standardization in the Project Layer (dry run by default) |
-| `versions` | Game Versions with audit status |
 
-The server also serves each structure Definition as a resource at
-`soase://definitions/{structure}`. MCP diagnostics use one-based line and
-column numbers.
+The server sends instructions to the client that define Layer, Chain, Reference
+Root and Mod Root, state what each severity means and give the order
+`get_config`, `validate`, then `describe` and `diagnostic_codes` to fix
+findings. It also marks each tool as read-only or not and as destructive or
+not. A tool that fails raises an error, which the client receives as an error
+result with the message.
 
-`validate_directory` with `output_path` writes the same JSON report as
+The server serves each structure Definition as a resource at
+`soase://definitions/{structure}` and the severities and code catalogue at
+`soase://diagnostic-codes`. MCP diagnostics use one-based line and column
+numbers.
+
+`validate` returns `files` (Diagnostics per file; a file path gives one entry),
+`summary` (counts per severity) and `codes` (the severity, title, explanation,
+cause and fix of each code present in the result). A path that is a directory
+is validated recursively, and `text` is rejected for a directory. On a
+directory, `validate` reports the manifest Diagnostics `SOASE-M01` to
+`SOASE-M04`. On a `.manifest` file it reports `SOASE-M02` to `SOASE-M04` for
+that manifest, and `SOASE-M01` appears on the mod file that is not listed.
+`min_severity` (`error`, `warning` or `info`) drops findings below it before
+the counts and the report. A single-file `validate` uses the Layer index built
+earlier by the running server, and a directory `validate` refreshes it, so
+validate the directory after adding or removing files on disk.
+
+`validate` with `output_path` writes the same JSON report as
 `soase-validator validate --format json --output`, replacing an existing file
 (its directory must exist, otherwise the call fails). The result holds `report`
-(the path), `files_validated`, `files_with_findings`, `counts`, `by_code` and
+(the path), `files_validated`, `files_with_findings`, `summary`, `by_code`,
 `top_files` (up to 10 `{file, count}` entries, most findings first, ties by
-path). Without `output_path` the result is unchanged.
+path) and `codes`.
 
 ## Diagnostic codes
 
 Codes are stable. Hide a code with `disabledCodes`.
+
+Severities mean:
+
+- error: The game will crash when loading the file.
+- warning: Significant, but the game will not crash.
+- info: Formatting, design deviations and style.
+
+Run `soase-validator codes [CODE...]` or use the MCP `diagnostic_codes` tool for
+each code's explanation and, where known, its cause and fix. `validate` results
+from the MCP server carry the explanation of every code they contain.
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
@@ -518,12 +555,6 @@ Families: `P` parser, `V` validator, `R` reference, `C` chain and
 configuration, `M` manifest, `D` Definition load, `X` internal.
 `SOASE-M02` severity is configurable through `manifest.unreferencedSeverity`.
 
-## Future improvements
-
-Planned, not yet available:
-
-- Consolidate MCP tools to reduce token overhead.
-
 ## Changelog
 
 Newest first. Releases without a date are not yet published.
@@ -533,6 +564,12 @@ Newest first. Releases without a date are not yet published.
 #### Added
 
 - `validate --fail-on error|warning|info` sets the lowest severity that makes the exit status 1. The default is `error`.
+- `validate --min-severity error|warning|info` keeps only Diagnostics at or above that severity in the output, the counts, the report and the exit status.
+- `soase-validator codes [CODE...]` and the MCP `diagnostic_codes` tool explain Diagnostic codes: severity, title, explanation and, where the repository establishes them, cause and fix. The MCP `soase://diagnostic-codes` resource serves the same catalogue, and every MCP `validate` result carries the explanation of the codes it contains.
+- The MCP `describe` tool looks up a field, a structure or the `entityType` values of a Game Version.
+- The MCP server sends instructions that define Layer, Chain, Reference Root and Mod Root, state what each severity means and give the order in which to use the tools. Every tool carries annotations that mark it as read-only or not, destructive or not, idempotent or not.
+- `soase-validator init --user` and the MCP `configure` tool with `user` store the Reference Root as the user-level default.
+- `soase-validator config show` and the MCP `get_config` tool list the Game Versions with their audit status and the unverified version gate tokens.
 
 #### Changed
 
@@ -542,6 +579,10 @@ Newest first. Releases without a date are not yet published.
 - `manifest.unreferencedSeverity` now defaults to `error`.
 - The CLI and audit exit status still depend on errors only by default. A Diagnostic that is now a warning no longer counts toward exit status 1, and `SOASE-M02` now does. Use `validate --fail-on warning` to fail on warnings as well.
 - `SOASE-C01` is titled "Circular layer dependency", and its message now names the Layers in the loop, explains that each Layer's `extends` points back to a Layer already in the chain and tells you to remove one `extends` entry.
+- **Breaking:** The MCP server has eight tools: `validate`, `diagnostic_codes`, `describe`, `get_config`, `configure`, `edit_layers`, `manifest_sync` and `research_standardize`. The tools and commands listed under Removed are gone. Update any MCP auto-approve or allow list that names an old tool, because an entry for a removed tool no longer matches anything and the new tools need their own entries.
+- **Breaking:** The MCP `validate` result is `{"files": {path: [diagnostic, ...]}, "summary": {"error": n, "warning": n, "info": n}, "codes": {...}}`. A file path gives a one-entry `files` map, and the `diagnostics` key of `validate_file` is gone. With `output_path` the result keeps `report`, `files_validated`, `files_with_findings`, `by_code` and `top_files`, adds `summary` and `codes`, and `counts` becomes `summary`. The report file layout is unchanged.
+- **Breaking:** Every MCP tool signals failure by raising an error with a message. `research_standardize` no longer returns `error` or `config_problems` for invalid research settings; the error message lists each `setting: message`. Plan problems stay in the `problems` field of a normal result.
+- The "No Reference Root configured" hint names `soase-validator init --reference-root <path> [--game-version <version>] [--user]`.
 
 Old codes map to new codes as follows, without the `SOASE-` prefix:
 
@@ -573,6 +614,35 @@ Old codes map to new codes as follows, without the `SOASE-` prefix:
 | `M040` | `M04` |
 | `D001` | `D01` |
 | `X001` | `X01` |
+
+#### Removed
+
+MCP tools:
+
+| Removed tool | Replacement |
+| --- | --- |
+| `validate_file` | `validate` with a file path (and `text` for unsaved content) |
+| `validate_directory` | `validate` with a directory path |
+| `manifest_check` | `validate` with a project directory, or with a `.manifest` file |
+| `field_help` | `describe` with `structure` and `field` |
+| `list_entity_types` | `describe` with neither `structure` nor `field` |
+| `set_reference_root` | `configure` with `reference_root`, and `user` for the user-level default |
+| `versions` | `get_config`, which lists `game_versions` and `unverified_tokens` |
+| `complete` | None. Completion stays available in the language server. |
+
+CLI commands:
+
+| Removed command | Replacement |
+| --- | --- |
+| `soase-validator config set-reference-root ROOT` | `soase-validator init --reference-root ROOT`, with `--user` for the user-level default |
+| `soase-validator manifest check` | `soase-validator validate` on the project directory or a `.manifest` file |
+| `soase-validator versions` | `soase-validator config show` |
+
+Update MCP auto-approve lists that name any removed tool.
+
+#### Fixed
+
+- `soase-validator --version` and the MCP server report the installed package version. The language server, the MCP server and the CLI read it from one source.
 
 ### 0.3.5 - 2026-12-06
 

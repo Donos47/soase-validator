@@ -11,13 +11,13 @@ inclusion: always
 - Validate mod files from the CLI, the MCP server and the LSP server (`.entity`, `.galaxy`, `.brushes`, `.sounddata`, `.str`, `.constants`, `.galaxyScenarioDef`, `.particle`, `.explosiondata`, and others) against declarative Definitions.
 - Completion, hover help and go-to-definition for keys, enum values and cross-file references.
 - Resolve references across a Chain of Layers (base game, parent mods, the project).
-- Check and sync `*.manifest` files (`manifest check`, `manifest sync`).
+- Check and sync `*.manifest` files (`validate` reports manifest Diagnostics, `manifest sync`).
 
 ## Front ends
 
 One shared Engine, three thin front ends: LSP server, MCP server (for AI agents) and CLI. Identical input must produce identical Diagnostics in all of them.
 
-The MCP server also exposes configuration (`configure`, `get_config`, `set_reference_root`, `edit_layers`) and `versions`, and is intended to cover everything the CLI does.
+The MCP server also exposes configuration (`configure`, `get_config`, `edit_layers`), Game Version listing (in `get_config`), code explanations (`diagnostic_codes`) and Definition lookup (`describe`), and is intended to cover everything the CLI does.
 
 Definitions are audited against a base game Reference Root by a developer-only script (`tools/audit.py`), which is not shipped.
 
