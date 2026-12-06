@@ -542,7 +542,37 @@ Newest first. Releases without a date are not yet published.
 - `manifest.unreferencedSeverity` now defaults to `error`.
 - The CLI and audit exit status still depend on errors only by default. A Diagnostic that is now a warning no longer counts toward exit status 1, and `SOASE-M02` now does. Use `validate --fail-on warning` to fail on warnings as well.
 - `SOASE-C01` is titled "Circular layer dependency", and its message now names the Layers in the loop, explains that each Layer's `extends` points back to a Layer already in the chain and tells you to remove one `extends` entry.
-- Old to new: `P001` is `P01`, `P002` is `P04`, `P003` is `P05`, `P004` is `P02` (not an integer) or `P03` (unrecognised), `V010` to `V100` are `V01` to `V10`, `R010` is `R01`, `C010` to `C050` are `C01` to `C05`, `M010` to `M040` are `M01` to `M04`, `D001` is `D01` and `X001` is `X01`.
+
+Old codes map to new codes as follows, without the `SOASE-` prefix:
+
+| Old | New |
+| --- | --- |
+| `P001` | `P01` |
+| `P002` | `P04` |
+| `P003` | `P05` |
+| `P004` | `P02` (not an integer) or `P03` (unrecognised) |
+| `V010` | `V01` |
+| `V020` | `V02` |
+| `V030` | `V03` |
+| `V040` | `V04` |
+| `V050` | `V05` |
+| `V060` | `V06` |
+| `V070` | `V07` |
+| `V080` | `V08` |
+| `V090` | `V09` |
+| `V100` | `V10` |
+| `R010` | `R01` |
+| `C010` | `C01` |
+| `C020` | `C02` |
+| `C030` | `C03` |
+| `C040` | `C04` |
+| `C050` | `C05` |
+| `M010` | `M01` |
+| `M020` | `M02` |
+| `M030` | `M03` |
+| `M040` | `M04` |
+| `D001` | `D01` |
+| `X001` | `X01` |
 
 ### 0.3.5 - 2026-12-06
 
