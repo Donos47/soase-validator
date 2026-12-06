@@ -8,7 +8,7 @@ Entries marked (planned) do not exist yet; everything else is in the repository.
 
 ```
 soase-validator/
-  pyproject.toml, uv.lock, README.md, LICENSE
+  pyproject.toml, uv.lock, README.md, CHANGELOG.md, LICENSE
   docs/version-gates.md          # (planned)
   NOTICE/CREDITS                 # (planned)
   src/soase_validator/
@@ -39,7 +39,8 @@ soase-validator/
     test_registry.py, test_bundled_definitions.py, test_convert_definitions.py
     test_versions.py, test_engine_model.py, test_smoke.py, ...
   vscode-extension/              # VS Code extension, TypeScript; see below
-    package.json, package-lock.json, tsconfig.json, eslint.config.mjs, README.md, LICENSE
+    package.json, package-lock.json, tsconfig.json, eslint.config.mjs, README.md, CHANGELOG.md,
+    LICENSE
     scripts/                     # package.mjs, check-vsix-contents.mjs
     src/                         # extension sources, kebab-case files
     syntaxes/                    # soase.tmLanguage.json, the contributed TextMate grammar

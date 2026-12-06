@@ -20,6 +20,7 @@ const GRAMMAR_FILE = 'syntaxes/soase.tmLanguage.json';
 const REQUIRED_FILES = [
   'package.json',
   'README.md',
+  'CHANGELOG.md',
   'LICENSE',
   'out/src/extension.js',
   NOTICES_FILE,
