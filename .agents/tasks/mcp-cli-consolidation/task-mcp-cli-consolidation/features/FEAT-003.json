@@ -2,7 +2,7 @@
     "id":  "FEAT-003",
     "type":  "feat",
     "description":  "CLI consolidation. Depends on FEAT-001 and FEAT-002 (parity tests use the new MCP validate). See plan.md step 4.",
-    "status":  "pending",
+    "status":  "completed",
     "steps":  [
                   "In cli/main.py add validate --min-severity (choices error, warning, info; applied before counts, report and exit status).",
                   "Add init --user using Engine.configure_project(user=...); keep prompting; update the no-Reference-Root hint to the init form.",
@@ -25,5 +25,5 @@
                          "uv run soase-validator --help"
                      ],
     "blocked_reason":  null,
-    "findings":  ""
+    "findings":  "CLI consolidated in cli/main.py. Commands: init (new --user; result.file may be None so Created/Updated is printed only for a project file, and the user file prints \"Saved the user-level Reference Root in \u003cfile\u003e\"; the Reference Root warning is checked against the user file when it was written), config show only (Game Versions with audit label and Unverified gate tokens appended at the end), validate (new --min-severity error|warning|info, applied to printed output, the exit status and the stderr count; the --output report gets the unfiltered results plus min_severity so files_validated stays unfiltered; the JSON stdout shape {\"diagnostics\": [...]} is unchanged), manifest sync only, research standardize, codes [CODE...] (all codes preceded by a Severities block from SEVERITY_DESCRIPTIONS; with codes, only the matches; each entry prints heading, explanation, Cause and Fix when present; unknown codes print \"unknown code: X\" on stderr, exit 0). Removed: config set-reference-root, manifest check, versions (argparse usage error, exit 2). The no-Reference-Root hint in init and chainindex.CONFIGURATION_HINT now reads: soase-validator init --reference-root \u003cpath\u003e [--game-version \u003cversion\u003e] [--user] (chainindex wording: ... with \u0027soase-validator init --reference-root \u003cpath\u003e ...\u0027). cli/main.py uses reports.SEVERITY_RANK (private _SEVERITY_RANK removed) and Engine.diagnostic_codes. Engine.manifest_check is unused by front ends now. Tests: test_cli.py rewritten for init --user, removed-command usage errors, help listings, config show versions, validate on a manifest project (M01 shown, gone after sync), codes; test_cli_validate.py adds min-severity tests incl. report and MCP parity. Full pytest: 1454 passed, 6 skipped (version golden tests need reference roots; run in step 6). Docs for FEAT-004: README CLI block must drop set-reference-root, manifest check and versions, and add init --user, validate --min-severity and codes. Style note: tests may not contain SOASE- literals (catalogue constants used). The working tree CRLF files were edited with tools that may write LF; git normalises (diff stat shows no churn)."
 }

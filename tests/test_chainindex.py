@@ -258,7 +258,7 @@ def test_limited_checks_notice_is_one_info_naming_the_missing_layers() -> None:
     assert only.code == dg.C03.code and only.severity is Severity.INFO
     assert "base is unusable" in only.message and "@parent is missing" in only.message
     assert "/base" in only.message.replace("\\", "/")
-    assert "set-reference-root" in only.message
+    assert "soase-validator init --reference-root <path>" in only.message
 
 
 def test_limited_checks_notice_is_absent_when_complete_or_suppressed() -> None:

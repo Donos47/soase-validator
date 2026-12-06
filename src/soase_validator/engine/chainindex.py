@@ -47,7 +47,7 @@ Governor = Callable[[Entry], bool]
 
 CONFIGURATION_HINT = (
     "List the Layers in the 'layers' setting of soase.json, or set a Reference Root "
-    "with 'soase-validator config set-reference-root'"
+    "with 'soase-validator init --reference-root <path> [--game-version <version>] [--user]'"
 )
 
 

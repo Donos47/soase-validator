@@ -8,7 +8,13 @@ from pathlib import Path
 import pytest
 
 from soase_validator.cli.main import main
-from soase_validator.engine.diagnostics import C02, M01
+from soase_validator.engine.diagnostics import (
+    ALL_CODES,
+    C02,
+    M01,
+    P01,
+    SEVERITY_DESCRIPTIONS,
+)
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.layercache import LayerCache
 from soase_validator.engine.registry import load_registry_from_texts
@@ -102,7 +108,7 @@ def test_init_without_a_root_or_default_explains_how_to_add_one(
     assert code == 0
     assert (project / "soase.json").is_file()
     assert "No Reference Root configured" in out
-    assert "set-reference-root" in out
+    assert "soase-validator init --reference-root <path>" in out
     assert "referenceRoots" not in _settings(project)
 
 
@@ -111,7 +117,14 @@ def test_init_without_a_root_reports_the_user_default(
 ) -> None:
     engine = _engine(tmp_path)
     game = _game_data(tmp_path)
-    assert main(["config", "set-reference-root", str(game), "--user"], engine) == 0
+    first = _project(tmp_path, "first")
+    assert (
+        main(
+            ["init", "--path", str(first), "--reference-root", str(game), "--user", "--no-prompt"],
+            engine,
+        )
+        == 0
+    )
     capsys.readouterr()
     project = _project(tmp_path)
 
@@ -151,11 +164,11 @@ def test_init_and_config_show(tmp_path: Path, capsys: pytest.CaptureFixture[str]
     assert "Settings:" in capsys.readouterr().out
 
 
-def test_set_reference_root_warns_for_a_missing_directory_but_saves(
+def test_init_warns_for_a_missing_directory_but_saves(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     code = main(
-        ["config", "set-reference-root", "missing-dir", "--path", str(tmp_path)],
+        ["init", "--reference-root", "missing-dir", "--path", str(tmp_path), "--no-prompt"],
         _engine(tmp_path),
     )
 
@@ -164,38 +177,7 @@ def test_set_reference_root_warns_for_a_missing_directory_but_saves(
     assert "missing-dir" in (tmp_path / "soase.json").read_text(encoding="utf-8")
 
 
-def test_set_reference_root_warns_when_the_directory_is_not_game_data(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    plain = tmp_path / "plain"
-    plain.mkdir()
-
-    code = main(
-        ["config", "set-reference-root", str(plain), "--path", str(tmp_path)],
-        _engine(tmp_path),
-    )
-
-    assert code == 0
-    assert C02.code in capsys.readouterr().err
-
-
-def test_set_reference_root_accepts_game_data_silently(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    game = _game_data(tmp_path)
-
-    code = main(
-        ["config", "set-reference-root", str(game), "--path", str(tmp_path)],
-        _engine(tmp_path),
-    )
-
-    captured = capsys.readouterr()
-    assert code == 0
-    assert captured.err == ""
-    assert "Saved" in captured.out
-
-
-def test_set_reference_root_user_writes_the_user_file_only(
+def test_init_user_writes_the_user_file_only(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     engine = _engine(tmp_path)
@@ -203,27 +185,98 @@ def test_set_reference_root_user_writes_the_user_file_only(
     project = _project(tmp_path)
 
     code = main(
-        ["config", "set-reference-root", str(game), "--user", "--path", str(project)],
+        ["init", "--reference-root", str(game), "--user", "--path", str(project), "--no-prompt"],
         engine,
     )
 
+    captured = capsys.readouterr()
     assert code == 0
-    assert "Saved" in capsys.readouterr().out
+    assert "user-level Reference Root" in captured.out
+    assert captured.err == ""
     user_file = tmp_path / "user" / "user.json"
     assert "defaultReferenceRoots" in user_file.read_text(encoding="utf-8")
     assert not (project / "soase.json").exists()
 
 
-def test_set_reference_root_rejects_an_unknown_game_version(
+def test_init_user_warns_when_the_root_is_unusable_but_still_saves(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    project = _project(tmp_path)
+
     code = main(
-        ["config", "set-reference-root", "x", "--game-version", "nope", "--path", str(tmp_path)],
+        [
+            "init",
+            "--reference-root",
+            "missing-dir",
+            "--user",
+            "--path",
+            str(project),
+            "--no-prompt",
+        ],
         _engine(tmp_path),
     )
 
-    assert code == 1
-    assert "unknown game version" in capsys.readouterr().err
+    assert code == 0
+    assert C02.code in capsys.readouterr().err
+    assert "missing-dir" in (tmp_path / "user" / "user.json").read_text(encoding="utf-8")
+
+
+def test_init_user_with_another_value_writes_both_files(tmp_path: Path) -> None:
+    game = _game_data(tmp_path)
+    project = _project(tmp_path)
+
+    code = main(
+        [
+            "init",
+            "--reference-root",
+            str(game),
+            "--user",
+            "--language",
+            "english",
+            "--path",
+            str(project),
+            "--no-prompt",
+        ],
+        _engine(tmp_path),
+    )
+
+    assert code == 0
+    assert "referenceRoots" not in _settings(project)
+    assert _settings(project)["language"] == "english"
+    assert (tmp_path / "user" / "user.json").is_file()
+
+
+@pytest.mark.parametrize(
+    "argv", [["versions"], ["config", "set-reference-root", "x"], ["manifest", "check"]]
+)
+def test_the_removed_commands_are_usage_errors(tmp_path: Path, argv: list[str]) -> None:
+    with pytest.raises(SystemExit) as raised:
+        main(argv, _engine(tmp_path))
+
+    assert raised.value.code == 2
+
+
+def test_help_lists_the_consolidated_commands(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as raised:
+        main(["--help"])
+
+    out = capsys.readouterr().out
+    assert raised.value.code == 0
+    listed = [line.split()[0] for line in out.split("<command>", 2)[2].splitlines() if line.strip()]
+    assert {"init", "config", "validate", "manifest", "research", "codes"} <= set(listed)
+    assert "versions" not in listed
+
+
+@pytest.mark.parametrize(("command", "only"), [("config", "show"), ("manifest", "sync")])
+def test_subcommand_help_lists_only_the_remaining_subcommand(
+    capsys: pytest.CaptureFixture[str], command: str, only: str
+) -> None:
+    with pytest.raises(SystemExit):
+        main([command, "--help"])
+
+    out = capsys.readouterr().out
+    listed = out.split("<subcommand>", 2)[2].split("\n\n")[0]
+    assert [line.split()[0] for line in listed.splitlines() if line.strip()] == [only]
 
 
 def test_sync_is_a_dry_run_by_default(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -335,25 +388,25 @@ def test_sync_prints_advisories_for_lower_layer_manifests_and_leaves_them_alone(
     assert not (base / "entity.manifest.old").exists()
 
 
-def test_check_reports_an_unlisted_file_as_a_warning(
+def test_validate_reports_an_unlisted_file_as_a_warning(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     root = _manifest_project(tmp_path, [], ["ship.entity"])
     engine = _engine(tmp_path)
 
-    # The exit status counts errors only, and M01 is a warning.
-    assert main(["manifest", "check", "--path", str(root)], engine) == 0
+    main(["validate", str(root)], engine)
     assert f"warning {M01.code}" in capsys.readouterr().out
 
     main(["manifest", "sync", "--path", str(root), "--write"], engine)
     capsys.readouterr()
-    assert main(["manifest", "check", "--path", str(root)], engine) == 0
+    main(["validate", str(root)], engine)
+    assert M01.code not in capsys.readouterr().out
 
 
-def test_versions_marks_only_rebellion_198_as_audited(
+def test_config_show_marks_only_rebellion_198_as_audited(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    code = main(["versions"], _engine(tmp_path))
+    code = main(["config", "show", "--path", str(tmp_path)], _engine(tmp_path))
 
     lines = capsys.readouterr().out.splitlines()
     audited = [line for line in lines if line.endswith("(audited)")]
@@ -361,7 +414,48 @@ def test_versions_marks_only_rebellion_198_as_audited(
     assert code == 0
     assert len(audited) == 1 and "rebellion-1.98" in audited[0]
     assert len(best_effort) == 6
+    assert "Game Versions:" in lines
     assert "Unverified gate tokens:" in lines
+
+
+def test_codes_prints_every_code_with_its_explanation_and_the_severities(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    code = main(["codes"], _engine(tmp_path))
+
+    captured = capsys.readouterr()
+    assert code == 0
+    assert captured.err == ""
+    for info in ALL_CODES:
+        assert f"{info.code} [{info.severity.value}] {info.title}" in captured.out
+        assert info.explanation in captured.out
+    for severity, description in SEVERITY_DESCRIPTIONS.items():
+        assert f"{severity.value}: {description}" in captured.out
+
+
+def test_codes_prints_cause_and_fix_when_the_catalogue_holds_them(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    code = main(["codes", P01.code], _engine(tmp_path))
+
+    out = capsys.readouterr().out
+    assert code == 0
+    assert P01.cause is not None and P01.fix is not None
+    assert f"Cause: {P01.cause}" in out
+    assert f"Fix: {P01.fix}" in out
+
+
+def test_codes_filters_case_insensitively_and_reports_unknown_codes_on_stderr(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    code = main(["codes", P01.code.lower(), "NOT-A-CODE"], _engine(tmp_path))
+
+    captured = capsys.readouterr()
+    assert code == 0
+    assert P01.title in captured.out
+    assert M01.title not in captured.out
+    assert "Severities:" not in captured.out
+    assert "unknown code: NOT-A-CODE" in captured.err
 
 
 def test_an_unknown_command_is_a_usage_error() -> None:

@@ -12,6 +12,7 @@ from pathlib import Path
 
 from soase_validator import __version__
 from soase_validator.engine.chain import ChainProblem
+from soase_validator.engine.diagnostics import SEVERITY_DESCRIPTIONS, CodeInfo
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.manifests import format_plan
 from soase_validator.engine.model import Diagnostic, Severity
@@ -22,8 +23,10 @@ from soase_validator.engine.versions import (
     parse_game_version,
 )
 from soase_validator.reports import (
+    SEVERITY_RANK,
     build_report,
     diagnostic_to_dict,
+    filter_min_severity,
     format_json,
     format_text,
     summary_line,
@@ -31,7 +34,6 @@ from soase_validator.reports import (
 )
 
 _DEFAULT_VERSION = DEFAULT_REBELLION.value
-_SEVERITY_RANK = {Severity.INFO: 0, Severity.WARNING: 1, Severity.ERROR: 2}
 
 
 def _print_error(message: str) -> None:
@@ -107,7 +109,7 @@ def _split_list(answer: str) -> list[str]:
 
 
 def _run_init(args: argparse.Namespace, engine: Engine) -> int:
-    """Run ``init``: write ``soase.json`` in a directory.
+    """Run ``init``: write ``soase.json`` in a directory, or the user-level default.
 
     Args:
         args: The parsed arguments.
@@ -140,11 +142,15 @@ def _run_init(args: argparse.Namespace, engine: Engine) -> int:
             mod_roots=mod_roots or None,
             language=args.language,
             overwrite=args.overwrite,
+            user=args.user,
         )
     except (ValueError, OSError) as error:
         _print_error(str(error))
         return 1
-    print(f"{'Created' if result.created else 'Updated'} {result.file}")
+    if result.file is not None:
+        print(f"{'Created' if result.created else 'Updated'} {result.file}")
+    if result.user_file is not None:
+        print(f"Saved the user-level Reference Root in {result.user_file}")
     for label, keys in (
         ("set", result.set_keys),
         ("skipped (different value present; use --overwrite)", result.skipped_keys),
@@ -153,7 +159,8 @@ def _run_init(args: argparse.Namespace, engine: Engine) -> int:
         if keys:
             print(f"  {label}: {', '.join(keys)}")
     if reference_root is not None:
-        problem = engine.reference_root_problem(result.file, reference_root)
+        holder = result.user_file if result.user_file is not None else result.file
+        problem = engine.reference_root_problem(holder, reference_root) if holder else None
         if problem is not None:
             _print_problem(problem)
     elif result.default_reference_root is not None:
@@ -161,31 +168,8 @@ def _run_init(args: argparse.Namespace, engine: Engine) -> int:
     else:
         print(
             "No Reference Root configured. Add one later with: "
-            "soase-validator config set-reference-root <path> [--game-version <version>] [--user]"
+            "soase-validator init --reference-root <path> [--game-version <version>] [--user]"
         )
-    return 0
-
-
-def _run_set_reference_root(args: argparse.Namespace, engine: Engine) -> int:
-    """Run ``config set-reference-root``.
-
-    Args:
-        args: The parsed arguments.
-        engine: The Engine.
-
-    Returns:
-        The process exit code.
-    """
-    try:
-        version = _parse_version(args.game_version)
-        file = engine.set_reference_root(Path(args.path), version, args.root, user=args.user)
-    except (ValueError, OSError) as error:
-        _print_error(str(error))
-        return 1
-    problem = engine.reference_root_problem(file, args.root)
-    if problem is not None:
-        _print_problem(problem)
-    print(f"Saved the {version.value} Reference Root in {file}")
     return 0
 
 
@@ -225,23 +209,76 @@ def _run_config_show(args: argparse.Namespace, engine: Engine) -> int:
     print("Chain (lowest first):")
     for layer in engine.chain_layers(location):
         print(f"  {layer.name} [{layer.kind}, {layer.status}] {layer.path}")
+    listing = engine.version_listing()
+    print("Game Versions:")
+    for item in listing.versions:
+        print(f"  {item.version.value}: {item.name} ({item.label})")
+    print("Unverified gate tokens:")
+    if listing.unverified_tokens:
+        for token in listing.unverified_tokens:
+            print(f"  {token}")
+    else:
+        print("  none")
     return 0
 
 
-def _format_diagnostic(diagnostic: Diagnostic) -> str:
-    """Render a Diagnostic as one line with one-based positions.
+def _format_code(info: CodeInfo) -> str:
+    """Render a catalogue entry as an indented block.
 
     Args:
-        diagnostic: The Diagnostic.
+        info: The catalogue entry.
 
     Returns:
-        ``file:line:col: severity code: message``.
+        The heading line, the explanation, and the cause and fix when the
+        catalogue holds them.
     """
-    start = diagnostic.range.start
-    return (
-        f"{diagnostic.file}:{start.line + 1}:{start.col + 1}: "
-        f"{diagnostic.severity.value} {diagnostic.code}: {diagnostic.message}"
-    )
+    lines = [f"{info.code} [{info.severity.value}] {info.title}", f"  {info.explanation}"]
+    if info.cause is not None:
+        lines.append(f"  Cause: {info.cause}")
+    if info.fix is not None:
+        lines.append(f"  Fix: {info.fix}")
+    return "\n".join(lines)
+
+
+def _run_codes(args: argparse.Namespace, engine: Engine) -> int:
+    """Run ``codes``: print the Diagnostic code catalogue.
+
+    Args:
+        args: The parsed arguments.
+        engine: The Engine.
+
+    Returns:
+        0, including when a requested code is unknown; unknown codes are
+        listed on stderr.
+    """
+    requested: list[str] | None = list(args.codes) or None
+    known, unknown = engine.diagnostic_codes(requested)
+    if requested is None:
+        print("Severities:")
+        for severity in Severity:
+            print(f"  {severity.value}: {SEVERITY_DESCRIPTIONS[severity]}")
+        print()
+    print("\n\n".join(_format_code(info) for info in known))
+    for code in unknown:
+        print(f"unknown code: {code}", file=sys.stderr)
+    return 0
+
+
+def _filter_results(
+    results: Sequence[tuple[Path, list[Diagnostic]]], minimum: Severity | None
+) -> list[tuple[Path, list[Diagnostic]]]:
+    """Keep the Diagnostics at or above a severity.
+
+    Args:
+        results: The per-file Diagnostics.
+        minimum: The lowest severity to keep; None keeps everything.
+
+    Returns:
+        The same files in the same order.
+    """
+    if minimum is None:
+        return list(results)
+    return [(path, filter_min_severity({path: found}, minimum)[path]) for path, found in results]
 
 
 def _collect_diagnostics(
@@ -267,20 +304,23 @@ def _collect_diagnostics(
 
 
 def _write_validation_report(
-    results: Sequence[tuple[Path, list[Diagnostic]]], args: argparse.Namespace
+    results: Sequence[tuple[Path, list[Diagnostic]]],
+    args: argparse.Namespace,
+    minimum: Severity | None,
 ) -> int | None:
     """Write the report of ``validate --output`` and print its summary line.
 
     A file that appears under several PATHs is reported once.
 
     Args:
-        results: The per-file Diagnostics.
+        results: The unfiltered per-file Diagnostics.
         args: The parsed arguments.
+        minimum: The lowest severity that enters the report; None keeps all.
 
     Returns:
         None on success, otherwise the exit code of the failure.
     """
-    report = build_report(dict(results))
+    report = build_report(dict(results), min_severity=minimum)
     target = Path(args.output)
     text = format_json(report) if args.format == "json" else format_text(report)
     try:
@@ -302,7 +342,8 @@ def _run_validate(args: argparse.Namespace, engine: Engine) -> int:
     Returns:
         1 when any Diagnostic is at or above the ``--fail-on`` severity
         (default: error), 2 when a path does not exist, the Game Version is
-        unknown or the report cannot be written, otherwise 0.
+        unknown or the report cannot be written, otherwise 0. Diagnostics
+        below ``--min-severity`` count for nothing, including the exit status.
     """
     paths = [Path(item) for item in (args.paths or [args.path])]
     missing = [path for path in paths if not path.exists()]
@@ -317,13 +358,15 @@ def _run_validate(args: argparse.Namespace, engine: Engine) -> int:
             _print_error(str(error))
             return 2
         engine.set_editor_settings({"gameVersion": version.value})
+    minimum = None if args.min_severity is None else Severity(args.min_severity)
     results = _collect_diagnostics(paths, engine)
-    diagnostics = [item for _, found in results for item in found]
+    shown = _filter_results(results, minimum)
+    diagnostics = [item for _, found in shown for item in found]
     errors = sum(1 for item in diagnostics if item.severity is Severity.ERROR)
-    threshold = _SEVERITY_RANK[Severity(args.fail_on)]
-    failed = any(_SEVERITY_RANK[item.severity] >= threshold for item in diagnostics)
+    threshold = SEVERITY_RANK[Severity(args.fail_on)]
+    failed = any(SEVERITY_RANK[item.severity] >= threshold for item in diagnostics)
     if args.output is not None:
-        failure = _write_validation_report(results, args)
+        failure = _write_validation_report(results, args, minimum)
         if failure is not None:
             return failure
     elif args.format == "json":
@@ -338,24 +381,6 @@ def _run_validate(args: argparse.Namespace, engine: Engine) -> int:
     if args.format == "text" and args.output is None:
         print(f"{len(diagnostics)} diagnostics, {errors} errors", file=sys.stderr)
     return 1 if failed else 0
-
-
-def _run_manifest_check(args: argparse.Namespace, engine: Engine) -> int:
-    """Run ``manifest check``: print manifest Diagnostics.
-
-    Args:
-        args: The parsed arguments.
-        engine: The Engine.
-
-    Returns:
-        1 when any Diagnostic is an error, otherwise 0.
-    """
-    diagnostics = engine.manifest_check(Path(args.path))
-    for diagnostic in diagnostics:
-        print(_format_diagnostic(diagnostic))
-    errors = sum(1 for item in diagnostics if item.severity is Severity.ERROR)
-    print(f"{len(diagnostics)} manifest diagnostics, {errors} errors")
-    return 1 if errors else 0
 
 
 def _run_manifest_sync(args: argparse.Namespace, engine: Engine) -> int:
@@ -435,29 +460,6 @@ def _run_research_standardize(args: argparse.Namespace, engine: Engine) -> int:
     return 0
 
 
-def _run_versions(args: argparse.Namespace, engine: Engine) -> int:
-    """Run ``versions``: list Game Versions with their audit status.
-
-    Args:
-        args: The parsed arguments.
-        engine: The Engine.
-
-    Returns:
-        The process exit code.
-    """
-    listing = engine.version_listing()
-    print("Game Versions:")
-    for item in listing.versions:
-        print(f"  {item.version.value}: {item.name} ({item.label})")
-    print("Unverified gate tokens:")
-    if listing.unverified_tokens:
-        for token in listing.unverified_tokens:
-            print(f"  {token}")
-    else:
-        print("  none")
-    return 0
-
-
 def build_parser() -> argparse.ArgumentParser:
     """Build the argument parser for every command.
 
@@ -471,10 +473,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="<command>", required=True)
 
-    init = commands.add_parser("init", help="create soase.json in a directory")
+    init = commands.add_parser(
+        "init", help="create soase.json in a directory, or set the user-level Reference Root"
+    )
     init.add_argument("--path", default=".", help="project directory (default: current)")
     init.add_argument("--game-version", help=f"Game Version (default: {_DEFAULT_VERSION})")
     init.add_argument("--reference-root", help="base game data directory for the Game Version")
+    init.add_argument(
+        "--user",
+        action="store_true",
+        help="store the Reference Root as the user-level default instead of in soase.json",
+    )
     init.add_argument("--mod-root", action="append", default=[], help="Mod Root (repeatable)")
     init.add_argument(
         "--layer", action="append", default=[], help="parent Layer, lowest first (repeatable)"
@@ -486,25 +495,13 @@ def build_parser() -> argparse.ArgumentParser:
     init.add_argument("--no-prompt", action="store_true", help="never prompt")
     init.set_defaults(handler=_run_init)
 
-    config = commands.add_parser("config", help="view or change configuration")
+    config = commands.add_parser("config", help="view the configuration")
     config_commands = config.add_subparsers(
         dest="config_command", metavar="<subcommand>", required=True
     )
-    setter = config_commands.add_parser(
-        "set-reference-root", help="set the Reference Root of a Game Version"
+    show = config_commands.add_parser(
+        "show", help="print the effective configuration and the Game Versions"
     )
-    setter.add_argument("root", help="base game data directory")
-    setter.add_argument(
-        "--game-version",
-        default=_DEFAULT_VERSION,
-        help=f"Game Version (default: {_DEFAULT_VERSION})",
-    )
-    setter.add_argument("--path", default=".", help="project file or directory (default: current)")
-    setter.add_argument(
-        "--user", action="store_true", help="store as the user-level default instead"
-    )
-    setter.set_defaults(handler=_run_set_reference_root)
-    show = config_commands.add_parser("show", help="print the effective configuration")
     show.add_argument("--path", default=".", help="project file or directory (default: current)")
     show.set_defaults(handler=_run_config_show)
 
@@ -532,23 +529,24 @@ def build_parser() -> argparse.ArgumentParser:
         help="write the report (files with findings only) to FILE in the chosen format "
         "and print one summary line",
     )
+    severities = tuple(severity.value for severity in Severity)
+    validate.add_argument(
+        "--min-severity",
+        choices=severities,
+        help="lowest severity to show, count, report and fail on (default: all)",
+    )
     validate.add_argument(
         "--fail-on",
-        choices=tuple(severity.value for severity in Severity),
+        choices=severities,
         default=Severity.ERROR.value,
         help="lowest severity that makes the exit status 1 (default: error)",
     )
     validate.set_defaults(handler=_run_validate)
 
-    manifest = commands.add_parser("manifest", help="check or sync *.manifest files")
+    manifest = commands.add_parser("manifest", help="sync *.manifest files")
     manifest_commands = manifest.add_subparsers(
         dest="manifest_command", metavar="<subcommand>", required=True
     )
-    check = manifest_commands.add_parser(
-        "check", help="report manifest problems; exit 1 when there are errors"
-    )
-    check.add_argument("--path", default=".", help="project file or directory (default: current)")
-    check.set_defaults(handler=_run_manifest_check)
     sync = manifest_commands.add_parser(
         "sync", help="add missing names to Project manifests (dry run by default)"
     )
@@ -575,10 +573,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     standardize.set_defaults(handler=_run_research_standardize)
 
-    versions = commands.add_parser(
-        "versions", help="list Game Versions with audit status and unverified gate tokens"
+    codes = commands.add_parser(
+        "codes", help="explain Diagnostic codes (all codes when none is given)"
     )
-    versions.set_defaults(handler=_run_versions)
+    codes.add_argument("codes", nargs="*", metavar="CODE", help="codes to explain")
+    codes.set_defaults(handler=_run_codes)
     return parser
 
 

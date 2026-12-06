@@ -184,6 +184,89 @@ def test_fail_on_info_fails_on_info_alone(tmp_path: Path, fail_on: str, expected
     assert code == expected
 
 
+def test_min_severity_filters_the_output_and_the_exit_status(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    project = _project(tmp_path, layers=["../missing-parent"])
+    file = _write(project, "a.foo", "TXT\n")
+
+    code = main(
+        ["validate", str(file), "--format", "json", "--min-severity", "error", "--fail-on", "info"],
+        _engine(tmp_path),
+    )
+
+    assert _json_diagnostics(capsys) == []
+    assert code == 0
+
+
+@pytest.mark.parametrize(("minimum", "expected"), [("warning", 0), ("info", 1)])
+def test_min_severity_keeps_findings_at_or_above_it(
+    tmp_path: Path, minimum: str, expected: int
+) -> None:
+    file = _write(tmp_path, "a.foo", "TXT\n")
+
+    code = main(
+        ["validate", str(file), "--min-severity", minimum, "--fail-on", "info"],
+        _InfoOnlyEngine(),  # type: ignore[arg-type]
+    )
+
+    assert code == expected
+
+
+def test_min_severity_applies_to_the_report_and_keeps_the_validated_count(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    project = _project(tmp_path, layers=["../missing-parent"])
+    file = _write(project, "a.foo", "TXT\n")
+    report = tmp_path / "report.json"
+
+    code = main(
+        [
+            "validate",
+            str(file),
+            "--format",
+            "json",
+            "--output",
+            str(report),
+            "--min-severity",
+            "error",
+        ],
+        _engine(tmp_path),
+    )
+
+    written = json.loads(report.read_text(encoding="utf-8"))
+    assert code == 0
+    assert "1 files validated, 0 errors, 0 warnings, 0 info" in capsys.readouterr().out
+    assert written["files_validated"] == 1
+    assert written["files"] == {}
+    assert written["counts"] == {"error": 0, "warning": 0, "info": 0}
+
+
+def test_min_severity_matches_the_mcp_tool(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    project = _project(tmp_path, layers=["../missing-parent"])
+    file = _write(project, "a.foo", BAD_FOO)
+
+    main(["validate", str(file), "--format", "json", "--min-severity", "error"], _engine(tmp_path))
+    expected = _call(_engine(tmp_path), "validate", {"path": str(file), "min_severity": "error"})[
+        "files"
+    ][str(file)]
+
+    assert expected
+    assert {item["severity"] for item in expected} == {"error"}
+    assert _json_diagnostics(capsys) == expected
+
+
+def test_min_severity_rejects_an_unknown_severity(tmp_path: Path) -> None:
+    file = _write(_project(tmp_path), "a.foo", "TXT\n")
+
+    with pytest.raises(SystemExit) as raised:
+        main(["validate", str(file), "--min-severity", "fatal"], _engine(tmp_path))
+
+    assert raised.value.code == 2
+
+
 def test_fail_on_rejects_an_unknown_severity(tmp_path: Path) -> None:
     project = _project(tmp_path)
     file = _write(project, "a.foo", "TXT\n")
