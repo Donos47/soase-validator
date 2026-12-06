@@ -1,65 +1,89 @@
 {
   "game_version": "rebellion-1.98",
-  "errors": [
+  "findings": [
     {
-      "code": "SOASE-P002",
+      "code": "SOASE-P04",
+      "severity": "error",
       "file_kind": ".str",
       "shape": "skipped line",
       "count": 5
     },
     {
-      "code": "SOASE-P002",
+      "code": "SOASE-P04",
+      "severity": "error",
       "file_kind": ".window",
       "shape": "skipped line",
       "count": 3
     },
     {
-      "code": "SOASE-R010",
+      "code": "SOASE-R01",
+      "severity": "warning",
+      "file_kind": ".brushes",
+      "shape": "Texture",
+      "count": 1
+    },
+    {
+      "code": "SOASE-R01",
+      "severity": "warning",
       "file_kind": ".entity",
       "shape": "Brush",
       "count": 4
     },
     {
-      "code": "SOASE-R010",
+      "code": "SOASE-R01",
+      "severity": "warning",
       "file_kind": ".entity",
       "shape": "Entity",
       "count": 20
     },
     {
-      "code": "SOASE-R010",
+      "code": "SOASE-R01",
+      "severity": "warning",
       "file_kind": ".entity",
       "shape": "Particle",
       "count": 1
     },
     {
-      "code": "SOASE-R010",
+      "code": "SOASE-R01",
+      "severity": "warning",
       "file_kind": ".entity",
       "shape": "StringInfo",
       "count": 37
     },
     {
-      "code": "SOASE-R010",
+      "code": "SOASE-R01",
+      "severity": "warning",
       "file_kind": ".galaxy",
       "shape": "GalaxyDesign",
       "count": 58
     },
     {
-      "code": "SOASE-R010",
+      "code": "SOASE-R01",
+      "severity": "warning",
       "file_kind": ".particle",
       "shape": "Mesh",
       "count": 1
     },
     {
-      "code": "SOASE-R010",
+      "code": "SOASE-R01",
+      "severity": "warning",
       "file_kind": ".particle",
       "shape": "Texture",
       "count": 2
     },
     {
-      "code": "SOASE-V010",
+      "code": "SOASE-V01",
+      "severity": "error",
       "file_kind": ".entity",
       "shape": "Weapon",
       "count": 1
+    },
+    {
+      "code": "SOASE-V04",
+      "severity": "warning",
+      "file_kind": ".window",
+      "shape": "required key missing",
+      "count": 3
     }
   ]
 }
