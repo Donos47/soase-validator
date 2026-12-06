@@ -26,6 +26,7 @@ Newest first. Releases without a date are not yet published.
 - **Breaking:** The MCP `validate` result is `{"files": {path: [diagnostic, ...]}, "summary": {"error": n, "warning": n, "info": n}, "codes": {...}}`. A file path gives a one-entry `files` map, and the `diagnostics` key of `validate_file` is gone. With `output_path` the result keeps `report`, `files_validated`, `files_with_findings`, `by_code` and `top_files`, adds `summary` and `codes`, and `counts` becomes `summary`. The report file layout is unchanged.
 - **Breaking:** Every MCP tool signals failure by raising an error with a message. `research_standardize` no longer returns `error` or `config_problems` for invalid research settings; the error message lists each `setting: message`. Plan problems stay in the `problems` field of a normal result.
 - The "No Reference Root configured" hint names `soase-validator init --reference-root <path> [--game-version <version>] [--user]`.
+- The test suite is consolidated: tests that repeated each other across the Engine, CLI, MCP server and language server are merged, and compound tests are split so that each asserts one behaviour. Shared builders live in `tests/engine_helpers.py` and `tests/definition_helpers.py`. Coverage is unchanged and shipped behaviour is not affected.
 
 Old codes map to new codes as follows, without the `SOASE-` prefix:
 
