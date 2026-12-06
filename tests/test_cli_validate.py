@@ -11,9 +11,10 @@ import pytest
 from mcp.client import Client
 
 from soase_validator.cli.main import main
-from soase_validator.engine.diagnostics import C05, R01, V02
+from soase_validator.engine.diagnostics import C03, C05, R01, V02
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.layercache import LayerCache
+from soase_validator.engine.model import Diagnostic, Position, Range, Severity
 from soase_validator.engine.registry import load_registry_from_texts
 from soase_validator.mcp_server.app import create_server
 
@@ -151,6 +152,46 @@ def test_warnings_alone_exit_zero(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert "warning" in severities
     assert "error" not in severities
     assert code == 0
+
+
+@pytest.mark.parametrize(("fail_on", "expected"), [("error", 0), ("warning", 1), ("info", 1)])
+def test_fail_on_sets_the_lowest_severity_that_fails(
+    tmp_path: Path, fail_on: str, expected: int
+) -> None:
+    project = _project(tmp_path, layers=["../missing-parent"])
+    file = _write(project, "a.foo", "TXT\n")
+
+    code = main(["validate", str(file), "--fail-on", fail_on], _engine(tmp_path))
+
+    assert code == expected
+
+
+class _InfoOnlyEngine:
+    """Engine stand-in that reports one info Diagnostic for any file."""
+
+    def validate_file(self, path: Path) -> list[Diagnostic]:
+        """Return one info Diagnostic on the first line of ``path``."""
+        start = Position(0, 0)
+        return [Diagnostic(path, Range(start, start), Severity.INFO, C03.code, "info")]
+
+
+@pytest.mark.parametrize(("fail_on", "expected"), [("error", 0), ("warning", 0), ("info", 1)])
+def test_fail_on_info_fails_on_info_alone(tmp_path: Path, fail_on: str, expected: int) -> None:
+    file = _write(tmp_path, "a.foo", "TXT\n")
+
+    code = main(["validate", str(file), "--fail-on", fail_on], _InfoOnlyEngine())  # type: ignore[arg-type]
+
+    assert code == expected
+
+
+def test_fail_on_rejects_an_unknown_severity(tmp_path: Path) -> None:
+    project = _project(tmp_path)
+    file = _write(project, "a.foo", "TXT\n")
+
+    with pytest.raises(SystemExit) as raised:
+        main(["validate", str(file), "--fail-on", "fatal"], _engine(tmp_path))
+
+    assert raised.value.code == 2
 
 
 def test_a_missing_path_is_reported_on_stderr_with_a_non_zero_exit(

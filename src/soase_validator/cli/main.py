@@ -31,6 +31,7 @@ from soase_validator.reports import (
 )
 
 _DEFAULT_VERSION = DEFAULT_REBELLION.value
+_SEVERITY_RANK = {Severity.INFO: 0, Severity.WARNING: 1, Severity.ERROR: 2}
 
 
 def _print_error(message: str) -> None:
@@ -299,8 +300,9 @@ def _run_validate(args: argparse.Namespace, engine: Engine) -> int:
         engine: The Engine.
 
     Returns:
-        1 when any Diagnostic is an error, 2 when a path does not exist, the
-        Game Version is unknown or the report cannot be written, otherwise 0.
+        1 when any Diagnostic is at or above the ``--fail-on`` severity
+        (default: error), 2 when a path does not exist, the Game Version is
+        unknown or the report cannot be written, otherwise 0.
     """
     paths = [Path(item) for item in (args.paths or [args.path])]
     missing = [path for path in paths if not path.exists()]
@@ -318,6 +320,8 @@ def _run_validate(args: argparse.Namespace, engine: Engine) -> int:
     results = _collect_diagnostics(paths, engine)
     diagnostics = [item for _, found in results for item in found]
     errors = sum(1 for item in diagnostics if item.severity is Severity.ERROR)
+    threshold = _SEVERITY_RANK[Severity(args.fail_on)]
+    failed = any(_SEVERITY_RANK[item.severity] >= threshold for item in diagnostics)
     if args.output is not None:
         failure = _write_validation_report(results, args)
         if failure is not None:
@@ -333,7 +337,7 @@ def _run_validate(args: argparse.Namespace, engine: Engine) -> int:
             )
     if args.format == "text" and args.output is None:
         print(f"{len(diagnostics)} diagnostics, {errors} errors", file=sys.stderr)
-    return 1 if errors else 0
+    return 1 if failed else 0
 
 
 def _run_manifest_check(args: argparse.Namespace, engine: Engine) -> int:
@@ -505,7 +509,9 @@ def build_parser() -> argparse.ArgumentParser:
     show.set_defaults(handler=_run_config_show)
 
     validate = commands.add_parser(
-        "validate", help="validate mod files and directories; exit 1 when there are errors"
+        "validate",
+        help="validate mod files and directories; exit 1 when there are errors "
+        "(or findings at the --fail-on severity)",
     )
     validate.add_argument("paths", nargs="*", metavar="PATH", help="files or directories")
     validate.add_argument(
@@ -525,6 +531,12 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="FILE",
         help="write the report (files with findings only) to FILE in the chosen format "
         "and print one summary line",
+    )
+    validate.add_argument(
+        "--fail-on",
+        choices=tuple(severity.value for severity in Severity),
+        default=Severity.ERROR.value,
+        help="lowest severity that makes the exit status 1 (default: error)",
     )
     validate.set_defaults(handler=_run_validate)
 

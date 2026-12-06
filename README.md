@@ -123,7 +123,7 @@ soase-validator versions
   identical.
 
 ```
-soase-validator validate PATH... [--path DIR] [--game-version VERSION] [--format text|json] [--output FILE]
+soase-validator validate PATH... [--path DIR] [--game-version VERSION] [--format text|json] [--output FILE] [--fail-on error|warning|info]
 ```
 
   Text output has one line per Diagnostic, `file:line:column: severity code
@@ -132,9 +132,10 @@ soase-validator validate PATH... [--path DIR] [--game-version VERSION] [--format
   `severity`, `code`, `message`, `end_line`, `end_column`). Without a `PATH`,
   the directory given by `--path` (default: current) is validated.
   `--game-version` applies when no `soase.json` or environment variable sets
-  one. The exit status is 1 when any Diagnostic is an error, 2 for a missing
-  path, an unknown Game Version or a report that cannot be written, and 0
-  otherwise. Errors go to stderr.
+  one. The exit status is 1 when any Diagnostic is at or above the
+  `--fail-on` severity (default: `error`, so warnings and info do not fail
+  the run), 2 for a missing path, an unknown Game Version or a report that
+  cannot be written, and 0 otherwise. Errors go to stderr.
 
   `--output FILE` writes a report to `FILE` in the chosen format and prints one
   summary line (files validated, error, warning and info counts, the report
@@ -529,13 +530,17 @@ Newest first. Releases without a date are not yet published.
 
 ### 0.4.0 - 2026-12-06
 
+#### Added
+
+- `validate --fail-on error|warning|info` sets the lowest severity that makes the exit status 1. The default is `error`.
+
 #### Changed
 
 - **Breaking:** Diagnostic codes are renumbered to a letter and two digits (for example `SOASE-V02`). The old three-digit codes stop working and have no aliases. A code in `disabledCodes` that uses the old form no longer matches anything, so Diagnostics that it hid are reported again. Update `disabledCodes` in `soase.json`, environment settings and editor settings.
 - There are five parser codes: `SOASE-P01` (header), `SOASE-P02` (`SinsArchiveVersion` is not an integer), `SOASE-P03` (unrecognised `SinsArchiveVersion`), `SOASE-P04` (line skipped) and `SOASE-P05` (unterminated quoted string).
 - Seven severities change: `SOASE-P03`, `SOASE-P05`, `SOASE-V09`, `SOASE-R01`, `SOASE-C01` and `SOASE-M01` are warnings, and `SOASE-M02` is an error.
 - `manifest.unreferencedSeverity` now defaults to `error`.
-- The CLI and audit exit status still depend on errors only. Warnings do not change it, so a Diagnostic that is now a warning no longer counts toward exit status 1 and SOASE-M02 now does by default.
+- The CLI and audit exit status still depend on errors only by default. A Diagnostic that is now a warning no longer counts toward exit status 1, and `SOASE-M02` now does. Use `validate --fail-on warning` to fail on warnings as well.
 - `SOASE-C01` is titled "Circular layer dependency", and its message now names the Layers in the loop, explains that each Layer's `extends` points back to a Layer already in the chain and tells you to remove one `extends` entry.
 - Old to new: `P001` is `P01`, `P002` is `P04`, `P003` is `P05`, `P004` is `P02` (not an integer) or `P03` (unrecognised), `V010` to `V100` are `V01` to `V10`, `R010` is `R01`, `C010` to `C050` are `C01` to `C05`, `M010` to `M040` are `M01` to `M04`, `D001` is `D01` and `X001` is `X01`.
 
