@@ -1,0 +1,25 @@
+{
+    "id":  "FEAT-004",
+    "type":  "docs",
+    "description":  "README, extension README, 0.4.0 changelog and steering docs. Depends on FEAT-002 and FEAT-003. See plan.md step 5.",
+    "status":  "pending",
+    "steps":  [
+                  "Update README.md sections: Game Versions (versions sentence), Command-line tool, Reference Roots, With and without a Reference Root, Use from Kiro, Use from other MCP clients (tools table, output_path paragraph, resources), Diagnostic codes (severity philosophy quoted from SEVERITY_DESCRIPTIONS; mention codes command and diagnostic_codes tool), Future improvements (remove the consolidation bullet).",
+                  "Update the manifest check mention in vscode-extension/README.md.",
+                  "Edit the 0.4.0 changelog entry identically in both READMEs (Added, Changed with Breaking items, Removed with replacements, and the note to update MCP auto-approve lists). Leave released entries alone.",
+                  "Update mentions of removed tools and commands in .kiro/steering/product.md and structure.md only.",
+                  "Extend tests/test_code_catalogue.py so the README must quote each severity description."
+              ],
+    "acceptance_criteria":  [
+                                "test_code_catalogue.py passes.",
+                                "The 0.4.0 sections of the two READMEs are identical.",
+                                "No stale tool or command names outside Removed lines and released entries.",
+                                "No BOM or line-ending churn in git diff."
+                            ],
+    "verification":  [
+                         "uv run pytest tests/test_code_catalogue.py -q",
+                         "Compare the 0.4.0 changelog sections of README.md and vscode-extension/README.md with a temp-folder script; expect no difference."
+                     ],
+    "blocked_reason":  null,
+    "findings":  ""
+}

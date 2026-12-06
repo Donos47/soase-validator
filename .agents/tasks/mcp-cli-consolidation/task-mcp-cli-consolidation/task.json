@@ -1,0 +1,12 @@
+{
+    "task_id":  "task-mcp-cli-consolidation",
+    "task_description":  "Consolidate the MCP tools and CLI commands for 0.4.0 and expose Diagnostic code explanations to agents. See plan.md and features.md in the parent folder.",
+    "status":  "pending",
+    "feature_order":  [
+                          "FEAT-001",
+                          "FEAT-002",
+                          "FEAT-003",
+                          "FEAT-004"
+                      ],
+    "blocked_reason":  null
+}

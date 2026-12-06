@@ -1,0 +1,28 @@
+{
+    "id":  "FEAT-002",
+    "type":  "feat",
+    "description":  "MCP server consolidation to eight tools with instructions, annotations and the package version. Depends on FEAT-001. See plan.md step 3 and decisions 1 to 9.",
+    "status":  "pending",
+    "steps":  [
+                  "Rewrite create_server in mcp_server/app.py: validate, diagnostic_codes, describe, get_config (with game_versions and unverified_tokens), configure (with user), edit_layers, manifest_sync, research_standardize; remove validate_file, validate_directory, complete, field_help, list_entity_types, manifest_check, set_reference_root, versions.",
+                  "Pass instructions= (terms Layer, Chain, Reference Root, Mod Root from README and requirements.md; severity philosophy from SEVERITY_DESCRIPTIONS; order get_config, validate, describe and diagnostic_codes), annotations= per plan decision 9, version=__version__.",
+                  "Add resource soase://diagnostic-codes; keep soase://definitions/{structure}.",
+                  "Make research_standardize raise ValueError listing setting: message for invalid settings; no error field anywhere.",
+                  "Write validate descriptions explaining manifest coverage (directory: M01 to M04; .manifest file: its M02 to M04; M01 on the unlisted mod file) and the report-file write with output_path.",
+                  "Update tests/test_mcp_server.py, tests/test_cli_validate.py, tests/test_front_end_parity.py, tests/test_validation_reports.py, tests/test_entity_files.py for the new tools and result shapes; add the new tests listed in features.md."
+              ],
+    "acceptance_criteria":  [
+                                "The SDK client lists exactly the eight tools.",
+                                "initialize returns instructions and serverInfo.version equal to pyproject.toml version.",
+                                "Annotations are asserted per tool.",
+                                "validate covers manifest Diagnostics for a directory and a single .manifest file, rejects text for a directory, filters by min_severity and gives summary and codes.",
+                                "describe works in three modes and diagnostic_codes filters and reports unknown codes.",
+                                "Parity tests pass."
+                            ],
+    "verification":  [
+                         "uv run ruff check; uv run ruff format --check",
+                         "uv run pytest tests/test_mcp_server.py tests/test_front_end_parity.py tests/test_validation_reports.py tests/test_entity_files.py tests/test_cli_validate.py -q"
+                     ],
+    "blocked_reason":  null,
+    "findings":  ""
+}

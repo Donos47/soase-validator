@@ -1,0 +1,29 @@
+{
+    "id":  "FEAT-003",
+    "type":  "feat",
+    "description":  "CLI consolidation. Depends on FEAT-001 and FEAT-002 (parity tests use the new MCP validate). See plan.md step 4.",
+    "status":  "pending",
+    "steps":  [
+                  "In cli/main.py add validate --min-severity (choices error, warning, info; applied before counts, report and exit status).",
+                  "Add init --user using Engine.configure_project(user=...); keep prompting; update the no-Reference-Root hint to the init form.",
+                  "Remove config set-reference-root, manifest check and versions; print Game Versions and unverified gate tokens in config show.",
+                  "Add the codes [CODE...] command using Engine.diagnostic_codes; unknown codes on stderr, exit 0.",
+                  "Update the hint in engine/chainindex.py (line 50) and tests/test_chainindex.py (line 261).",
+                  "Rewrite tests in tests/test_cli.py and tests/test_cli_validate.py; add tests for the new options and commands."
+              ],
+    "acceptance_criteria":  [
+                                "--help lists init, config, validate, manifest, research, codes and no versions.",
+                                "config has only show; manifest has only sync.",
+                                "init --reference-root R --user writes the user-level default.",
+                                "config show lists every Game Version with audit status.",
+                                "codes prints the catalogue with explanations and filters by code.",
+                                "validate --min-severity filters output and exit status as in plan decision 3."
+                            ],
+    "verification":  [
+                         "uv run ruff check; uv run ruff format --check",
+                         "uv run pytest tests/test_cli.py tests/test_cli_validate.py tests/test_cli_research.py tests/test_chainindex.py tests/test_front_end_parity.py -q",
+                         "uv run soase-validator --help"
+                     ],
+    "blocked_reason":  null,
+    "findings":  ""
+}

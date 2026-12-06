@@ -1,0 +1,29 @@
+{
+    "id":  "FEAT-001",
+    "type":  "feat",
+    "description":  "Engine groundwork: catalogue explanations, cause and fix per code, SEVERITY_DESCRIPTIONS, facade diagnostic_codes and code_legend, configure_project(user=...), reports min-severity and legend helpers, __version__ from package metadata. See plan.md step 2 and decisions 3, 4, 5, 8, 10.",
+    "status":  "pending",
+    "steps":  [
+                  "Extend CodeInfo in engine/diagnostics.py with explanation, cause, fix; add SEVERITY_DESCRIPTIONS (error = the game will crash when loading the file; warning = significant but will not crash the game; info = formatting, design deviations and style).",
+                  "Draft explanation, cause and fix for all 27 codes from the emit sites, design.md, requirements.md and README only; leave cause or fix None where unestablished. Record the drafts and the None list in findings.",
+                  "Add Engine.diagnostic_codes and Engine.code_legend in engine/facade.py.",
+                  "Add the user option to Engine.configure_project, extend ConfigureResult (user_file, optional file) in engine/config.py.",
+                  "Add filter_min_severity, min_severity in build_report, code_info_to_dict and legend_to_dict in reports.py; files_validated comes from unfiltered results.",
+                  "Derive __version__ in __init__.py from importlib.metadata with a PackageNotFoundError fallback.",
+                  "Add and extend tests: test_code_catalogue.py, test_engine_facade.py, test_configure_project.py, test_validation_reports.py, test_distribution_hygiene.py."
+              ],
+    "acceptance_criteria":  [
+                                "Every catalogue code has a non-empty explanation; cause and fix are None or non-blank.",
+                                "SEVERITY_DESCRIPTIONS covers every Severity and the drift test checks it.",
+                                "diagnostic_codes returns unknown requested codes separately, case-insensitively.",
+                                "build_report with min_severity filters findings and keeps files_validated unfiltered.",
+                                "configure_project(user=True) writes defaultReferenceRoots and touches no project file when no other value is given.",
+                                "__version__ equals the pyproject.toml version."
+                            ],
+    "verification":  [
+                         "uv run ruff check; uv run ruff format --check",
+                         "uv run pytest tests/test_code_catalogue.py tests/test_engine_facade.py tests/test_configure_project.py tests/test_validation_reports.py tests/test_distribution_hygiene.py tests/test_engine_model.py -q"
+                     ],
+    "blocked_reason":  null,
+    "findings":  ""
+}
