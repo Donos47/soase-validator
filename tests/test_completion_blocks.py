@@ -212,10 +212,17 @@ def test_bundled_window_file_picks_its_screen_definition() -> None:
     assert [i.label for i in items] == ["area"]
 
 
-def test_window_file_without_screen_definition_gives_nothing() -> None:
+def test_window_file_without_screen_definition_has_no_hover() -> None:
     registry = load_registry()
-    file = Path("Window/NoSuchScreen.window")
     text = "TXT\nachievementsList\n\titemGap 3\n\t"
 
-    assert hover(text, _at(text, 2, "itemGap"), _ctx(registry, file)) is None
-    assert complete(text, Position(3, 1), _ctx(registry, file)) == []
+    ctx = _ctx(registry, Path("Window/NoSuchScreen.window"))
+
+    assert hover(text, _at(text, 2, "itemGap"), ctx) is None
+
+
+def test_window_file_without_screen_definition_has_no_completion() -> None:
+    registry = load_registry()
+    text = "TXT\nachievementsList\n\titemGap 3\n\t"
+
+    assert complete(text, Position(3, 1), _ctx(registry, Path("Window/NoSuchScreen.window"))) == []

@@ -83,29 +83,6 @@ def test_nearest_project_file_wins_and_falls_through(tmp_path: Path, user_file: 
     assert settings.project_file == inner / "soase.json"
 
 
-def test_precedence_project_env_editor_user(tmp_path: Path, user_file: Path) -> None:
-    _write(user_file, {"gameVersion": "vanilla"})
-    env = {"SOASE_VALIDATOR_GAME_VERSION": "entrenchment"}
-    editor = {"gameVersion": "diplomacy"}
-
-    user_only = resolve_settings(tmp_path, env={}, user_file=user_file)
-    with_editor = resolve_settings(tmp_path, editor, env={}, user_file=user_file)
-    with_env = resolve_settings(tmp_path, editor, env=env, user_file=user_file)
-    _write(tmp_path / "soase.json", {"gameVersion": "rebellion-193"})
-    with_project = resolve_settings(tmp_path, editor, env=env, user_file=user_file)
-
-    assert (user_only.game_version, user_only.sources["gameVersion"].kind) == (
-        GameVersion.VANILLA,
-        SourceKind.USER,
-    )
-    assert with_editor.game_version is GameVersion.DIPLOMACY
-    assert with_editor.sources["gameVersion"].kind is SourceKind.EDITOR
-    assert with_env.game_version is GameVersion.ENTRENCHMENT
-    assert with_env.sources["gameVersion"].kind is SourceKind.ENVIRONMENT
-    assert with_project.game_version is GameVersion.REBELLION_193
-    assert with_project.sources["gameVersion"].kind is SourceKind.PROJECT
-
-
 def test_reference_roots_resolve_per_version(tmp_path: Path, user_file: Path) -> None:
     _write(user_file, {"defaultReferenceRoots": {"rebellion-1.98": "user-root", "vanilla": "v"}})
     _write(tmp_path / "soase.json", {"referenceRoots": {"rebellion": "proj-root"}})
@@ -283,26 +260,47 @@ def test_writers_reject_invalid_existing_file(tmp_path: Path) -> None:
     assert file.read_text(encoding="utf-8") == "{oops"
 
 
-def test_language_defaults_to_en_and_follows_the_setting_precedence(
-    tmp_path: Path, user_file: Path
-) -> None:
-    default = resolve_settings(tmp_path, env={}, user_file=user_file)
-    _write(user_file, {"language": "ru"})
-    user_only = resolve_settings(tmp_path, env={}, user_file=user_file)
-    editor = resolve_settings(tmp_path, {"language": "fr"}, env={}, user_file=user_file)
-    env = {"SOASE_VALIDATOR_LANGUAGE": "de"}
-    with_env = resolve_settings(tmp_path, {"language": "fr"}, env=env, user_file=user_file)
-    _write(tmp_path / "soase.json", {"language": "zh-CN"})
-    with_project = resolve_settings(tmp_path, {"language": "fr"}, env=env, user_file=user_file)
+_TIERS = ("user", "editor", "environment", "project")
+_TIER_KINDS = {
+    "user": SourceKind.USER,
+    "editor": SourceKind.EDITOR,
+    "environment": SourceKind.ENVIRONMENT,
+    "project": SourceKind.PROJECT,
+}
+_SCALARS = {
+    "gameVersion": (
+        "SOASE_VALIDATOR_GAME_VERSION",
+        ("vanilla", "diplomacy", "entrenchment", "rebellion-193"),
+    ),
+    "language": ("SOASE_VALIDATOR_LANGUAGE", ("ru", "fr", "de", "zh-CN")),
+}
 
-    assert (default.language, default.sources["language"].kind) == ("en", SourceKind.DEFAULT)
-    assert (user_only.language, user_only.sources["language"].kind) == ("ru", SourceKind.USER)
-    assert (editor.language, editor.sources["language"].kind) == ("fr", SourceKind.EDITOR)
-    assert (with_env.language, with_env.sources["language"].kind) == ("de", SourceKind.ENVIRONMENT)
-    assert (with_project.language, with_project.sources["language"].kind) == (
-        "zh-CN",
-        SourceKind.PROJECT,
-    )
+
+@pytest.mark.parametrize("setting", sorted(_SCALARS))
+@pytest.mark.parametrize("tier", _TIERS)
+def test_a_scalar_setting_comes_from_the_highest_tier_that_supplies_it(
+    tmp_path: Path, user_file: Path, setting: str, tier: str
+) -> None:
+    env_name, values = _SCALARS[setting]
+    by_tier = dict(zip(_TIERS, values, strict=True))
+    supplied = _TIERS[: _TIERS.index(tier) + 1]
+    if "user" in supplied:
+        _write(user_file, {setting: by_tier["user"]})
+    editor = {setting: by_tier["editor"]} if "editor" in supplied else None
+    env = {env_name: by_tier["environment"]} if "environment" in supplied else {}
+    if "project" in supplied:
+        _write(tmp_path / "soase.json", {setting: by_tier["project"]})
+
+    settings = resolve_settings(tmp_path, editor, env=env, user_file=user_file)
+
+    actual = settings.game_version.value if setting == "gameVersion" else settings.language
+    assert (actual, settings.sources[setting].kind) == (by_tier[tier], _TIER_KINDS[tier])
+
+
+def test_the_language_defaults_to_en(tmp_path: Path, user_file: Path) -> None:
+    settings = resolve_settings(tmp_path, env={}, user_file=user_file)
+
+    assert (settings.language, settings.sources["language"].kind) == ("en", SourceKind.DEFAULT)
 
 
 @pytest.mark.parametrize("bad", [3, "", "  ", "a/b", "a\\b", ".hidden", ["en"]])

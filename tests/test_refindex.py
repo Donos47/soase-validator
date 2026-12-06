@@ -246,20 +246,43 @@ def test_find_file_is_case_insensitive_and_highest_layer_wins() -> None:
     assert find_file([high, low], RefKind.MESH, "SHIP") == ROOT / "Mesh/ship.mesh"
     assert find_file([low], "Mesh", "Ship") == low_root / "Mesh/Ship.MESH"
     assert find_file([high, low], RefKind.MESH, "Missing") is None
-    assert find_file([high, low], RefKind.SOUND_FILE, "Boom.ogg") == ROOT / "Sound/Boom.ogg"
-    assert find_file([high, low], RefKind.SOUND_FILE, "Boom") == ROOT / "Sound/Boom.ogg"
-    assert find_file([high], RefKind.SOUND_FILE, "Boom.wav") is None
-    assert find_file([high], RefKind.PARTICLE, "Ship") is None
 
 
-def test_real_file_system_index(tmp_path: Path) -> None:
+def test_sound_file_resolves_with_or_without_its_extension() -> None:
+    index = build_layer_index(_layer(), _fs("Sound/Boom.ogg"))
+
+    assert find_file([index], RefKind.SOUND_FILE, "Boom.ogg") == ROOT / "Sound/Boom.ogg"
+    assert find_file([index], RefKind.SOUND_FILE, "Boom") == ROOT / "Sound/Boom.ogg"
+
+
+def test_sound_file_with_another_extension_does_not_resolve() -> None:
+    index = build_layer_index(_layer(), _fs("Sound/Boom.ogg"))
+
+    assert find_file([index], RefKind.SOUND_FILE, "Boom.wav") is None
+
+
+def test_a_name_is_not_found_in_the_directory_of_another_kind() -> None:
+    index = build_layer_index(_layer(), _fs("Mesh/Ship.MESH"))
+
+    assert find_file([index], RefKind.PARTICLE, "Ship") is None
+
+
+def test_real_file_system_scan_skips_hidden_directories(tmp_path: Path) -> None:
     (tmp_path / "Mesh").mkdir()
     (tmp_path / "Mesh" / "Ship.MESH").write_bytes(b"x")
     (tmp_path / ".git" / "Mesh").mkdir(parents=True)
     (tmp_path / ".git" / "Mesh" / "Bad.MESH").write_bytes(b"x")
     (tmp_path / "brush.manifest").write_text("TXT\n")
+
     index = build_layer_index(_layer(tmp_path), RealFileSystem())
+
     assert set(index.files) == {"mesh/ship.mesh", "brush.manifest"}
+
+
+def test_real_file_system_update_refreshes_the_signature(tmp_path: Path) -> None:
+    (tmp_path / "Mesh").mkdir()
+    (tmp_path / "Mesh" / "Ship.MESH").write_bytes(b"x")
+    index = build_layer_index(_layer(tmp_path), RealFileSystem())
 
     (tmp_path / "Mesh" / "Ship.MESH").write_bytes(b"xyz")
     updated = update_file(index, tmp_path / "Mesh" / "Ship.MESH")

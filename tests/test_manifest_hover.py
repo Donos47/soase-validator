@@ -86,14 +86,21 @@ def test_no_chain_gives_no_popup() -> None:
     assert manifest_hover("entity.manifest", text, Position(2, 12), []) is None
 
 
-def test_position_off_the_name_gives_no_popup(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("manifest", "position"),
+    [
+        pytest.param("entity.manifest", Position(2, 3), id="on-the-key"),
+        pytest.param("entity.manifest", Position(1, 15), id="on-the-count-line"),
+        pytest.param("unknown.manifest", Position(2, 12), id="in-an-unknown-manifest-type"),
+    ],
+)
+def test_position_off_the_name_gives_no_popup(
+    tmp_path: Path, manifest: str, position: Position
+) -> None:
     _write(tmp_path / "base", "GameInfo/a.entity")
-    indexes = [_index(tmp_path / "base")]
     text = _manifest("entityNameCount", "entityName", "a.entity")
 
-    assert manifest_hover("entity.manifest", text, Position(2, 3), indexes) is None
-    assert manifest_hover("entity.manifest", text, Position(1, 15), indexes) is None
-    assert manifest_hover("unknown.manifest", text, Position(2, 12), indexes) is None
+    assert manifest_hover(manifest, text, position, [_index(tmp_path / "base")]) is None
 
 
 @pytest.mark.parametrize(

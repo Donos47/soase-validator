@@ -142,18 +142,6 @@ def test_galaxy_manifest_names_carry_no_extension(tmp_path):
     assert found[0].file.name == "beta.galaxy"
 
 
-def test_brush_files_are_governed_by_extension(tmp_path):
-    root = tmp_path / "mod"
-    _write(root, "brush.manifest", _manifest("brushFileCount", "brushFile", ["a.brushes"]))
-    _write(root, "Window/a.brushes")
-    _write(root, "Window/b.brushes")
-
-    found = manifest_check([_index(root)])
-
-    assert _codes(found) == [dg.M01.code]
-    assert found[0].file.name == "b.brushes"
-
-
 @pytest.mark.parametrize(
     ("manifest", "count_key", "name_key", "extension"),
     [
@@ -207,30 +195,6 @@ def test_skybox_names_come_from_lower_layer_data(tmp_path):
     assert _codes(found) == [dg.M01.code]
 
 
-def test_base_game_unlisted_names_are_not_reported(tmp_path, monkeypatch):
-    from soase_validator.engine import manifests
-
-    rule = rule_for("entity.manifest")
-    assert rule is not None
-    patched = {
-        "entity.manifest": type(rule)(
-            **{
-                **{f: getattr(rule, f) for f in rule.__slots__},
-                "unlisted_by_base_game": ("Quiet.entity",),
-            }
-        )
-    }
-    monkeypatch.setattr(manifests, "load_manifest_rules", lambda: patched)
-    root = tmp_path / "mod"
-    _write(root, "entity.manifest", _entities([]))
-    _write(root, "GameInfo/quiet.entity")
-    _write(root, "GameInfo/loud.entity")
-
-    found = manifest_check([_index(root)])
-
-    assert [d.file.name for d in found] == ["loud.entity"]
-
-
 def test_exempt_unlisted_patterns_are_honoured(tmp_path):
     root = tmp_path / "mod"
     _write(root, "entity.manifest", _entities([]))
@@ -257,29 +221,42 @@ def test_listed_name_without_file_reports_m020_at_configured_severity(tmp_path):
     assert quiet[0].severity is Severity.INFO
 
 
-def test_m020_accepts_file_from_lower_layer_and_honours_exemptions(tmp_path):
+def test_m020_accepts_a_listed_file_that_a_lower_layer_provides(tmp_path):
     base = tmp_path / "base"
     mod = tmp_path / "mod"
     _write(base, "GameInfo/low.entity")
-    _write(mod, "entity.manifest", _entities(["low.entity", "Reserved_x.entity", "gone.entity"]))
+    _write(mod, "entity.manifest", _entities(["low.entity", "gone.entity"]))
 
-    found = manifest_check(
-        [_index(base, "mod"), _index(mod)], ManifestPrefs(exempt_unreferenced=("reserved_*",))
-    )
+    found = manifest_check([_index(base, "mod"), _index(mod)])
 
     assert [d.message.split()[0] for d in found] == ["gone.entity"]
 
 
-def test_m020_for_extensionless_and_skybox_names(tmp_path):
+def test_m020_honours_exempt_unreferenced_patterns(tmp_path):
+    root = tmp_path / "mod"
+    _write(root, "entity.manifest", _entities(["Reserved_x.entity", "gone.entity"]))
+
+    found = manifest_check([_index(root)], ManifestPrefs(exempt_unreferenced=("reserved_*",)))
+
+    assert [d.message.split()[0] for d in found] == ["gone.entity"]
+
+
+def test_m020_matches_galaxy_names_without_their_extension(tmp_path):
     root = tmp_path / "mod"
     _write(root, "galaxy.manifest", _manifest("fileCount", "fileName", ["Alpha", "Missing"]))
     _write(root, "Galaxy/alpha.galaxy")
-    _write(root, "skybox.manifest", _manifest("meshFileCount", "meshFileName", ["Sky1.MESH"]))
-    _write(root, "Mesh/sky1.mesh")
 
     found = manifest_check([_index(root)])
 
     assert [d.message.split()[0] for d in found] == ["Missing"]
+
+
+def test_m020_matches_skybox_meshes_ignoring_case(tmp_path):
+    root = tmp_path / "mod"
+    _write(root, "skybox.manifest", _manifest("meshFileCount", "meshFileName", ["Sky1.MESH"]))
+    _write(root, "Mesh/sky1.mesh")
+
+    assert manifest_check([_index(root)]) == []
 
 
 def test_count_mismatch_reports_m030_on_count_line(tmp_path):

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from soase_validator.engine.diagnostics import C03
+from soase_validator.engine.diagnostics import C02, C03
 from soase_validator.engine.facade import Engine
 from soase_validator.engine.layercache import LayerCache
 from soase_validator.engine.versions import GameVersion
@@ -307,3 +307,38 @@ def test_user_root_that_is_empty_writes_nothing(tmp_path: Path, engine: Engine) 
 
     assert not (tmp_path / "soase.json").exists()
     assert not engine.user_config_file.exists()
+
+
+class TestReferenceRootProblem:
+    def test_a_root_without_game_data_is_reported_with_its_path(
+        self, tmp_path: Path, engine: Engine
+    ) -> None:
+        (tmp_path / "plain" / "notes").mkdir(parents=True)
+
+        problem = engine.reference_root_problem(tmp_path / "soase.json", "plain")
+
+        assert problem is not None
+        assert problem.code == C02.code
+        assert problem.path == tmp_path / "plain"
+        assert problem.message == (
+            f"Reference Root does not look like a game data directory: {tmp_path / 'plain'}"
+        )
+
+    def test_a_missing_root_is_reported_with_its_path(self, tmp_path: Path, engine: Engine) -> None:
+        problem = engine.reference_root_problem(tmp_path / "soase.json", "absent")
+
+        assert problem is not None
+        assert problem.message == f"Reference Root does not exist: {tmp_path / 'absent'}"
+
+    def test_a_game_data_root_is_accepted(self, tmp_path: Path, engine: Engine) -> None:
+        (tmp_path / "game" / "gameinfo").mkdir(parents=True)
+
+        assert engine.reference_root_problem(tmp_path / "soase.json", "game") is None
+
+    def test_a_relative_root_is_resolved_against_the_directory_of_the_file(
+        self, tmp_path: Path, engine: Engine
+    ) -> None:
+        (tmp_path / "game" / "gameinfo").mkdir(parents=True)
+        holder = tmp_path / "mod" / "soase.json"
+
+        assert engine.reference_root_problem(holder, "../game") is None

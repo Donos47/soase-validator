@@ -6,8 +6,6 @@ import ast
 import re
 from pathlib import Path
 
-import pytest
-
 from soase_validator.engine.diagnostics import ALL_CODES, CODE_CATALOGUE, SEVERITY_DESCRIPTIONS
 from soase_validator.engine.model import Severity
 
@@ -67,28 +65,6 @@ def _readme_rows() -> list[tuple[str, str, str]]:
     return rows
 
 
-def test_catalogue_entries_are_unique_and_well_formed() -> None:
-    codes = [info.code for info in ALL_CODES]
-    assert len(codes) == len(set(codes))
-    assert list(CODE_CATALOGUE) == codes
-    for info in ALL_CODES:
-        assert re.fullmatch(r"SOASE-[PVRCMDX]\d{2}", info.code)
-        assert info.family == info.code.removeprefix("SOASE-")[0]
-        assert info.title
-
-
-def test_readme_table_equals_catalogue() -> None:
-    expected = [(i.code, i.severity.name.lower(), i.title) for i in ALL_CODES]
-    assert _readme_rows() == expected
-
-
-@pytest.mark.parametrize("path", _text_files(), ids=lambda p: p.relative_to(ROOT).as_posix())
-def test_text_file_mentions_only_catalogue_codes(path: Path) -> None:
-    text = _without_changelog(path, _read(path))
-    unknown = sorted(set(CODE_TOKEN.findall(text)) - set(CODE_CATALOGUE))
-    assert not unknown, f"not catalogue codes: {unknown}"
-
-
 def _docstring_nodes(tree: ast.AST) -> set[int]:
     """Return the ids of the string nodes that are docstrings."""
     ids: set[int] = set()
@@ -100,16 +76,16 @@ def _docstring_nodes(tree: ast.AST) -> set[int]:
     return ids
 
 
-@pytest.mark.parametrize("path", _python_files(), ids=lambda p: p.relative_to(ROOT).as_posix())
-def test_python_file_uses_the_catalogue(path: Path) -> None:
-    text = _read(path)
-    unknown = sorted(set(CODE_TOKEN.findall(text)) - set(CODE_CATALOGUE))
-    assert not unknown, f"not catalogue codes: {unknown}"
-    if path.resolve() in (THIS_FILE, DIAGNOSTICS_PY):
-        return
+def _unknown_codes(text: str) -> list[str]:
+    """Return the code-shaped tokens of ``text`` that are not in the catalogue."""
+    return sorted(set(CODE_TOKEN.findall(text)) - set(CODE_CATALOGUE))
+
+
+def _code_literal_lines(text: str) -> list[int]:
+    """Return the lines of non-docstring string literals that contain a code."""
     tree = ast.parse(text)
     docstrings = _docstring_nodes(tree)
-    literals = [
+    return [
         node.lineno
         for node in ast.walk(tree)
         if isinstance(node, ast.Constant)
@@ -117,26 +93,82 @@ def test_python_file_uses_the_catalogue(path: Path) -> None:
         and id(node) not in docstrings
         and CODE_TOKEN.search(node.value)
     ]
-    assert not literals, f"code literal outside the catalogue at lines {literals}"
 
 
-def test_every_code_has_an_explanation() -> None:
-    for info in ALL_CODES:
-        assert info.explanation.strip(), info.code
+class TestCatalogueEntries:
+    def test_codes_are_unique_well_formed_and_in_catalogue_order(self) -> None:
+        codes = [info.code for info in ALL_CODES]
+
+        assert len(codes) == len(set(codes))
+        assert list(CODE_CATALOGUE) == codes
+        assert all(re.fullmatch(r"SOASE-[PVRCMDX]\d{2}", code) for code in codes)
+
+    def test_family_is_the_letter_after_the_prefix(self) -> None:
+        assert all(info.family == info.code.removeprefix("SOASE-")[0] for info in ALL_CODES)
+
+    def test_every_code_has_a_title_and_an_explanation(self) -> None:
+        blank = [info.code for info in ALL_CODES if not info.title or not info.explanation.strip()]
+
+        assert blank == []
+
+    def test_cause_and_fix_are_absent_or_not_blank(self) -> None:
+        blank = [
+            info.code
+            for info in ALL_CODES
+            if (info.cause is not None and not info.cause.strip())
+            or (info.fix is not None and not info.fix.strip())
+        ]
+
+        assert blank == []
+
+    def test_severity_descriptions_cover_every_severity(self) -> None:
+        assert set(SEVERITY_DESCRIPTIONS) == set(Severity)
+        assert all(text.strip() for text in SEVERITY_DESCRIPTIONS.values())
 
 
-def test_cause_and_fix_are_absent_or_not_blank() -> None:
-    for info in ALL_CODES:
-        assert info.cause is None or info.cause.strip(), info.code
-        assert info.fix is None or info.fix.strip(), info.code
+class TestReadme:
+    def test_code_table_equals_the_catalogue(self) -> None:
+        expected = [(i.code, i.severity.name.lower(), i.title) for i in ALL_CODES]
+
+        assert _readme_rows() == expected
+
+    def test_quotes_each_severity_description(self) -> None:
+        readme = _without_changelog(ROOT / "README.md", _read(ROOT / "README.md"))
+
+        missing = [
+            severity.name
+            for severity, description in SEVERITY_DESCRIPTIONS.items()
+            if f"- {severity.name.lower()}: {description}" not in readme
+        ]
+
+        assert missing == []
 
 
-def test_severity_descriptions_cover_every_severity() -> None:
-    assert set(SEVERITY_DESCRIPTIONS) == set(Severity)
-    assert all(text.strip() for text in SEVERITY_DESCRIPTIONS.values())
+class TestCodeMentions:
+    def test_text_files_mention_only_catalogue_codes(self) -> None:
+        unknown = {
+            path.relative_to(ROOT).as_posix(): codes
+            for path in _text_files()
+            if (codes := _unknown_codes(_without_changelog(path, _read(path))))
+        }
 
+        assert unknown == {}
 
-def test_readme_quotes_each_severity_description() -> None:
-    readme = _without_changelog(ROOT / "README.md", _read(ROOT / "README.md"))
-    for severity, description in SEVERITY_DESCRIPTIONS.items():
-        assert f"- {severity.name.lower()}: {description}" in readme
+    def test_python_files_mention_only_catalogue_codes(self) -> None:
+        unknown = {
+            path.relative_to(ROOT).as_posix(): codes
+            for path in _python_files()
+            if (codes := _unknown_codes(_read(path)))
+        }
+
+        assert unknown == {}
+
+    def test_python_files_reference_codes_through_the_catalogue(self) -> None:
+        exempt = (THIS_FILE, DIAGNOSTICS_PY)
+        literals = {
+            path.relative_to(ROOT).as_posix(): lines
+            for path in _python_files()
+            if path.resolve() not in exempt and (lines := _code_literal_lines(_read(path)))
+        }
+
+        assert literals == {}

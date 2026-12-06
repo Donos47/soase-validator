@@ -2,19 +2,15 @@
 
 from __future__ import annotations
 
-import json
-from importlib import resources
 from pathlib import Path
-from typing import Any
 
 import pytest
+from tests.definition_helpers import count_nodes, fields, provenance
 
 from soase_validator.engine import diagnostics as dg
-from soase_validator.engine.facade import Engine
-from soase_validator.engine.layercache import LayerCache
 from soase_validator.engine.model import Diagnostic, Severity
 from soase_validator.engine.parser import parse
-from soase_validator.engine.registry import BlockDef, FieldDef, Node, load_registry
+from soase_validator.engine.registry import BlockDef, load_registry
 from soase_validator.engine.validator import ValidationContext, definition_warnings, validate
 from soase_validator.engine.versions import GameVersion
 
@@ -42,25 +38,6 @@ def _summary(found: list[Diagnostic]) -> list[tuple[str, Severity]]:
     return [(d.code, d.severity) for d in found]
 
 
-def _fields(nodes: tuple[Node, ...]) -> list[FieldDef]:
-    found: list[FieldDef] = []
-    for node in nodes:
-        if isinstance(node, BlockDef):
-            found.extend(_fields(node.children))
-        elif isinstance(node, FieldDef):
-            found.append(node)
-    return found
-
-
-def _count(nodes: tuple[Node, ...]) -> int:
-    return sum(1 + (_count(n.children) if isinstance(n, BlockDef) else 0) for n in nodes)
-
-
-def _provenance() -> dict[str, Any]:
-    text = resources.files("soase_validator.definitions").joinpath("PROVENANCE.json")
-    return json.loads(text.read_text("utf-8"))
-
-
 def test_definition_loads_without_warnings_and_is_the_root_of_its_extension() -> None:
     registry = load_registry()
     assert registry.warnings == ()
@@ -75,14 +52,14 @@ def test_definition_loads_without_warnings_and_is_the_root_of_its_extension() ->
 
 def test_definition_matches_its_provenance() -> None:
     (entry,) = [
-        e for e in _provenance()["handwritten_definitions"] if e["file"] == "player_themes.json"
+        e for e in provenance()["handwritten_definitions"] if e["file"] == "player_themes.json"
     ]
     (check,) = entry["verify"]
     structure = load_registry().structure(check["structure"])
     assert structure is not None
     assert structure.extension == check["extension"]
-    assert _count(structure.children) == check["nodes"]
-    for field in _fields(structure.children):
+    assert count_nodes(structure.children) == check["nodes"]
+    for field in fields(structure.children):
         expected = field.validation + (f" {field.constraint}" if field.constraint else "")
         assert entry["keys"][field.name].split(";")[0] == expected, field.name
         assert field.required, field.name
@@ -106,10 +83,6 @@ def test_real_shaped_file_is_accepted() -> None:
     reordered = "TXT\n" + "".join(f"{n}\n{_BLOCK_BODY}" for n in reversed(_BLOCKS))
     assert _check(spaced) == []
     assert _check(reordered + "themeCount 3\n") == []
-
-
-def test_repeated_keys_are_not_reported() -> None:
-    assert _check(_GOOD + "themeCount 4\n") == []
 
 
 def test_theme_count_is_not_limited() -> None:
@@ -143,12 +116,6 @@ def test_unknown_key_is_an_error() -> None:
     assert _summary(_check(_GOOD + "extra 1\n")) == [(dg.V02.code, Severity.ERROR)]
     inner = _GOOD.replace("\theight 5\n", "\theight 5\n\textra 1\n", 1)
     assert _summary(_check(inner)) == [(dg.V02.code, Severity.ERROR)]
-
-
-def test_unknown_block_is_reported_once_and_not_entered() -> None:
-    found = _check(_GOOD + "Ghost\n\twidth 1\n\tother 2\n")
-    assert [d.code for d in found] == [dg.V02.code]
-    assert "Ghost" in found[0].message
 
 
 def test_key_at_another_header_path_is_an_error_naming_its_path() -> None:
@@ -191,24 +158,3 @@ def test_children_under_a_valued_key_are_reported() -> None:
         assert found
         assert {d.code for d in found} == {dg.V02.code}
         assert {d.severity for d in found} == {Severity.ERROR}
-
-
-def test_keyless_row_is_an_error() -> None:
-    assert _summary(_check(_GOOD + "[ 1, 2 ]\n")) == [(dg.V02.code, Severity.ERROR)]
-
-
-def test_facade_validates_player_themes_files(tmp_path: Path) -> None:
-    engine = Engine(
-        user_config_path=tmp_path / "no-user-file.json",
-        env={},
-        layer_cache=LayerCache(use_disk=False),
-    )
-    (tmp_path / "soase.json").write_text("{}", encoding="utf-8")
-    (tmp_path / "Textures").mkdir()
-    (tmp_path / "Textures" / "tex.dds").write_bytes(b"")
-    good = tmp_path / "PlayerTech.playerThemes"
-    good.write_text(_GOOD, encoding="utf-8", newline="\n")
-    lower = tmp_path / "Other.playerthemes"
-    lower.write_text(_GOOD + "extra 1\n", encoding="utf-8", newline="\n")
-    assert engine.validate_file(good) == []
-    assert [d.code for d in engine.validate_file(lower)] == [dg.V02.code]

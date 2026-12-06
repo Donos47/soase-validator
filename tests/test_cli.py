@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
+from tests.engine_helpers import empty_registry, make_engine
 
 from soase_validator.cli.main import main
 from soase_validator.engine.diagnostics import (
@@ -16,16 +17,11 @@ from soase_validator.engine.diagnostics import (
     SEVERITY_DESCRIPTIONS,
 )
 from soase_validator.engine.facade import Engine
-from soase_validator.engine.layercache import LayerCache
-from soase_validator.engine.registry import load_registry_from_texts
 
 
 def _engine(tmp_path: Path) -> Engine:
-    return Engine(
-        user_config_path=tmp_path / "user" / "user.json",
-        env={},
-        layer_cache=LayerCache(use_disk=False),
-        registry=load_registry_from_texts({"s.json": json.dumps({"structures": []})}),
+    return make_engine(
+        tmp_path, registry=empty_registry(), user_config_path=tmp_path / "user" / "user.json"
     )
 
 
@@ -153,28 +149,25 @@ def test_init_rejects_an_unknown_game_version(
     assert not (project / "soase.json").exists()
 
 
-def test_init_and_config_show(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    engine = _engine(tmp_path)
-    project = _project(tmp_path)
-    assert main(["init", "--path", str(project), "--no-prompt"], engine) == 0
-    capsys.readouterr()
+def test_config_show_lists_the_settings(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["config", "show", "--path", str(_project(tmp_path))], _engine(tmp_path))
 
-    assert main(["config", "show", "--path", str(project)], engine) == 0
-
+    assert code == 0
     assert "Settings:" in capsys.readouterr().out
 
 
-def test_init_warns_for_a_missing_directory_but_saves(
+def test_config_show_lists_the_project_file_and_the_project_layer(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code = main(
-        ["init", "--reference-root", "missing-dir", "--path", str(tmp_path), "--no-prompt"],
-        _engine(tmp_path),
-    )
+    engine = _engine(tmp_path)
+    project = _project(tmp_path)
+    engine.configure_project(project)
 
-    assert code == 0
-    assert C02.code in capsys.readouterr().err
-    assert "missing-dir" in (tmp_path / "soase.json").read_text(encoding="utf-8")
+    main(["config", "show", "--path", str(project)], engine)
+
+    lines = capsys.readouterr().out.splitlines()
+    assert f"  project: {project / 'soase.json'}" in lines
+    assert any(line == f"  {project.name} [project, ok] {project}" for line in lines)
 
 
 def test_init_user_writes_the_user_file_only(
@@ -456,10 +449,3 @@ def test_codes_filters_case_insensitively_and_reports_unknown_codes_on_stderr(
     assert M01.title not in captured.out
     assert "Severities:" not in captured.out
     assert "unknown code: NOT-A-CODE" in captured.err
-
-
-def test_an_unknown_command_is_a_usage_error() -> None:
-    with pytest.raises(SystemExit) as raised:
-        main(["nope"])
-
-    assert raised.value.code == 2

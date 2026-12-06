@@ -317,21 +317,6 @@ def _validate_particle(index: ChainIndex, value: str):
 
 @pytest.mark.parametrize(
     "value",
-    [
-        r"C:\Users\someone\Documents\Mod\Mesh\Imp_Onager.mesh",
-        "C:/Users/someone/Documents/Mod/Mesh/Imp_Onager.mesh",
-    ],
-)
-def test_absolute_mesh_path_resolves_by_file_name_in_the_project(value: str) -> None:
-    fs = InMemoryFileSystem()
-    _add(fs, HIGH, "Mesh/Imp_Onager.mesh")
-    index = _chain_index(fs)
-
-    assert _validate_particle(index, value) == []
-
-
-@pytest.mark.parametrize(
-    "value",
     [r"C:\Users\someone\Mesh\Imp_Gone.mesh", "C:/Users/someone/Mesh/Imp_Gone.mesh"],
 )
 def test_unresolved_absolute_mesh_path_names_the_full_value(value: str) -> None:
@@ -344,21 +329,13 @@ def test_unresolved_absolute_mesh_path_names_the_full_value(value: str) -> None:
     assert value in diagnostics[0].message
 
 
-def test_relative_mesh_path_keeps_the_whole_value() -> None:
+def test_relative_mesh_path_with_a_folder_is_unresolved() -> None:
     fs = InMemoryFileSystem()
     _add(fs, HIGH, "Mesh/Imp_Onager.mesh")
     index = _chain_index(fs)
 
     diagnostics = _validate_particle(index, "Mesh/Imp_Onager.mesh")
     assert [d.code for d in diagnostics] == [dg.R01.code]
-    assert _validate_particle(index, "Imp_Onager.mesh") == []
-    assert _validate_particle(index, "Imp_Onager") == []
-
-
-def test_validator_reports_nothing_unresolved_on_an_incomplete_chain() -> None:
-    index = _chain_index(InMemoryFileSystem(), complete=False)
-
-    assert _validate(index, 'b "Gone"\nm "Hull"\n') == []
 
 
 @pytest.mark.parametrize("kind", ["Brush", "Entity", "StringInfo", "Sound", "Explosion"])

@@ -20,6 +20,7 @@ from soase_validator.engine.primitives import (
     check_integer,
     check_orientation,
     check_position,
+    check_string,
     validate_constraint,
 )
 
@@ -43,6 +44,16 @@ def _value(text: str):
     node = parse(f"TXT\nk {text}\n").nodes[0]
     assert node.value is not None
     return node.value
+
+
+@pytest.mark.parametrize("text", ['"abc"', '""'])
+def test_string_accepts_terminated_quoted_strings(text: str) -> None:
+    assert check_string(_value(text), DEFAULT).ok
+
+
+@pytest.mark.parametrize("text", ['"abc', "1", "TRUE", "[ 1, 2 ]", "ffffffff"])
+def test_string_rejects_unterminated_and_unquoted_values(text: str) -> None:
+    assert not check_string(_value(text), DEFAULT).ok
 
 
 @pytest.mark.parametrize("text", ["TRUE", "FALSE"])

@@ -291,3 +291,30 @@ def test_engine_turns_an_unexpected_error_into_a_problem(
     plan = engine.research_plan(tmp_path)
 
     assert plan.edits == () and plan.problems[0].startswith(X01.code)
+
+
+def _engine_with_settings(tmp_path: Path, settings: dict[str, object]) -> tuple[Engine, Path]:
+    project = tmp_path / "project"
+    _write(project, "soase.json", json.dumps(settings))
+    engine = Engine(
+        user_config_path=tmp_path / "no-user-file.json",
+        env={},
+        layer_cache=LayerCache(use_disk=False),
+    )
+    return engine, project
+
+
+def test_engine_lists_an_invalid_research_setting_by_name(tmp_path: Path) -> None:
+    settings = {"research": {"tiers": {"2": {"baseUpgradeTime": "fast"}}}}
+    engine, project = _engine_with_settings(tmp_path, settings)
+
+    problems = engine.research_settings_problems(project)
+
+    assert [problem.setting for problem in problems] == ["research.tiers.2.baseUpgradeTime"]
+
+
+def test_engine_does_not_list_invalid_settings_unrelated_to_research(tmp_path: Path) -> None:
+    engine, project = _engine_with_settings(tmp_path, {"numeric": 3})
+
+    assert engine.resolve_settings(project).problems
+    assert engine.research_settings_problems(project) == []

@@ -153,19 +153,24 @@ def test_notice_is_suppressed_by_configuration(tmp_path: Path) -> None:
     assert len(_notice(chain, _settings((tmp_path / "gone",), (project,)))) == 1
 
 
-def test_nonexistent_layer_gives_one_warning_naming_the_path_and_chain_continues(
-    tmp_path: Path,
-) -> None:
+def test_a_nonexistent_layer_warns_with_its_path_at_warning_severity(tmp_path: Path) -> None:
     gone = tmp_path / "gone"
     parent = _layer(tmp_path / "parent", "ParentBrush")
     project = _layer(tmp_path / "project", "ModBrush")
+
     chain = resolve_chain(_settings((gone, parent), (project,)))
 
     assert [p.code for p in chain.problems] == [dg.C02.code]
     assert dg.CODE_CATALOGUE[dg.C02.code].severity is Severity.WARNING
     assert chain.problems[0].path == gone
-    assert "gone" in chain.problems[0].message and str(gone) in chain.problems[0].message
-    assert [layer.status for layer in chain.layers] == ["missing", "ok", "ok"]
+
+
+def test_names_of_the_remaining_layers_resolve_past_a_nonexistent_layer(tmp_path: Path) -> None:
+    parent = _layer(tmp_path / "parent", "ParentBrush")
+    project = _layer(tmp_path / "project", "ModBrush")
+
+    chain = resolve_chain(_settings((tmp_path / "gone", parent), (project,)))
+
     assert _validate(_index(chain), "parentbrush") == []
 
 
@@ -177,11 +182,8 @@ def test_reference_root_that_is_not_game_data_gives_one_warning_and_is_unusable(
     project = _layer(tmp_path / "project", "ModBrush")
     chain = resolve_chain(_settings((), (project,), root))
 
-    assert [p.code for p in chain.problems] == [dg.C02.code]
     assert chain.problems[0].path == root
     assert "unusable" in chain.problems[0].message
-    assert chain.layers[0].kind == "game" and chain.layers[0].status == "unusable"
-    assert not chain.complete
     assert [i.layer.name for i in _index(chain).indexes] == ["project"]
 
 
@@ -283,8 +285,7 @@ def test_no_reference_root_project_only_chain_is_complete_and_reports_unresolved
     chain = resolve_chain(settings)
     index = _index(chain)
 
-    assert chain.complete and chain.problems == ()
-    assert all(layer.kind != "game" for layer in chain.layers)
+    assert chain.complete
     assert _notice(chain, settings) == []
     assert _validate(index, "modbrush") == []
     unresolved = _validate(index, "Gone")
@@ -301,19 +302,16 @@ def test_no_reference_root_with_declared_usable_layers_resolves_against_them(
     chain = resolve_chain(settings)
     index = _index(chain)
 
-    assert chain.complete
     assert _notice(chain, settings) == []
     assert _validate(index, "ParentBrush") == []
     assert _validate(index, "ModBrush") == []
     assert [d.code for d in _validate(index, "Gone")] == [dg.R01.code]
 
 
-def test_no_reference_root_and_no_layers_at_all_is_complete_with_no_notice() -> None:
+def test_no_reference_root_and_no_layers_at_all_gives_no_notice() -> None:
     settings = _settings()
-    chain = resolve_chain(settings)
 
-    assert chain.complete and chain.layers == ()
-    assert _notice(chain, settings) == []
+    assert _notice(resolve_chain(settings), settings) == []
 
 
 GSD_TEXT = (

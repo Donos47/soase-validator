@@ -150,11 +150,21 @@ def test_entity_type_completion_lists_the_types_valid_for_the_version(registry: 
     assert _labels(items) == ["Frigate", "Titan"]
     assert {i.kind for i in items} == {KIND_ENTITY_TYPE}
     assert items[1].documentation == "A titan."
+
+
+def test_entity_type_completion_omits_types_newer_than_the_version(registry: Registry) -> None:
+    marked = 'TXT2\nSinsArchiveVersion 194\nentityType "|'
+
     assert _labels(_complete(registry, marked, version=GameVersion.VANILLA)) == ["Frigate"]
 
 
 def test_entity_type_completion_filters_by_prefix_ignoring_case(registry: Registry) -> None:
     assert _labels(_complete(registry, 'TXT2\nentityType "ti|')) == ["Titan"]
+
+
+def test_entity_type_completion_is_empty_when_no_type_matches_the_prefix(
+    registry: Registry,
+) -> None:
     assert _labels(_complete(registry, 'TXT2\nentityType "zz|')) == []
 
 
@@ -168,6 +178,9 @@ def test_key_completion_omits_present_keys_and_keeps_declared_order(registry: Re
 
     assert _labels(items) == ["targetEntity", "armed", "shield", "mode"]
     assert {i.kind for i in items} == {KIND_KEY}
+
+
+def test_key_completion_omits_keys_newer_than_the_version(registry: Registry) -> None:
     assert "shield" not in _labels(_complete(registry, f"{HEADER}|", version=GameVersion.VANILLA))
 
 
@@ -204,13 +217,23 @@ def test_value_completion_returns_version_gated_enum_members_with_help(
         ("Plain", None),
     ]
     assert {i.kind for i in items} == {KIND_ENUM}
+
+
+def test_value_completion_omits_members_newer_than_the_version(registry: Registry) -> None:
     older = _complete(registry, f'{HEADER}hullType "|', version=GameVersion.VANILLA)
+
     assert _labels(older) == ["Light", "Plain"]
+
+
+def test_value_completion_filters_members_by_prefix(registry: Registry) -> None:
     assert _labels(_complete(registry, f'{HEADER}hullType "p|')) == ["Plain"]
 
 
 def test_value_completion_offers_boolean_members(registry: Registry) -> None:
     assert _labels(_complete(registry, f"{HEADER}armed |")) == ["TRUE", "FALSE"]
+
+
+def test_value_completion_filters_boolean_members_by_prefix(registry: Registry) -> None:
     assert _labels(_complete(registry, f"{HEADER}armed t|")) == ["TRUE"]
 
 
@@ -230,6 +253,13 @@ def test_reference_completion_lists_each_name_once_with_the_providing_layer(
         ("Ship", "high", KIND_REFERENCE),
         ("Yard", "high", KIND_REFERENCE),
     ]
+
+
+def test_reference_completion_filters_names_by_prefix_ignoring_case(
+    registry: Registry, tmp_path: Path
+) -> None:
+    chain = _chain_index(tmp_path)
+
     assert _labels(_complete(registry, f'{HEADER}targetEntity "sh|', chain=chain)) == ["Ship"]
 
 
@@ -261,16 +291,28 @@ def test_hover_over_a_key_gives_help_type_required_status_and_gate(registry: Reg
     assert "Type: HullKind" in result.contents
     assert "Required: yes" in result.contents
     assert result.range is not None
+
+
+def test_hover_over_a_gated_optional_key_gives_its_version_and_required_status(
+    registry: Registry,
+) -> None:
     gated = _hover(registry, f"{HEADER}sh|ield 1.000000\n")
+
     assert gated is not None
     assert "Version: Rebellion" in gated.contents
     assert "Required: no" in gated.contents
 
 
-def test_hover_over_a_key_with_no_definition_returns_nothing(registry: Registry) -> None:
-    assert _hover(registry, f"{HEADER}mystery| 5\n") is None
-    assert _hover(registry, f"{HEADER}|\n") is None
-    assert _hover(registry, f'{HEADER}hullType "Light"\n\tstr|ay 1\n') is None
+@pytest.mark.parametrize(
+    "marked",
+    [
+        pytest.param("mystery| 5\n", id="unknown-key"),
+        pytest.param("|\n", id="blank-line"),
+        pytest.param('hullType "Light"\n\tstr|ay 1\n', id="stray-indented-key"),
+    ],
+)
+def test_hover_where_no_key_is_defined_returns_nothing(registry: Registry, marked: str) -> None:
+    assert _hover(registry, f"{HEADER}{marked}") is None
 
 
 def test_hover_over_an_enum_value_gives_the_member_help(registry: Registry) -> None:
@@ -278,6 +320,9 @@ def test_hover_over_an_enum_value_gives_the_member_help(registry: Registry) -> N
 
     assert result is not None
     assert result.contents == "A small hull."
+
+
+def test_hover_over_an_enum_value_without_help_returns_nothing(registry: Registry) -> None:
     assert _hover(registry, f'{HEADER}hullType "Pl|ain"\n') is None
 
 
@@ -287,16 +332,27 @@ def test_hover_over_a_reference_names_the_layer_and_the_one_it_overrides(
     chain = _chain_index(tmp_path)
 
     overridden = _hover(registry, f'{HEADER}targetEntity "Sh|ip"\n', chain)
-    single = _hover(registry, f'{HEADER}targetEntity "Do|ck"\n', chain)
 
     assert overridden is not None
     assert "provided by Layer `high`" in overridden.contents
     assert "[Ship](file:" in overridden.contents
     assert "overrides the same name in Layer `low`" in overridden.contents
+
+
+def test_hover_over_a_reference_in_one_layer_does_not_mention_an_override(
+    registry: Registry, tmp_path: Path
+) -> None:
+    single = _hover(registry, f'{HEADER}targetEntity "Do|ck"\n', _chain_index(tmp_path))
+
     assert single is not None
     assert "provided by Layer `low`" in single.contents
     assert "overrides" not in single.contents
-    assert _hover(registry, f'{HEADER}targetEntity "Mi|ssing"\n', chain) is None
+
+
+def test_hover_over_an_unresolved_reference_returns_nothing(
+    registry: Registry, tmp_path: Path
+) -> None:
+    assert _hover(registry, f'{HEADER}targetEntity "Mi|ssing"\n', _chain_index(tmp_path)) is None
 
 
 def test_hover_matches_references_ignoring_case(registry: Registry, tmp_path: Path) -> None:
@@ -308,55 +364,71 @@ def test_hover_matches_references_ignoring_case(registry: Registry, tmp_path: Pa
     assert "provided by Layer `high`" in result.contents
 
 
-def test_go_to_definition_opens_the_highest_layers_file(registry: Registry, tmp_path: Path) -> None:
-    chain = _chain_index(tmp_path)
+def _definition(registry: Registry, marked: str, chain: ChainIndex | None):
+    text, position = _cursor(marked)
+    return goto_definition(text, position, AssistContext(registry, REBELLION, FILE, chain))
 
-    text, position = _cursor(f'{HEADER}targetEntity "Sh|ip"\n')
-    ship = goto_definition(text, position, AssistContext(registry, REBELLION, FILE, chain))
-    text, position = _cursor(f'{HEADER}targetEntity "Do|ck"\n')
-    dock = goto_definition(text, position, AssistContext(registry, REBELLION, FILE, chain))
+
+def test_go_to_definition_opens_the_highest_layers_file(registry: Registry, tmp_path: Path) -> None:
+    ship = _definition(registry, f'{HEADER}targetEntity "Sh|ip"\n', _chain_index(tmp_path))
 
     assert ship is not None
     assert ship.file == tmp_path / "high" / "GameInfo" / "Ship.entity"
+
+
+def test_go_to_definition_opens_the_only_layers_file(registry: Registry, tmp_path: Path) -> None:
+    dock = _definition(registry, f'{HEADER}targetEntity "Do|ck"\n', _chain_index(tmp_path))
+
     assert dock is not None
     assert dock.file == tmp_path / "low" / "GameInfo" / "Dock.entity"
 
 
+@pytest.mark.parametrize(
+    "marked",
+    [
+        pytest.param('targetEntity "Mi|ssing"\n', id="unresolved-name"),
+        pytest.param('target|Entity "Ship"\n', id="on-the-key"),
+        pytest.param('hullType "Li|ght"\n', id="on-a-non-reference-value"),
+    ],
+)
 def test_go_to_definition_returns_nothing_off_a_resolvable_reference(
-    registry: Registry, tmp_path: Path
+    registry: Registry, tmp_path: Path, marked: str
 ) -> None:
-    chain = _chain_index(tmp_path)
-
-    for marked in (
-        f'{HEADER}targetEntity "Mi|ssing"\n',
-        f'{HEADER}target|Entity "Ship"\n',
-        f'{HEADER}hullType "Li|ght"\n',
-    ):
-        text, position = _cursor(marked)
-        assert (
-            goto_definition(text, position, AssistContext(registry, REBELLION, FILE, chain)) is None
-        )
-    text, position = _cursor(f'{HEADER}targetEntity "Sh|ip"\n')
-    assert goto_definition(text, position, AssistContext(registry, REBELLION, FILE)) is None
+    assert _definition(registry, f"{HEADER}{marked}", _chain_index(tmp_path)) is None
 
 
-def test_field_help_describes_a_field_and_prefers_the_version_that_defines_it(
-    registry: Registry,
-) -> None:
+def test_go_to_definition_returns_nothing_without_a_chain(registry: Registry) -> None:
+    assert _definition(registry, f'{HEADER}targetEntity "Sh|ip"\n', None) is None
+
+
+def test_field_help_describes_a_field(registry: Registry) -> None:
     info = field_help(registry, "Frigate", "hullType", REBELLION)
 
     assert info is not None
     assert (info.structure, info.field, info.validation_type) == ("Frigate", "hullType", "HullKind")
     assert info.required
     assert info.help == "Hull class."
+
+
+def test_field_help_reports_the_version_gate(registry: Registry) -> None:
     gated = field_help(registry, "Frigate", "shield", REBELLION)
+
     assert gated is not None
     assert gated.version_gate == "Rebellion"
+
+
+def test_field_help_finds_fields_inside_condition_branches(registry: Registry) -> None:
     branch = field_help(registry, "Frigate", "soloOnly", REBELLION)
+
     assert branch is not None
     assert branch.validation_type == "Integer"
-    assert field_help(registry, "Frigate", "nope", REBELLION) is None
-    assert field_help(registry, "Nope", "hullType", REBELLION) is None
+
+
+@pytest.mark.parametrize(("structure", "field"), [("Frigate", "nope"), ("Nope", "hullType")])
+def test_field_help_is_none_for_an_unknown_field_or_structure(
+    registry: Registry, structure: str, field: str
+) -> None:
+    assert field_help(registry, structure, field, REBELLION) is None
 
 
 def test_hover_link_equals_the_go_to_definition_target_without_a_path_in_prose(

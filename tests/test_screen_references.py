@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 
 import pytest
+from tests.engine_helpers import make_engine, write_text
 
 from soase_validator.engine import diagnostics as dg
 from soase_validator.engine.facade import Engine
-from soase_validator.engine.layercache import LayerCache
 from soase_validator.engine.model import Diagnostic
 from soase_validator.engine.parser import parse
 from soase_validator.engine.primitives import NumericPrefs
@@ -138,19 +138,10 @@ def test_screen_without_reference_fields_never_asks_the_lookup() -> None:
 
 
 def _engine(tmp_path: Path) -> Engine:
-    return Engine(
-        user_config_path=tmp_path / "no-user-file.json",
-        env={},
-        layer_cache=LayerCache(use_disk=False),
+    return make_engine(
+        tmp_path,
         registry=_registry(),
     )
-
-
-def _write(root: Path, relative: str, text: str) -> Path:
-    path = root / relative
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8", newline="\n")
-    return path
 
 
 def test_engine_reports_unresolved_reference_and_revalidates_on_referenced_file_change(
@@ -158,10 +149,10 @@ def test_engine_reports_unresolved_reference_and_revalidates_on_referenced_file_
 ) -> None:
     parent = tmp_path / "parent"
     project = tmp_path / "project"
-    _write(parent, "Window/p.brushes", _BRUSHES.format(name="ParentBrush"))
-    _write(project, "soase.json", json.dumps({"layers": ["../parent"]}))
-    good = _write(project, "Demo.window", 'TXT\nbrush "parentbrush"\n')
-    block = _write(project, "a.blk", 'TXT\nbox\n\tbrush "LaterBrush"\n')
+    write_text(parent, "Window/p.brushes", _BRUSHES.format(name="ParentBrush"))
+    write_text(project, "soase.json", json.dumps({"layers": ["../parent"]}))
+    good = write_text(project, "Demo.window", 'TXT\nbrush "parentbrush"\n')
+    block = write_text(project, "a.blk", 'TXT\nbox\n\tbrush "LaterBrush"\n')
     engine = _engine(tmp_path)
 
     assert engine.validate_file(good) == []
@@ -169,7 +160,7 @@ def test_engine_reports_unresolved_reference_and_revalidates_on_referenced_file_
     assert _codes(found) == [dg.R01.code]
     assert "LaterBrush" in found[0].message
 
-    added = _write(parent, "Window/new.brushes", _BRUSHES.format(name="LaterBrush"))
+    added = write_text(parent, "Window/new.brushes", _BRUSHES.format(name="LaterBrush"))
     assert engine.on_file_saved(added) == {block}
     assert engine.validate_file(block) == []
 
@@ -181,20 +172,20 @@ def test_engine_reports_unresolved_reference_and_revalidates_on_referenced_file_
 def test_engine_screen_file_is_a_dependent_of_the_names_it_resolved(tmp_path: Path) -> None:
     parent = tmp_path / "parent"
     project = tmp_path / "project"
-    _write(parent, "Window/p.brushes", _BRUSHES.format(name="ParentBrush"))
-    _write(project, "soase.json", json.dumps({"layers": ["../parent"]}))
-    window = _write(project, "Demo.window", 'TXT\nbrush "NewBrush"\n')
+    write_text(parent, "Window/p.brushes", _BRUSHES.format(name="ParentBrush"))
+    write_text(project, "soase.json", json.dumps({"layers": ["../parent"]}))
+    window = write_text(project, "Demo.window", 'TXT\nbrush "NewBrush"\n')
     engine = _engine(tmp_path)
 
     assert _codes(engine.validate_file(window)) == [dg.R01.code]
-    added = _write(parent, "Window/new.brushes", _BRUSHES.format(name="NewBrush"))
+    added = write_text(parent, "Window/new.brushes", _BRUSHES.format(name="NewBrush"))
     assert engine.on_file_saved(added) == {window}
     assert engine.validate_file(window) == []
 
 
 def test_engine_incomplete_chain_reports_no_unresolved_reference(tmp_path: Path) -> None:
     project = tmp_path / "project"
-    _write(project, "soase.json", json.dumps({"layers": ["../missing"]}))
-    window = _write(project, "Demo.window", 'TXT\nbrush "Gone"\n')
+    write_text(project, "soase.json", json.dumps({"layers": ["../missing"]}))
+    window = write_text(project, "Demo.window", 'TXT\nbrush "Gone"\n')
     found = _engine(tmp_path).validate_file(window)
     assert dg.R01.code not in _codes(found)

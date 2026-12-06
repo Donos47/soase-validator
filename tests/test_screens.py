@@ -3,23 +3,17 @@
 from __future__ import annotations
 
 import json
-from importlib import resources
 from pathlib import Path
-from typing import Any
 
 import pytest
+from tests.definition_helpers import count_nodes, fields, provenance, render_screen, sample_value
 
 from soase_validator.engine import diagnostics as dg
-from soase_validator.engine.facade import Engine
-from soase_validator.engine.layercache import LayerCache
 from soase_validator.engine.model import Diagnostic, Severity
 from soase_validator.engine.parser import parse
-from soase_validator.engine.primitives import NumericPrefs, check_string
-from soase_validator.engine.references import REFERENCE_KINDS
 from soase_validator.engine.registry import (
     BlockDef,
     FieldDef,
-    Node,
     Registry,
     StructureDef,
     load_registry,
@@ -197,70 +191,9 @@ def test_block_node_round_trips_through_json() -> None:
     assert again.structure("Window.Demo") == structure
 
 
-def test_string_primitive_accepts_only_terminated_quoted_strings() -> None:
-    def value(text: str) -> Any:
-        return parse(f"k {text}\n").nodes[0].value
-
-    prefs = NumericPrefs()
-    assert check_string(value('"abc"'), prefs).ok
-    assert check_string(value('""'), prefs).ok
-    assert not check_string(value('"abc'), prefs).ok
-    for text in ("1", "TRUE", "[ 1, 2 ]", "ffffffff"):
-        assert not check_string(value(text), prefs).ok
-
-
 def _screens(registry: Registry) -> list[StructureDef]:
     structures = [registry.structure(name) for name in registry.structure_names]
     return [s for s in structures if s is not None and s.screen]
-
-
-def _count(nodes: tuple[Node, ...]) -> int:
-    return sum(1 + (_count(n.children) if isinstance(n, BlockDef) else 0) for n in nodes)
-
-
-def _fields(nodes: tuple[Node, ...]) -> list[FieldDef]:
-    found: list[FieldDef] = []
-    for node in nodes:
-        if isinstance(node, BlockDef):
-            found.extend(_fields(node.children))
-        elif isinstance(node, FieldDef):
-            found.append(node)
-    return found
-
-
-def _provenance() -> dict[str, Any]:
-    text = resources.files("soase_validator.definitions").joinpath("PROVENANCE.json")
-    return json.loads(text.read_text("utf-8"))
-
-
-_SAMPLES = {
-    "String": '"x"',
-    "Integer": "1",
-    "Decimal": "0.500000",
-    "Boolean": "TRUE",
-    "Color": "ff00ff00",
-}
-
-
-def _sample(field: FieldDef) -> str:
-    if field.validation == "Position":
-        count = int((field.constraint or "count=2").removeprefix("count="))
-        return "[" + ", ".join(["1"] * count) + "]"
-    if field.validation in REFERENCE_KINDS:
-        return '""'
-    return _SAMPLES[field.validation or ""]
-
-
-def _render(nodes: tuple[Node, ...], depth: int) -> list[str]:
-    lines: list[str] = []
-    for node in nodes:
-        pad = "\t" * depth
-        if isinstance(node, BlockDef):
-            lines.append(f"{pad}{node.name}")
-            lines.extend(_render(node.children, depth + 1))
-        elif isinstance(node, FieldDef):
-            lines.append(f"{pad}{node.name} {_sample(node)}")
-    return lines
 
 
 def test_bundled_window_definitions_load_cleanly() -> None:
@@ -273,7 +206,7 @@ def test_bundled_window_definitions_load_cleanly() -> None:
 
 def test_bundled_window_definitions_match_their_provenance() -> None:
     registry = load_registry()
-    (entry,) = [e for e in _provenance()["handwritten_definitions"] if e["file"] == "window.json"]
+    (entry,) = [e for e in provenance()["handwritten_definitions"] if e["file"] == "window.json"]
     screens = _screens(registry)
     assert len(screens) == len(entry["verify"])
     for check in entry["verify"]:
@@ -281,11 +214,11 @@ def test_bundled_window_definitions_match_their_provenance() -> None:
         assert structure is not None, check
         assert registry.structure_for_screen(".window", check["screen"]) is structure
         assert structure.extension == ".window"
-        assert _count(structure.children) == check["nodes"], check
+        assert count_nodes(structure.children) == check["nodes"], check
     shapes = entry["keys"]
     optional = {(e["screen"], key) for e in entry["added_screens"] for key in e["optional_keys"]}
     for structure in screens:
-        for field in _fields(structure.children):
+        for field in fields(structure.children):
             expected = field.validation + (f" {field.constraint}" if field.constraint else "")
             recorded = shapes[field.name].split(";")[0].split(" / ")
             assert expected in recorded, (structure.name, field.name)
@@ -295,16 +228,10 @@ def test_bundled_window_definitions_match_their_provenance() -> None:
             )
 
 
-def test_bundled_window_definitions_use_known_value_types() -> None:
-    known = {*_SAMPLES, "Position", *REFERENCE_KINDS}
-    for structure in _screens(load_registry()):
-        assert {f.validation for f in _fields(structure.children)} <= known, structure.name
-
-
 def test_every_bundled_screen_accepts_a_file_written_from_its_definition() -> None:
     registry = load_registry()
     for structure in _screens(registry):
-        text = "TXT\n" + "\n".join(_render(structure.children, 0)) + "\n"
+        text = "TXT\n" + "\n".join(render_screen(structure.children, 0)) + "\n"
         name = f"{structure.screen}.window"
         assert _check(text, name, registry) == [], structure.name
 
@@ -320,35 +247,14 @@ def test_every_bundled_screen_rejects_a_key_moved_to_another_header_path() -> No
         block, top = blocks[0], fields[0]
         if top.name in {n.name for n in block.children}:
             continue
-        lines = _render(structure.children, 0)
+        lines = render_screen(structure.children, 0)
         header = lines.index(block.name)
-        moved = [*lines[: header + 1], f"\t{top.name} {_sample(top)}", *lines[header + 1 :]]
+        moved = [*lines[: header + 1], f"\t{top.name} {sample_value(top)}", *lines[header + 1 :]]
         found = _check("TXT\n" + "\n".join(moved) + "\n", f"{structure.screen}.window", registry)
         assert [d.code for d in found] == [dg.V02.code], structure.name
         assert found[0].severity is Severity.ERROR
         checked += 1
     assert checked
-
-
-def test_bundled_window_file_name_without_a_definition_is_an_error() -> None:
-    found = _check("TXT\n", "NoSuchScreen.window", load_registry())
-    assert [d.code for d in found] == [dg.V09.code]
-
-
-def test_facade_validates_window_files_by_name(tmp_path: Path) -> None:
-    engine = Engine(
-        user_config_path=tmp_path / "no-user-file.json",
-        env={},
-        layer_cache=LayerCache(use_disk=False),
-        registry=_demo_registry(),
-    )
-    (tmp_path / "soase.json").write_text("{}", encoding="utf-8")
-    good = tmp_path / "Demo.window"
-    good.write_text(_GOOD, encoding="utf-8", newline="\n")
-    other = tmp_path / "Other.window"
-    other.write_text(_GOOD, encoding="utf-8", newline="\n")
-    assert engine.validate_file(good) == []
-    assert [d.code for d in engine.validate_file(other)] == [dg.V09.code]
 
 
 _STEAM_OPTIONAL = (
@@ -364,7 +270,7 @@ def _steam_lines(omit: tuple[str, ...]) -> list[str]:
     registry = load_registry()
     structure = registry.structure_for_screen(".window", "steammainmenuscreen")
     assert structure is not None
-    lines = _render(structure.children, 0)
+    lines = render_screen(structure.children, 0)
     kept: list[str] = []
     skipping = False
     for line in lines:

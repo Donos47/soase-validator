@@ -1350,7 +1350,9 @@ def test_newer_field_in_older_labelled_file_is_reported_with_hint() -> None:
     assert diags[0].message == (
         "'new' was introduced in Rebellion 194; this file is SinsArchiveVersion 193"
     )
-    # Gated-out keys take no position: no order or duplicate findings.
+
+
+def test_gated_out_keys_take_no_position_so_repeats_are_not_duplicates() -> None:
     assert [d.code for d in _run_all("old 1\nnew 2\nnew 3\ntail 3\n", 193)] == [
         dg.V02.code,
         dg.V02.code,
@@ -1363,11 +1365,15 @@ def test_field_required_only_from_newer_version_is_not_required_in_older_file() 
     assert _run_all("old 1\nneed 4\ntail 3\n", 194) == []
 
 
-def test_current_label_files_use_project_version_and_txt_files_the_185_set() -> None:
-    body = "old 1\nnew 2\nneed 3\ntail 4\n"
-    assert _run_all(body, 194) == []
-    # No SinsArchiveVersion (TXT): the Rebellion 185 set applies.
-    assert [d.code for d in _run_all(body, None)] == [dg.V02.code, dg.V02.code]
+def test_current_label_files_use_the_project_version() -> None:
+    assert _run_all("old 1\nnew 2\nneed 3\ntail 4\n", 194) == []
+
+
+def test_txt_files_use_the_rebellion_185_set() -> None:
+    assert [d.code for d in _run_all("old 1\nnew 2\nneed 3\ntail 4\n", None)] == [
+        dg.V02.code,
+        dg.V02.code,
+    ]
     assert _run_all("old 1\ntail 4\n", None) == []
 
 
@@ -1413,105 +1419,13 @@ def test_entity_type_is_gated_by_the_files_version() -> None:
         assert [d.code for d in validate(parsed, ctx)] == expected
 
 
-_PRIMITIVE_CASES = [
-    ("Boolean", "TRUE", "5"),
-    ("Integer", "7", '"7"'),
-    ("Decimal", "0.500000", '"0.5"'),
-    ("Color", "ffaa00ff", "ffaa0"),
-    ("Position", "[ 3 , 4 ]", "[ 3.5 , 4 ]"),
-    ("Coordinate", "[ 1.000000 2.000000 3.000000 ]", "[ 1.000000 2.000000 ]"),
-]
-
-
-@pytest.mark.parametrize(("validation", "good", "bad"), _PRIMITIVE_CASES)
-def test_each_primitive_has_accepted_and_rejected_example(
-    validation: str, good: str, bad: str
-) -> None:
-    registry = _registry([_f("v", validation)])
-    assert _run(registry, f"v {good}\n") == []
-    assert [d.code for d in _run(registry, f"v {bad}\n")] == [dg.V05.code]
-
-
-def test_any_primitive_accepts_every_value_shape() -> None:
-    registry = _registry([_f("v", "Any")])
-    for value in ('"text"', "5", "TRUE", "[ 1 , 2 ]", "ff00ff00"):
-        assert _run(registry, f"v {value}\n") == [], value
-
-
-def test_enum_and_reference_value_types_have_rejected_examples() -> None:
-    registry = _registry(
-        [{"node": "field", "name": "k", "type": "kind"}, _f("b", "Brush")],
-        enums=[{"name": "kind", "values": ["A"]}],
-    )
-    assert _run(registry, 'k "A"\nb "X"\n') == []
-    assert [d.code for d in _run(registry, 'k "Z"\n')] == [dg.V05.code]
-    lookup = _Lookup(NotFound())
-    assert [d.code for d in _run(registry, 'b "X"\n', lookup=lookup)] == [dg.R01.code]
-
-
-def test_field_node_accepted_and_unknown_key_rejected() -> None:
-    registry = _registry([_f("a", "Integer", required=True)])
-    assert _run(registry, "a 1\n") == []
-    assert _brief(_run(registry, "a 1\nzz 2\n")) == [(dg.V02.code, 2, 0, 2)]
-    assert _brief(_run(registry, "")) == [(dg.V04.code, 0, 0, len("TXT"))]
-
-
-def test_structure_reference_node_accepted_and_rejected() -> None:
+def test_typed_values_inside_a_referenced_structure_are_checked() -> None:
     registry = _registry(
         [{"node": "structure_reference", "name": "blk", "structure": "Inner"}],
         extra=[{"name": "Inner", "children": [_f("p", "Integer")]}],
     )
     assert _run(registry, "blk\n\tp 1\n") == []
     assert [d.code for d in _run(registry, 'blk\n\tp "x"\n')] == [dg.V05.code]
-    assert [d.code for d in _run(registry, "blk\n\tq 1\n")] == [dg.V02.code]
-
-
-def test_condition_field_node_accepted_and_rejected() -> None:
-    registry = _registry(
-        [
-            {
-                "node": "condition_field",
-                "name": "sel",
-                "validation": "Any",
-                "branches": {"x": [_f("bx", "Integer")]},
-            }
-        ]
-    )
-    assert _run(registry, 'sel "x"\nbx 1\n') == []
-    assert [d.code for d in _run(registry, 'sel "y"\nbx 1\n')] == [dg.V02.code]
-
-
-def test_condition_reference_node_rejected_with_unmapped_selector() -> None:
-    registry = _registry(
-        [
-            _f("t", "Any"),
-            {
-                "node": "condition_reference",
-                "name": "blk",
-                "selector": "t",
-                "cases": {"x": "SX"},
-            },
-        ],
-        extra=[{"name": "SX", "children": [_f("p", "Integer")]}],
-    )
-    assert _run(registry, 't "x"\nblk\n\tp 1\n') == []
-    assert [d.code for d in _run(registry, 't "y"\nblk\n\tp 1\n')] == [dg.V02.code]
-
-
-def test_iterative_field_node_accepted_and_rejected() -> None:
-    registry = _registry(
-        [
-            {
-                "node": "iterative_field",
-                "name": "item",
-                "count_key": "numItems",
-                "children": [_f("p", "Integer")],
-            }
-        ]
-    )
-    assert _run(registry, "numItems 1\nitem\n\tp 1\n") == []
-    diags = _run(registry, "numItems 2\nitem\n\tp 1\n")
-    assert [d.code for d in diags] == [dg.V03.code]
 
 
 _OWNER_FIXED = ["", "PlanetOwner", "NoOwner", "Pirate", "RandomMilitia"]

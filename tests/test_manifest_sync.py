@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import pytest
@@ -138,11 +137,10 @@ def test_overlay_without_manifests_yields_an_empty_plan(tmp_path: Path) -> None:
     assert format_plan(plan) == ""
 
 
-def test_lower_layer_manifest_yields_advisory_and_is_not_edited(tmp_path: Path) -> None:
+def test_lower_layer_manifest_yields_an_advisory_and_no_edit(tmp_path: Path) -> None:
     base = tmp_path / "base"
     overlay = tmp_path / "overlay"
     manifest = _write(base, "entity.manifest", _entities(["reserved.entity"]))
-    before = manifest.read_bytes()
     _write(overlay, "GameInfo/extra.entity")
 
     plan = plan_manifests([_index(base, "mod"), _index(overlay)])
@@ -153,8 +151,20 @@ def test_lower_layer_manifest_yields_advisory_and_is_not_edited(tmp_path: Path) 
     assert (advisory.layer_name, advisory.names) == ("base", ("extra.entity",))
     assert advisory.manifest_path == manifest
     assert "extra.entity" in format_plan(plan)
-    assert manifest_apply(plan) == []
+
+
+def test_applying_a_plan_with_only_advisories_writes_nothing(tmp_path: Path) -> None:
+    base = tmp_path / "base"
+    overlay = tmp_path / "overlay"
+    manifest = _write(base, "entity.manifest", _entities(["reserved.entity"]))
+    before = manifest.read_bytes()
+    _write(overlay, "GameInfo/extra.entity")
+
+    records = manifest_apply(plan_manifests([_index(base, "mod"), _index(overlay)]))
+
+    assert records == []
     assert manifest.read_bytes() == before
+    assert not manifest.with_name("entity.manifest.old").exists()
 
 
 def test_stale_entries_are_removed_only_with_remove_stale(tmp_path: Path) -> None:
@@ -244,7 +254,6 @@ def test_failed_replace_leaves_original_and_no_temp_file(
         "entity.manifest",
         "entity.manifest.old",
     ]
-    assert os.path.exists(manifest)
 
 
 def test_apply_refuses_a_manifest_that_changed_since_planning(tmp_path: Path) -> None:

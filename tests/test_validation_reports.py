@@ -5,28 +5,26 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 from mcp.client import Client
 from mcp.shared.exceptions import MCPError
+from tests.engine_helpers import brush_registry, make_engine, write_text
 
 from soase_validator.cli.main import main
 from soase_validator.engine.diagnostics import (
     C05,
     M04,
-    P05,
     R01,
-    V01,
     V02,
     CodeInfo,
     make_diagnostic,
 )
 from soase_validator.engine.facade import Engine
-from soase_validator.engine.layercache import LayerCache
 from soase_validator.engine.model import Diagnostic, Position, Range, Severity
-from soase_validator.engine.registry import load_registry_from_texts
 from soase_validator.mcp_server.app import create_server
 from soase_validator.reports import (
     build_report,
@@ -40,34 +38,15 @@ BAD_FOO = "TXT\nunknownKey 1\n"
 
 
 def _engine(tmp_path: Path) -> Engine:
-    structures = [
-        {
-            "name": "Root",
-            "extension": ".foo",
-            "children": [{"node": "field", "name": "b", "validation": "Brush"}],
-        }
-    ]
-    return Engine(
-        user_config_path=tmp_path / "no-user-file.json",
-        env={},
-        layer_cache=LayerCache(use_disk=False),
-        registry=load_registry_from_texts({"s.json": json.dumps({"structures": structures})}),
-    )
-
-
-def _write(root: Path, relative: str, text: str) -> Path:
-    path = root / relative
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8", newline="\n")
-    return path
+    return make_engine(tmp_path, registry=brush_registry())
 
 
 def _project(tmp_path: Path) -> Path:
     root = tmp_path / "project"
-    _write(root, "soase.json", "{}")
-    _write(root, "good.foo", "TXT\n")
-    _write(root, "bad.foo", BAD_FOO)
-    _write(root, "worse.foo", "TXT\nunknownKey 1\nother 2\n")
+    write_text(root, "soase.json", "{}")
+    write_text(root, "good.foo", "TXT\n")
+    write_text(root, "bad.foo", BAD_FOO)
+    write_text(root, "worse.foo", "TXT\nunknownKey 1\nother 2\n")
     return root
 
 
@@ -124,8 +103,8 @@ def test_text_report_has_lines_and_a_summary(
 def test_exit_status_matches_the_run_without_output(tmp_path: Path) -> None:
     project = _project(tmp_path)
     clean = tmp_path / "clean"
-    _write(clean, "soase.json", "{}")
-    _write(clean, "good.foo", "TXT\n")
+    write_text(clean, "soase.json", "{}")
+    write_text(clean, "good.foo", "TXT\n")
 
     failing = main(
         ["validate", str(project), "--output", str(tmp_path / "a.txt")], _engine(tmp_path)
@@ -184,7 +163,7 @@ def test_several_paths_merge_into_one_report(tmp_path: Path) -> None:
 
 def test_a_file_outside_every_mod_root_is_a_finding_but_not_validated(tmp_path: Path) -> None:
     folder = tmp_path / "loose"
-    file = _write(folder, "Test.foo", BAD_FOO)
+    file = write_text(folder, "Test.foo", BAD_FOO)
     report = tmp_path / "report.json"
 
     code = main(
@@ -240,9 +219,9 @@ def test_mcp_summary_fields_and_top_files(tmp_path: Path) -> None:
 
 def test_top_files_are_capped_and_ties_sort_by_path(tmp_path: Path) -> None:
     project = tmp_path / "project"
-    _write(project, "soase.json", "{}")
+    write_text(project, "soase.json", "{}")
     for index in range(12):
-        _write(project, f"f{index:02d}.foo", BAD_FOO)
+        write_text(project, f"f{index:02d}.foo", BAD_FOO)
     report = tmp_path / "report.json"
 
     result = _call(
@@ -363,14 +342,23 @@ def test_build_report_min_severity_filters_counts_and_keeps_validated_count() ->
     assert report.files_validated == 1
 
 
-def test_legend_to_dict_omits_missing_cause_and_fix() -> None:
-    legend = legend_to_dict([V01, P05])
+_BARE = replace(V02, cause=None, fix=None)
+_FULL = replace(V02, cause="A cause.", fix="A fix.")
 
-    assert legend[V01.code] == {
+
+def test_legend_entry_omits_a_cause_and_fix_the_catalogue_does_not_hold() -> None:
+    assert legend_to_dict([_BARE])[_BARE.code] == {
         "severity": "error",
-        "title": V01.title,
-        "explanation": V01.explanation,
+        "title": _BARE.title,
+        "explanation": _BARE.explanation,
     }
-    assert legend[P05.code]["cause"] == P05.cause
-    assert legend[P05.code]["fix"] == P05.fix
-    assert code_info_to_dict(V01)["code"] == V01.code
+
+
+def test_legend_entry_carries_the_cause_and_fix_the_catalogue_holds() -> None:
+    entry = legend_to_dict([_FULL])[_FULL.code]
+
+    assert (entry["cause"], entry["fix"]) == ("A cause.", "A fix.")
+
+
+def test_code_info_dict_names_its_code() -> None:
+    assert code_info_to_dict(_BARE)["code"] == _BARE.code

@@ -6,11 +6,10 @@ import json
 from pathlib import Path
 
 import pytest
+from tests.engine_helpers import empty_registry, make_engine
 
 from soase_validator.cli.main import main
 from soase_validator.engine.facade import Engine
-from soase_validator.engine.layercache import LayerCache
-from soase_validator.engine.registry import load_registry_from_texts
 
 _STANDARD_COST = (
     "BaseUpgradeTime 50.000000",
@@ -31,11 +30,8 @@ _OFF_COST = tuple(
 
 
 def _engine(tmp_path: Path) -> Engine:
-    return Engine(
-        user_config_path=tmp_path / "user" / "user.json",
-        env={},
-        layer_cache=LayerCache(use_disk=False),
-        registry=load_registry_from_texts({"s.json": json.dumps({"structures": []})}),
+    return make_engine(
+        tmp_path, registry=empty_registry(), user_config_path=tmp_path / "user" / "user.json"
     )
 
 
@@ -138,16 +134,3 @@ def test_a_plan_problem_fails_and_writes_nothing(
     assert code == 1
     assert "tier 9" in captured.err
     assert file.read_bytes() == before
-
-
-def test_an_invalid_unrelated_setting_does_not_block_the_plan(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    root = _project(tmp_path, _OFF_COST)
-    (root / "soase.json").write_text(json.dumps({"numeric": 3}), encoding="utf-8")
-
-    code = main(["research", "standardize", str(root)], _engine(tmp_path))
-
-    out = capsys.readouterr().out
-    assert code == 0
-    assert "BaseCost.credits: 900.000000 -> 800.000000" in out

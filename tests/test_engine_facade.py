@@ -8,6 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from tests.engine_helpers import make_engine, write_text
 
 from soase_validator.engine import diagnostics as dg
 from soase_validator.engine import facade as facade_module
@@ -64,23 +65,11 @@ class _RecordingCache(LayerCache):
 
 
 def _engine(tmp_path: Path, cache: LayerCache | None = None) -> Engine:
-    return Engine(
-        user_config_path=tmp_path / "no-user-file.json",
-        env={},
-        layer_cache=LayerCache(use_disk=False) if cache is None else cache,
-        registry=_registry(),
-    )
-
-
-def _write(root: Path, relative: str, text: str) -> Path:
-    path = root / relative
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8", newline="\n")
-    return path
+    return make_engine(tmp_path, registry=_registry(), cache=cache)
 
 
 def _config(root: Path, **settings: object) -> Path:
-    return _write(root, "soase.json", json.dumps(settings))
+    return write_text(root, "soase.json", json.dumps(settings))
 
 
 def _codes(found: list[Diagnostic]) -> list[str]:
@@ -98,23 +87,29 @@ def tree(tmp_path: Path) -> Callable[[], tuple[Path, Path]]:
     def _build() -> tuple[Path, Path]:
         parent = tmp_path / "parent"
         project = tmp_path / "project"
-        _write(parent, "Window/p.brushes", BRUSHES.format(name="ParentBrush"))
+        write_text(parent, "Window/p.brushes", BRUSHES.format(name="ParentBrush"))
         _config(project, layers=["../parent"])
         return parent, project
 
     return _build
 
 
-def test_unresolved_reference_is_reported_and_parent_reference_resolves(
+def test_parent_layer_reference_resolves_ignoring_case(
     tmp_path: Path, tree: Callable[[], tuple[Path, Path]]
 ) -> None:
     _, project = tree()
-    engine = _engine(tmp_path)
-    good = _write(project, "good.foo", _foo("parentbrush"))
-    bad = _write(project, "bad.foo", _foo("Gone"))
+    good = write_text(project, "good.foo", _foo("parentbrush"))
 
-    assert engine.validate_file(good) == []
-    found = engine.validate_file(bad)
+    assert _engine(tmp_path).validate_file(good) == []
+
+
+def test_unresolved_reference_names_its_kind_and_value(
+    tmp_path: Path, tree: Callable[[], tuple[Path, Path]]
+) -> None:
+    _, project = tree()
+    bad = write_text(project, "bad.foo", _foo("Gone"))
+
+    found = _engine(tmp_path).validate_file(bad)
 
     assert _codes(found) == [dg.R01.code]
     assert "Gone" in found[0].message and "Brush" in found[0].message
@@ -125,7 +120,7 @@ def test_unsaved_text_is_validated_instead_of_the_file(
 ) -> None:
     _, project = tree()
     engine = _engine(tmp_path)
-    file = _write(project, "a.foo", _foo("ParentBrush"))
+    file = write_text(project, "a.foo", _foo("ParentBrush"))
 
     assert engine.validate_file(file, _foo("Gone")) != []
     assert engine.validate_file(file) == []
@@ -136,7 +131,7 @@ def test_file_outside_the_mod_roots_gets_one_warning(
 ) -> None:
     tree()
     engine = _engine(tmp_path)
-    outside = _write(tmp_path / "elsewhere", "a.foo", _foo("Gone"))
+    outside = write_text(tmp_path / "elsewhere", "a.foo", _foo("Gone"))
 
     found = engine.validate_file(outside)
 
@@ -150,7 +145,7 @@ def test_file_outside_the_mod_roots_gets_one_warning(
 
 def test_disabled_codes_hide_the_outside_warning(tmp_path: Path) -> None:
     folder = tmp_path / "loose"
-    outside = _write(folder, "a.foo", _foo("Gone"))
+    outside = write_text(folder, "a.foo", _foo("Gone"))
     _config(folder, disabledCodes=[dg.C05.code], modRoots=["other"])
     engine = _engine(tmp_path)
 
@@ -159,9 +154,9 @@ def test_disabled_codes_hide_the_outside_warning(tmp_path: Path) -> None:
 
 def test_directory_without_any_mod_root_file_gets_one_warning(tmp_path: Path) -> None:
     folder = tmp_path / "loose"
-    _write(folder, "a.foo", _foo("Gone"))
-    _write(folder, "sub/b.foo", _foo("Gone"))
-    _write(folder, "notes.txt", "x")
+    write_text(folder, "a.foo", _foo("Gone"))
+    write_text(folder, "sub/b.foo", _foo("Gone"))
+    write_text(folder, "notes.txt", "x")
     engine = _engine(tmp_path)
 
     results = engine.validate_directory(folder)
@@ -171,35 +166,25 @@ def test_directory_without_any_mod_root_file_gets_one_warning(tmp_path: Path) ->
     assert str(folder) in results[folder][0].message
 
 
-def test_directory_with_only_unsupported_files_or_none_gives_nothing(tmp_path: Path) -> None:
-    empty = tmp_path / "empty"
-    empty.mkdir()
-    unsupported = tmp_path / "unsupported"
-    _write(unsupported, "notes.txt", "x")
-    engine = _engine(tmp_path)
+@pytest.mark.parametrize("kind", ["empty", "unsupported-only", "unsupported-in-a-mod-root"])
+def test_directory_without_supported_files_gives_nothing(tmp_path: Path, kind: str) -> None:
+    folder = tmp_path / "folder"
+    folder.mkdir()
+    if kind != "empty":
+        write_text(folder, "notes.txt", "x")
+    if kind == "unsupported-in-a-mod-root":
+        _config(folder)
 
-    assert engine.validate_directory(empty) == {}
-    assert engine.validate_directory(unsupported) == {}
-
-
-def test_directory_inside_a_mod_root_without_supported_files_gives_nothing(
-    tmp_path: Path,
-) -> None:
-    project = tmp_path / "project"
-    _config(project)
-    _write(project, "notes.txt", "x")
-    engine = _engine(tmp_path)
-
-    assert engine.validate_directory(project) == {}
+    assert _engine(tmp_path).validate_directory(folder) == {}
 
 
 def test_directory_mixing_inside_and_outside_files_skips_outside_silently(
     tmp_path: Path,
 ) -> None:
     repo = tmp_path / "repo"
-    inside = _write(repo, "mod/a.foo", _foo("Gone"))
+    inside = write_text(repo, "mod/a.foo", _foo("Gone"))
     _config(repo / "mod")
-    outside = _write(repo, "loose/b.foo", _foo("Gone"))
+    outside = write_text(repo, "loose/b.foo", _foo("Gone"))
     engine = _engine(tmp_path)
 
     results = engine.validate_directory(repo)
@@ -211,7 +196,7 @@ def test_directory_mixing_inside_and_outside_files_skips_outside_silently(
 
 def test_directory_warning_is_hidden_by_disabled_codes(tmp_path: Path) -> None:
     folder = tmp_path / "loose"
-    _write(folder, "a.foo", _foo("Gone"))
+    write_text(folder, "a.foo", _foo("Gone"))
     engine = _engine(tmp_path)
     engine.set_editor_settings({"disabledCodes": [dg.C05.code]})
 
@@ -223,28 +208,33 @@ def test_parent_layer_files_are_not_validated(
 ) -> None:
     parent, project = tree()
     engine = _engine(tmp_path)
-    file = _write(parent, "Window/read-only.foo", _foo("Gone"))
+    file = write_text(parent, "Window/read-only.foo", _foo("Gone"))
     settings = engine.resolve_settings(project)
 
     assert _codes(engine.validate_file(file, None, settings)) == [dg.C05.code]
 
 
-def test_disabled_codes_are_removed_in_one_place(tmp_path: Path) -> None:
+def test_disabled_codes_match_case_insensitively(tmp_path: Path) -> None:
     project = tmp_path / "project"
     _config(project, disabledCodes=[dg.R01.code.lower()])
-    engine = _engine(tmp_path)
-    file = _write(project, "a.foo", _foo("Gone"))
-    unhidden = _write(project, "b.foo", 'b "Gone"\n')
+    file = write_text(project, "a.foo", _foo("Gone"))
 
-    assert engine.validate_file(file) == []
-    assert _codes(engine.validate_file(unhidden)) == [dg.P01.code]
+    assert _engine(tmp_path).validate_file(file) == []
+
+
+def test_disabled_codes_leave_other_codes_reported(tmp_path: Path) -> None:
+    project = tmp_path / "project"
+    _config(project, disabledCodes=[dg.R01.code])
+    headerless = write_text(project, "b.foo", 'b "Gone"\n')
+
+    assert _codes(_engine(tmp_path).validate_file(headerless)) == [dg.P01.code]
 
 
 def test_incomplete_chain_reports_layer_problem_and_limited_notice(tmp_path: Path) -> None:
     project = tmp_path / "project"
     _config(project, layers=["../missing"])
     engine = _engine(tmp_path)
-    file = _write(project, "a.foo", _foo("Gone"))
+    file = write_text(project, "a.foo", _foo("Gone"))
 
     found = engine.validate_file(file)
 
@@ -253,7 +243,7 @@ def test_incomplete_chain_reports_layer_problem_and_limited_notice(tmp_path: Pat
 
 def _manifest_project(root: Path, **settings: object) -> Path:
     _config(root, **settings)
-    return _write(root, "entity.manifest", 'TXT\nentityNameCount 1\nentityName "gone.entity"\n')
+    return write_text(root, "entity.manifest", 'TXT\nentityNameCount 1\nentityName "gone.entity"\n')
 
 
 def test_incomplete_chain_manifest_gets_limited_notice_and_no_m020(tmp_path: Path) -> None:
@@ -304,7 +294,7 @@ def test_internal_error_returns_partial_diagnostics_and_logs_to_stderr(
     project = tmp_path / "project"
     _config(project)
     engine = _engine(tmp_path)
-    file = _write(project, "a.foo", 'b "Gone"\n')
+    file = write_text(project, "a.foo", 'b "Gone"\n')
 
     def explode(*_args: object, **_kwargs: object) -> list[Diagnostic]:
         raise RuntimeError("boom")
@@ -324,7 +314,7 @@ def test_internal_error_in_directory_validation_is_contained(
 ) -> None:
     project = tmp_path / "project"
     _config(project)
-    _write(project, "a.foo", _foo("x"))
+    write_text(project, "a.foo", _foo("x"))
     engine = _engine(tmp_path)
 
     def explode(*_args: object, **_kwargs: object) -> None:
@@ -341,10 +331,10 @@ def test_validate_directory_covers_supported_files_and_skips_hidden_directories(
 ) -> None:
     _, project = tree()
     engine = _engine(tmp_path)
-    good = _write(project, "sub/good.foo", _foo("ParentBrush"))
-    bad = _write(project, "bad.foo", _foo("Gone"))
-    _write(project, "notes.txt", "not a mod file")
-    _write(project, ".git/hidden.foo", _foo("Gone"))
+    good = write_text(project, "sub/good.foo", _foo("ParentBrush"))
+    bad = write_text(project, "bad.foo", _foo("Gone"))
+    write_text(project, "notes.txt", "not a mod file")
+    write_text(project, ".git/hidden.foo", _foo("Gone"))
 
     results = engine.validate_directory(project)
 
@@ -355,12 +345,12 @@ def test_validate_directory_covers_supported_files_and_skips_hidden_directories(
 
 def test_per_folder_soase_json_gives_each_overlay_its_own_chain(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
-    _write(tmp_path / "parent-a", "Window/x.brushes", BRUSHES.format(name="OnlyInA"))
-    _write(tmp_path / "parent-b", "Window/y.brushes", BRUSHES.format(name="OnlyInB"))
+    write_text(tmp_path / "parent-a", "Window/x.brushes", BRUSHES.format(name="OnlyInA"))
+    write_text(tmp_path / "parent-b", "Window/y.brushes", BRUSHES.format(name="OnlyInB"))
     _config(repo / "a", layers=["../../parent-a"])
     _config(repo / "b", layers=["../../parent-b"])
-    in_a = _write(repo, "a/one.foo", _foo("OnlyInA"))
-    in_b = _write(repo, "b/one.foo", _foo("OnlyInA"))
+    in_a = write_text(repo, "a/one.foo", _foo("OnlyInA"))
+    in_b = write_text(repo, "b/one.foo", _foo("OnlyInA"))
     engine = _engine(tmp_path)
 
     results = engine.validate_directory(repo)
@@ -375,8 +365,8 @@ def test_nearest_soase_json_overrides_the_one_above_for_its_own_settings(
     repo = tmp_path / "repo"
     _config(repo, disabledCodes=[R01.code], modRoots=["."])
     _config(repo / "inner", modRoots=["."])
-    outer = _write(repo, "outer.foo", _foo("Gone"))
-    inner = _write(repo, "inner/inner.foo", _foo("Gone"))
+    outer = write_text(repo, "outer.foo", _foo("Gone"))
+    inner = write_text(repo, "inner/inner.foo", _foo("Gone"))
     engine = _engine(tmp_path)
 
     results = engine.validate_directory(repo)
@@ -386,21 +376,36 @@ def test_nearest_soase_json_overrides_the_one_above_for_its_own_settings(
     assert engine.resolve_settings(inner).disabled_codes == frozenset({R01.code})
 
 
-def test_on_file_saved_finds_dependents_when_a_referenced_name_appears_and_disappears(
-    tmp_path: Path, tree: Callable[[], tuple[Path, Path]]
-) -> None:
+@pytest.fixture
+def dependents(tmp_path: Path, tree: Callable[[], tuple[Path, Path]]) -> tuple[Engine, Path, Path]:
+    """An engine that has validated one file depending on ``NewBrush`` and one that does not."""
     parent, project = tree()
     engine = _engine(tmp_path)
-    dependent = _write(project, "dep.foo", _foo("NewBrush"))
-    unrelated = _write(project, "other.foo", _foo("ParentBrush"))
+    dependent = write_text(project, "dep.foo", _foo("NewBrush"))
+    unrelated = write_text(project, "other.foo", _foo("ParentBrush"))
     assert _codes(engine.validate_file(dependent)) == [dg.R01.code]
     assert engine.validate_file(unrelated) == []
+    return engine, parent, dependent
 
-    added = _write(parent, "Window/new.brushes", BRUSHES.format(name="NewBrush"))
+
+def test_on_file_saved_revalidates_only_dependents_when_a_referenced_name_appears(
+    dependents: tuple[Engine, Path, Path],
+) -> None:
+    engine, parent, dependent = dependents
+    added = write_text(parent, "Window/new.brushes", BRUSHES.format(name="NewBrush"))
+
     assert engine.on_file_saved(added) == {dependent}
     assert engine.validate_file(dependent) == []
 
+
+def test_on_file_saved_revalidates_only_dependents_when_a_referenced_name_disappears(
+    dependents: tuple[Engine, Path, Path],
+) -> None:
+    engine, parent, dependent = dependents
+    added = write_text(parent, "Window/new.brushes", BRUSHES.format(name="NewBrush"))
+    engine.on_file_saved(added)
     added.unlink()
+
     assert engine.on_file_saved(added) == {dependent}
     assert _codes(engine.validate_file(dependent)) == [dg.R01.code]
 
@@ -409,12 +414,12 @@ def test_on_file_saved_ignores_changes_below_an_overriding_layer(
     tmp_path: Path, tree: Callable[[], tuple[Path, Path]]
 ) -> None:
     parent, project = tree()
-    _write(project, "Window/mine.brushes", BRUSHES.format(name="Shared"))
+    write_text(project, "Window/mine.brushes", BRUSHES.format(name="Shared"))
     engine = _engine(tmp_path)
-    dependent = _write(project, "dep.foo", _foo("Shared"))
+    dependent = write_text(project, "dep.foo", _foo("Shared"))
     assert engine.validate_file(dependent) == []
 
-    changed = _write(parent, "Window/shared.brushes", BRUSHES.format(name="Shared"))
+    changed = write_text(parent, "Window/shared.brushes", BRUSHES.format(name="Shared"))
 
     assert engine.on_file_saved(changed) == set()
 
@@ -430,10 +435,10 @@ def test_on_layer_files_changed_rescans_the_layer(
 ) -> None:
     parent, project = tree()
     engine = _engine(tmp_path)
-    dependent = _write(project, "dep.foo", _foo("Later"))
+    dependent = write_text(project, "dep.foo", _foo("Later"))
     assert _codes(engine.validate_file(dependent)) == [dg.R01.code]
 
-    _write(parent, "Window/later.brushes", BRUSHES.format(name="Later"))
+    write_text(parent, "Window/later.brushes", BRUSHES.format(name="Later"))
     layer = engine._states[next(iter(engine._states))].chain.layers[0]
     assert engine.on_layer_files_changed(layer) == {dependent}
     assert engine.validate_file(dependent) == []
@@ -445,7 +450,7 @@ def test_changing_the_game_version_rebuilds_the_indexes(
     _, project = tree()
     cache = _RecordingCache()
     engine = _engine(tmp_path, cache)
-    file = _write(project, "a.foo", _foo("ParentBrush"))
+    file = write_text(project, "a.foo", _foo("ParentBrush"))
     engine.validate_file(file)
     first = set(cache.versions)
 
@@ -456,61 +461,114 @@ def test_changing_the_game_version_rebuilds_the_indexes(
     assert GameVersion.REBELLION_194 in cache.versions
 
 
-def test_overlay_project_needs_no_manifests_and_reports_overrides_when_enabled(
-    tmp_path: Path,
-) -> None:
+@pytest.fixture
+def overlay_tree(tmp_path: Path) -> Path:
+    """An overlay that re-declares the parent's ``Shared`` brush and adds ``Own``."""
     parent = tmp_path / "parent"
     overlay = tmp_path / "overlay"
-    _write(parent, "GameInfo/a.entity", ENTITY_STUB)
-    _write(parent, "GameInfo/entity.manifest", 'TXT\nentityNameCount 1\nentityName "a.entity"\n')
-    _write(parent, "Window/shared.brushes", BRUSHES.format(name="Shared"))
-    shared = _write(overlay, "Window/shared.brushes", BRUSHES.format(name="Shared"))
-    _write(overlay, "Window/own.brushes", BRUSHES.format(name="Own"))
+    write_text(parent, "GameInfo/a.entity", ENTITY_STUB)
+    write_text(
+        parent, "GameInfo/entity.manifest", 'TXT\nentityNameCount 1\nentityName "a.entity"\n'
+    )
+    write_text(parent, "Window/shared.brushes", BRUSHES.format(name="Shared"))
+    write_text(overlay, "Window/shared.brushes", BRUSHES.format(name="Shared"))
+    write_text(overlay, "Window/own.brushes", BRUSHES.format(name="Own"))
     _config(overlay, layers=["../parent"])
-    engine = _engine(tmp_path)
+    return overlay
 
-    assert engine.manifest_check(overlay) == []
-    assert engine.validate_file(shared) == []
 
-    _config(overlay, layers=["../parent"], reportOverrides=True)
-    engine.reload_configuration()
-    found = engine.validate_file(shared)
+def test_overlay_project_needs_no_manifests(tmp_path: Path, overlay_tree: Path) -> None:
+    assert _engine(tmp_path).manifest_check(overlay_tree) == []
+
+
+def test_overrides_are_not_reported_by_default(tmp_path: Path, overlay_tree: Path) -> None:
+    assert _engine(tmp_path).validate_file(overlay_tree / "Window/shared.brushes") == []
+
+
+def test_overrides_are_reported_as_info_when_enabled(tmp_path: Path, overlay_tree: Path) -> None:
+    _config(overlay_tree, layers=["../parent"], reportOverrides=True)
+
+    found = _engine(tmp_path).validate_file(overlay_tree / "Window/shared.brushes")
 
     assert _codes(found) == [dg.C04.code]
     assert found[0].severity is Severity.INFO
     assert "Layer parent" in found[0].message
-    assert engine.validate_file(overlay / "Window/own.brushes") == []
 
 
-def test_manifest_check_plan_and_apply_round_trip(tmp_path: Path) -> None:
+def test_a_name_that_overrides_nothing_is_not_reported_when_enabled(
+    tmp_path: Path, overlay_tree: Path
+) -> None:
+    _config(overlay_tree, layers=["../parent"], reportOverrides=True)
+
+    assert _engine(tmp_path).validate_file(overlay_tree / "Window/own.brushes") == []
+
+
+def test_reloading_the_configuration_applies_a_changed_override_setting(
+    tmp_path: Path, overlay_tree: Path
+) -> None:
+    engine = _engine(tmp_path)
+    shared = overlay_tree / "Window/shared.brushes"
+    assert engine.validate_file(shared) == []
+
+    _config(overlay_tree, layers=["../parent"], reportOverrides=True)
+    engine.reload_configuration()
+
+    assert _codes(engine.validate_file(shared)) == [dg.C04.code]
+
+
+@pytest.fixture
+def unlisted_project(tmp_path: Path) -> dict[str, Path]:
+    """A project whose manifest lists ``a.entity`` but not ``b.entity``."""
     project = tmp_path / "project"
     _config(project)
-    manifest = _write(project, "entity.manifest", 'TXT\nentityNameCount 1\nentityName "a.entity"\n')
-    _write(project, "GameInfo/a.entity", ENTITY_STUB)
-    unlisted = _write(project, "GameInfo/b.entity", ENTITY_STUB)
+    manifest = write_text(
+        project, "entity.manifest", 'TXT\nentityNameCount 1\nentityName "a.entity"\n'
+    )
+    write_text(project, "GameInfo/a.entity", ENTITY_STUB)
+    unlisted = write_text(project, "GameInfo/b.entity", ENTITY_STUB)
+    return {"project": project, "manifest": manifest, "unlisted": unlisted}
+
+
+def test_manifest_check_and_validate_file_report_the_unlisted_file(
+    tmp_path: Path, unlisted_project: dict[str, Path]
+) -> None:
     engine = _engine(tmp_path)
 
-    checked = engine.manifest_check(project)
-    assert _codes(checked) == [dg.M01.code]
-    assert [d.code for d in engine.validate_file(unlisted)] == [dg.M01.code]
+    assert _codes(engine.manifest_check(unlisted_project["project"])) == [dg.M01.code]
+    assert _codes(engine.validate_file(unlisted_project["unlisted"])) == [dg.M01.code]
 
-    plan = engine.manifest_plan(project)
+
+def test_manifest_plan_adds_the_unlisted_file(
+    tmp_path: Path, unlisted_project: dict[str, Path]
+) -> None:
+    plan = _engine(tmp_path).manifest_plan(unlisted_project["project"])
+
     assert [edit.added for edit in plan.edits] == [("b.entity",)]
-    records = engine.manifest_apply(plan)
 
-    assert [r.manifest_path for r in records] == [manifest]
+
+def test_manifest_apply_backs_up_the_manifest_and_clears_the_findings(
+    tmp_path: Path, unlisted_project: dict[str, Path]
+) -> None:
+    engine = _engine(tmp_path)
+    project = unlisted_project["project"]
+
+    records = engine.manifest_apply(engine.manifest_plan(project))
+
+    assert [r.manifest_path for r in records] == [unlisted_project["manifest"]]
     assert records[0].backup_path.is_file()
     assert engine.manifest_check(project) == []
-    assert engine.validate_file(unlisted) == []
+    assert engine.validate_file(unlisted_project["unlisted"]) == []
 
 
 def test_manifest_add_edit_lists_only_the_requested_file(tmp_path: Path) -> None:
     project = tmp_path / "project"
     _config(project)
-    manifest = _write(project, "entity.manifest", 'TXT\nentityNameCount 1\nentityName "a.entity"\n')
-    _write(project, "GameInfo/a.entity", ENTITY_STUB)
-    first = _write(project, "GameInfo/b.entity", ENTITY_STUB)
-    _write(project, "GameInfo/c.entity", ENTITY_STUB)
+    manifest = write_text(
+        project, "entity.manifest", 'TXT\nentityNameCount 1\nentityName "a.entity"\n'
+    )
+    write_text(project, "GameInfo/a.entity", ENTITY_STUB)
+    first = write_text(project, "GameInfo/b.entity", ENTITY_STUB)
+    write_text(project, "GameInfo/c.entity", ENTITY_STUB)
     engine = _engine(tmp_path)
 
     edit = engine.manifest_add_edit(first)
@@ -524,42 +582,61 @@ def test_manifest_add_edit_lists_only_the_requested_file(tmp_path: Path) -> None
     assert manifest.read_text(encoding="utf-8") == edit.original_text
 
 
-def test_manifest_add_edit_is_none_for_a_listed_file_and_a_lower_layer_manifest(
+def test_manifest_add_edit_is_none_for_a_listed_file(
+    tmp_path: Path, unlisted_project: dict[str, Path]
+) -> None:
+    listed = unlisted_project["project"] / "GameInfo" / "a.entity"
+
+    assert _engine(tmp_path).manifest_add_edit(listed) is None
+
+
+def test_manifest_add_edit_is_none_when_the_governing_manifest_is_in_a_lower_layer(
     tmp_path: Path,
 ) -> None:
-    listed_project = tmp_path / "listed"
-    _config(listed_project)
-    _write(listed_project, "entity.manifest", 'TXT\nentityNameCount 1\nentityName "a.entity"\n')
-    listed = _write(listed_project, "GameInfo/a.entity", ENTITY_STUB)
     parent = tmp_path / "parent"
-    _write(parent, "entity.manifest", 'TXT\nentityNameCount 1\nentityName "a.entity"\n')
-    _write(parent, "GameInfo/a.entity", ENTITY_STUB)
+    write_text(parent, "entity.manifest", 'TXT\nentityNameCount 1\nentityName "a.entity"\n')
+    write_text(parent, "GameInfo/a.entity", ENTITY_STUB)
     overlay = tmp_path / "overlay"
     _config(overlay, layers=["../parent"])
-    added = _write(overlay, "GameInfo/b.entity", ENTITY_STUB)
+    added = write_text(overlay, "GameInfo/b.entity", ENTITY_STUB)
     engine = _engine(tmp_path)
 
-    assert engine.manifest_add_edit(listed) is None
-    assert [d.code for d in engine.validate_file(added)] == [dg.M01.code]
+    assert _codes(engine.validate_file(added)) == [dg.M01.code]
     assert engine.manifest_add_edit(added) is None
 
 
-def test_editor_settings_reach_every_call_below_the_environment_and_project(
-    tmp_path: Path,
-) -> None:
+@pytest.fixture
+def unlisted_entity(tmp_path: Path) -> tuple[Engine, Path]:
+    """An engine and a project file that reports ``SOASE-M01`` by default."""
     project = tmp_path / "project"
     _config(project)
-    unlisted = _write(project, "GameInfo/b.entity", ENTITY_STUB)
-    _write(project, "entity.manifest", "TXT\nentityNameCount 0\n")
+    unlisted = write_text(project, "GameInfo/b.entity", ENTITY_STUB)
+    write_text(project, "entity.manifest", "TXT\nentityNameCount 0\n")
     engine = _engine(tmp_path)
-    assert [d.code for d in engine.validate_file(unlisted)] == [dg.M01.code]
+    assert _codes(engine.validate_file(unlisted)) == [dg.M01.code]
+    return engine, unlisted
+
+
+def test_editor_settings_apply_to_validation_and_resolved_settings(
+    unlisted_entity: tuple[Engine, Path],
+) -> None:
+    engine, unlisted = unlisted_entity
 
     engine.set_editor_settings({"disabledCodes": [dg.M01.code]})
+
     assert engine.validate_file(unlisted) == []
     assert engine.resolve_settings(unlisted).disabled_codes == {dg.M01.code}
 
+
+def test_clearing_the_editor_settings_restores_the_findings(
+    unlisted_entity: tuple[Engine, Path],
+) -> None:
+    engine, unlisted = unlisted_entity
+    engine.set_editor_settings({"disabledCodes": [dg.M01.code]})
+
     engine.set_editor_settings(None)
-    assert [d.code for d in engine.validate_file(unlisted)] == [dg.M01.code]
+
+    assert _codes(engine.validate_file(unlisted)) == [dg.M01.code]
 
 
 def test_chain_layers_lists_the_project_chain(
@@ -577,9 +654,11 @@ def test_validate_directory_includes_manifest_findings_for_unsupported_files(
 ) -> None:
     project = tmp_path / "project"
     _config(project)
-    manifest = _write(project, "entity.manifest", 'TXT\nentityNameCount 5\nentityName "a.entity"\n')
-    unlisted = _write(project, "GameInfo/b.entity", ENTITY_STUB)
-    _write(project, "GameInfo/a.entity", ENTITY_STUB)
+    manifest = write_text(
+        project, "entity.manifest", 'TXT\nentityNameCount 5\nentityName "a.entity"\n'
+    )
+    unlisted = write_text(project, "GameInfo/b.entity", ENTITY_STUB)
+    write_text(project, "GameInfo/a.entity", ENTITY_STUB)
     engine = _engine(tmp_path)
 
     results = engine.validate_directory(project)
@@ -593,12 +672,12 @@ def test_entity_references_are_limited_to_files_the_governing_manifest_lists(
 ) -> None:
     project = tmp_path / "project"
     _config(project)
-    _write(project, "entity.manifest", 'TXT\nentityNameCount 1\nentityName "Listed.entity"\n')
-    _write(project, "GameInfo/Listed.entity", ENTITY_STUB)
-    _write(project, "GameInfo/Unlisted.entity", ENTITY_STUB)
+    write_text(project, "entity.manifest", 'TXT\nentityNameCount 1\nentityName "Listed.entity"\n')
+    write_text(project, "GameInfo/Listed.entity", ENTITY_STUB)
+    write_text(project, "GameInfo/Unlisted.entity", ENTITY_STUB)
     engine = _engine(tmp_path)
-    listed = _write(project, "a.foo", 'TXT\ne "listed"\n')
-    unlisted = _write(project, "b.foo", 'TXT\ne "Unlisted"\n')
+    listed = write_text(project, "a.foo", 'TXT\ne "listed"\n')
+    unlisted = write_text(project, "b.foo", 'TXT\ne "Unlisted"\n')
 
     assert engine.validate_file(listed) == []
     assert _codes(engine.validate_file(unlisted)) == [dg.R01.code]
@@ -607,10 +686,10 @@ def test_entity_references_are_limited_to_files_the_governing_manifest_lists(
 def test_changing_a_manifest_invalidates_every_validated_file(tmp_path: Path) -> None:
     project = tmp_path / "project"
     _config(project)
-    manifest = _write(project, "entity.manifest", "TXT\nentityNameCount 0\n")
-    _write(project, "GameInfo/Late.entity", ENTITY_STUB)
+    manifest = write_text(project, "entity.manifest", "TXT\nentityNameCount 0\n")
+    write_text(project, "GameInfo/Late.entity", ENTITY_STUB)
     engine = _engine(tmp_path)
-    file = _write(project, "a.foo", 'TXT\ne "Late"\n')
+    file = write_text(project, "a.foo", 'TXT\ne "Late"\n')
     assert _codes(engine.validate_file(file)) == [dg.R01.code]
 
     manifest.write_text('TXT\nentityNameCount 1\nentityName "Late.entity"\n', encoding="utf-8")
@@ -619,29 +698,52 @@ def test_changing_a_manifest_invalidates_every_validated_file(tmp_path: Path) ->
     assert engine.validate_file(file) == []
 
 
-def test_assistance_methods_use_the_projects_chain(
+def test_completion_offers_names_from_the_projects_chain(
     tmp_path: Path, tree: Callable[[], tuple[Path, Path]]
 ) -> None:
     parent, project = tree()
-    engine = _engine(tmp_path)
-    file = _write(project, "a.foo", "")
-    text = 'TXT\nb "Par"\n'
+    file = write_text(project, "a.foo", "")
 
-    items = engine.complete(file, text, Position(1, 6))
-    definition = engine.definition(file, 'TXT\nb "ParentBrush"\n', Position(1, 5))
+    items = _engine(tmp_path).complete(file, 'TXT\nb "Par"\n', Position(1, 6))
 
     assert [(i.label, i.detail) for i in items] == [("ParentBrush", parent.name)]
-    assert definition is not None and definition.file == parent / "Window" / "p.brushes"
-    assert engine.hover(file, 'TXT\nb "ParentBrush"\n', Position(1, 0)) is not None
-    assert engine.hover(file, "TXT\nunknown 1\n", Position(1, 0)) is None
 
 
-def test_field_help_and_entity_types_use_the_bundled_definitions() -> None:
+def test_definition_points_into_the_layer_that_provides_the_name(
+    tmp_path: Path, tree: Callable[[], tuple[Path, Path]]
+) -> None:
+    parent, project = tree()
+    file = write_text(project, "a.foo", "")
+
+    definition = _engine(tmp_path).definition(file, 'TXT\nb "ParentBrush"\n', Position(1, 5))
+
+    assert definition is not None
+    assert definition.file == parent / "Window" / "p.brushes"
+
+
+def test_hover_describes_a_defined_key(
+    tmp_path: Path, tree: Callable[[], tuple[Path, Path]]
+) -> None:
+    _, project = tree()
+    file = write_text(project, "a.foo", "")
+
+    assert _engine(tmp_path).hover(file, 'TXT\nb "ParentBrush"\n', Position(1, 0)) is not None
+
+
+def test_entity_types_come_from_the_bundled_definitions() -> None:
     engine = Engine(env={}, layer_cache=LayerCache(use_disk=False))
 
     assert "Frigate" in engine.entity_types(GameVersion.REBELLION_198)
+
+
+def test_field_help_is_none_for_an_unknown_field() -> None:
+    engine = Engine(env={}, layer_cache=LayerCache(use_disk=False))
+
     assert engine.field_help("Galaxy", "no-such-field", GameVersion.REBELLION_198) is None
-    assert isinstance(engine.load_warnings(), tuple)
+
+
+def test_the_bundled_definitions_load_without_warnings() -> None:
+    assert Engine(env={}, layer_cache=LayerCache(use_disk=False)).load_warnings() == ()
 
 
 def test_effective_config_reports_the_project_file(tmp_path: Path) -> None:

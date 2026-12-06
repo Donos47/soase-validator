@@ -20,10 +20,10 @@ import pytest
 from lsprotocol import types
 from pygls.lsp.client import LanguageClient
 from pygls.uris import from_fs_path
+from tests.engine_helpers import make_engine, write_text
 
 from soase_validator.engine import diagnostics as dg
 from soase_validator.engine.facade import Engine
-from soase_validator.engine.layercache import LayerCache
 from soase_validator.engine.registry import load_registry_from_texts
 from soase_validator.lsp.server import create_server
 
@@ -46,19 +46,10 @@ def _engine(tmp_path: Path) -> Engine:
         "s.json": json.dumps({"structures": structures}),
         "enums.json": json.dumps(ENTITY_ENUMS),
     }
-    return Engine(
-        user_config_path=tmp_path / "no-user-file.json",
-        env={},
-        layer_cache=LayerCache(use_disk=False),
+    return make_engine(
+        tmp_path,
         registry=load_registry_from_texts(texts),
     )
-
-
-def _write(root: Path, relative: str, text: str) -> Path:
-    path = root / relative
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8", newline="\n")
-    return path
 
 
 def _foo(brush: str) -> str:
@@ -92,8 +83,8 @@ class _Session:
         found = await asyncio.wait_for(self.queue(_uri(path)).get(), TIMEOUT)
         return [str(item.code) for item in found]
 
-    async def open(self, path: Path, text: str | None = None) -> list[str]:
-        """Open a document and return the codes of the first publication."""
+    async def open_diagnostics(self, path: Path, text: str | None = None) -> list[types.Diagnostic]:
+        """Open a document and return its first publication."""
         content = path.read_text(encoding="utf-8") if text is None else text
         self.client.text_document_did_open(
             types.DidOpenTextDocumentParams(
@@ -102,7 +93,11 @@ class _Session:
                 )
             )
         )
-        return await self.next_codes(path)
+        return await asyncio.wait_for(self.queue(_uri(path)).get(), TIMEOUT)
+
+    async def open(self, path: Path, text: str | None = None) -> list[str]:
+        """Open a document and return the codes of the first publication."""
+        return [str(item.code) for item in await self.open_diagnostics(path, text)]
 
     def change(self, path: Path, text: str, version: int) -> None:
         self.client.text_document_did_change(
@@ -181,19 +176,39 @@ def _run(scenario: Callable[[], Awaitable[None]]) -> None:
 @pytest.fixture
 def project(tmp_path: Path) -> Path:
     """A project above a parent mod that defines ``ParentBrush``."""
-    _write(tmp_path / "parent", "Window/p.brushes", BRUSHES.format(name="ParentBrush"))
-    _write(tmp_path / "project", "soase.json", json.dumps({"layers": ["../parent"]}))
+    write_text(tmp_path / "parent", "Window/p.brushes", BRUSHES.format(name="ParentBrush"))
+    write_text(tmp_path / "project", "soase.json", json.dumps({"layers": ["../parent"]}))
     return tmp_path / "project"
 
 
-def test_open_publishes_and_close_clears(tmp_path: Path, project: Path) -> None:
-    bad = _write(project, "bad.foo", _foo("Gone"))
-    good = _write(project, "good.foo", _foo("ParentBrush"))
+def test_opening_a_document_publishes_its_diagnostics(tmp_path: Path, project: Path) -> None:
+    bad = write_text(project, "bad.foo", _foo("Gone"))
 
     async def scenario() -> None:
         async with _connected(_engine(tmp_path)) as session:
             assert await session.open(bad) == [dg.R01.code]
+
+    _run(scenario)
+
+
+def test_opening_a_clean_document_publishes_nothing_to_report(
+    tmp_path: Path, project: Path
+) -> None:
+    good = write_text(project, "good.foo", _foo("ParentBrush"))
+
+    async def scenario() -> None:
+        async with _connected(_engine(tmp_path)) as session:
             assert await session.open(good) == []
+
+    _run(scenario)
+
+
+def test_closing_a_document_clears_its_diagnostics(tmp_path: Path, project: Path) -> None:
+    bad = write_text(project, "bad.foo", _foo("Gone"))
+
+    async def scenario() -> None:
+        async with _connected(_engine(tmp_path)) as session:
+            await session.open(bad)
             session.close(bad)
             assert await session.next_codes(bad) == []
 
@@ -203,18 +218,11 @@ def test_open_publishes_and_close_clears(tmp_path: Path, project: Path) -> None:
 def test_publication_uses_zero_based_ranges_and_the_code_catalogue(
     tmp_path: Path, project: Path
 ) -> None:
-    bad = _write(project, "bad.foo", _foo("Gone"))
+    bad = write_text(project, "bad.foo", _foo("Gone"))
 
     async def scenario() -> None:
         async with _connected(_engine(tmp_path)) as session:
-            session.client.text_document_did_open(
-                types.DidOpenTextDocumentParams(
-                    text_document=types.TextDocumentItem(
-                        uri=_uri(bad), language_id="soase", version=1, text=_foo("Gone")
-                    )
-                )
-            )
-            found = await asyncio.wait_for(session.queue(_uri(bad)).get(), TIMEOUT)
+            found = await session.open_diagnostics(bad)
             assert [item.code for item in found] == [dg.R01.code]
             assert found[0].range.start.line == 1
             assert found[0].severity is types.DiagnosticSeverity.Warning
@@ -224,7 +232,7 @@ def test_publication_uses_zero_based_ranges_and_the_code_catalogue(
 
 
 def test_fix_then_save_clears_the_diagnostic(tmp_path: Path, project: Path) -> None:
-    file = _write(project, "a.foo", _foo("Gone"))
+    file = write_text(project, "a.foo", _foo("Gone"))
 
     async def scenario() -> None:
         async with _connected(_engine(tmp_path)) as session:
@@ -237,13 +245,15 @@ def test_fix_then_save_clears_the_diagnostic(tmp_path: Path, project: Path) -> N
     _run(scenario)
 
 
-def test_save_of_a_parent_file_revalidates_open_dependents(tmp_path: Path, project: Path) -> None:
-    file = _write(project, "a.foo", _foo("Later"))
+def test_a_watched_new_parent_file_revalidates_open_dependents(
+    tmp_path: Path, project: Path
+) -> None:
+    file = write_text(project, "a.foo", _foo("Later"))
 
     async def scenario() -> None:
         async with _connected(_engine(tmp_path)) as session:
             assert await session.open(file) == [dg.R01.code]
-            added = _write(
+            added = write_text(
                 tmp_path / "parent", "Window/later.brushes", BRUSHES.format(name="Later")
             )
             session.client.workspace_did_change_watched_files(
@@ -257,7 +267,7 @@ def test_save_of_a_parent_file_revalidates_open_dependents(tmp_path: Path, proje
 
 
 def test_completion_returns_chain_names(tmp_path: Path, project: Path) -> None:
-    file = _write(project, "a.foo", "")
+    file = write_text(project, "a.foo", "")
 
     async def scenario() -> None:
         async with _connected(_engine(tmp_path)) as session:
@@ -278,40 +288,45 @@ def test_completion_returns_chain_names(tmp_path: Path, project: Path) -> None:
     _run(scenario)
 
 
-def test_hover_returns_markdown_or_nothing(tmp_path: Path, project: Path) -> None:
-    file = _write(project, "a.foo", _foo("ParentBrush"))
+async def _hover(session: _Session, path: Path, line: int, character: int) -> types.Hover | None:
+    return await asyncio.wait_for(
+        session.client.text_document_hover_async(
+            types.HoverParams(
+                text_document=session.identifier(path),
+                position=types.Position(line=line, character=character),
+            )
+        ),
+        TIMEOUT,
+    )
+
+
+def test_hover_returns_markdown(tmp_path: Path, project: Path) -> None:
+    file = write_text(project, "a.foo", _foo("ParentBrush"))
 
     async def scenario() -> None:
         async with _connected(_engine(tmp_path)) as session:
             await session.open(file)
-            hovered = await asyncio.wait_for(
-                session.client.text_document_hover_async(
-                    types.HoverParams(
-                        text_document=session.identifier(file),
-                        position=types.Position(line=1, character=0),
-                    )
-                ),
-                TIMEOUT,
-            )
+            hovered = await _hover(session, file, 1, 0)
             assert hovered is not None
             assert isinstance(hovered.contents, types.MarkupContent)
             assert hovered.contents.kind is types.MarkupKind.Markdown
-            blank = await asyncio.wait_for(
-                session.client.text_document_hover_async(
-                    types.HoverParams(
-                        text_document=session.identifier(file),
-                        position=types.Position(line=5, character=0),
-                    )
-                ),
-                TIMEOUT,
-            )
-            assert blank is None
+
+    _run(scenario)
+
+
+def test_hover_past_the_end_of_the_document_returns_nothing(tmp_path: Path, project: Path) -> None:
+    file = write_text(project, "a.foo", _foo("ParentBrush"))
+
+    async def scenario() -> None:
+        async with _connected(_engine(tmp_path)) as session:
+            await session.open(file)
+            assert await _hover(session, file, 5, 0) is None
 
     _run(scenario)
 
 
 def test_definition_points_into_the_parent_layer(tmp_path: Path, project: Path) -> None:
-    file = _write(project, "a.foo", _foo("ParentBrush"))
+    file = write_text(project, "a.foo", _foo("ParentBrush"))
     target = tmp_path / "parent" / "Window" / "p.brushes"
 
     async def scenario() -> None:
@@ -333,10 +348,12 @@ def test_definition_points_into_the_parent_layer(tmp_path: Path, project: Path) 
 
 
 def _manifest_project(root: Path) -> tuple[Path, Path]:
-    _write(root, "soase.json", "{}")
-    manifest = _write(root, "entity.manifest", 'TXT\nentityNameCount 1\nentityName "a.entity"\n')
-    _write(root, "GameInfo/a.entity", ENTITY_STUB)
-    unlisted = _write(root, "GameInfo/b.entity", ENTITY_STUB)
+    write_text(root, "soase.json", "{}")
+    manifest = write_text(
+        root, "entity.manifest", 'TXT\nentityNameCount 1\nentityName "a.entity"\n'
+    )
+    write_text(root, "GameInfo/a.entity", ENTITY_STUB)
+    unlisted = write_text(root, "GameInfo/b.entity", ENTITY_STUB)
     return manifest, unlisted
 
 
@@ -409,11 +426,11 @@ def test_no_action_without_an_m010_diagnostic(tmp_path: Path) -> None:
 
 def test_no_action_when_the_governing_manifest_is_in_a_parent_layer(tmp_path: Path) -> None:
     parent = tmp_path / "parent"
-    _write(parent, "entity.manifest", 'TXT\nentityNameCount 1\nentityName "a.entity"\n')
-    _write(parent, "GameInfo/a.entity", ENTITY_STUB)
+    write_text(parent, "entity.manifest", 'TXT\nentityNameCount 1\nentityName "a.entity"\n')
+    write_text(parent, "GameInfo/a.entity", ENTITY_STUB)
     overlay = tmp_path / "overlay"
-    _write(overlay, "soase.json", json.dumps({"layers": ["../parent"]}))
-    added = _write(overlay, "GameInfo/b.entity", ENTITY_STUB)
+    write_text(overlay, "soase.json", json.dumps({"layers": ["../parent"]}))
+    added = write_text(overlay, "GameInfo/b.entity", ENTITY_STUB)
 
     async def scenario() -> None:
         async with _connected(_engine(tmp_path)) as session:
@@ -423,7 +440,7 @@ def test_no_action_when_the_governing_manifest_is_in_a_parent_layer(tmp_path: Pa
 
 
 def test_watched_soase_json_change_revalidates_open_files(tmp_path: Path, project: Path) -> None:
-    file = _write(project, "a.foo", _foo("Gone"))
+    file = write_text(project, "a.foo", _foo("Gone"))
     config_file = project / "soase.json"
 
     async def scenario() -> None:
@@ -446,7 +463,7 @@ def test_watched_soase_json_change_revalidates_open_files(tmp_path: Path, projec
 
 
 def test_did_change_configuration_applies_editor_settings(tmp_path: Path, project: Path) -> None:
-    file = _write(project, "a.foo", _foo("Gone"))
+    file = write_text(project, "a.foo", _foo("Gone"))
 
     async def scenario() -> None:
         async with _connected(_engine(tmp_path)) as session:
@@ -462,7 +479,7 @@ def test_did_change_configuration_applies_editor_settings(tmp_path: Path, projec
 
 
 def test_initialization_options_are_editor_settings(tmp_path: Path, project: Path) -> None:
-    file = _write(project, "a.foo", _foo("Gone"))
+    file = write_text(project, "a.foo", _foo("Gone"))
 
     async def scenario() -> None:
         async with _connected(_engine(tmp_path), {"disabledCodes": [dg.R01.code]}) as session:

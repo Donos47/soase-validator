@@ -49,7 +49,7 @@ max-doc-length = 100
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["D103"]
+"tests/**" = ["D101", "D102", "D103"]
 
 [tool.ruff.format]
 quote-style = "double"
