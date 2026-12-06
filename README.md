@@ -537,7 +537,7 @@ Newest first. Releases without a date are not yet published.
 - `SOASE-C01` is titled "Circular layer dependency", and its message now names the Layers in the loop, explains that each Layer's `extends` points back to a Layer already in the chain and tells you to remove one `extends` entry.
 - Old to new: `P001` is `P01`, `P002` is `P04`, `P003` is `P05`, `P004` is `P02` (not an integer) or `P03` (unrecognised), `V010` to `V100` are `V01` to `V10`, `R010` is `R01`, `C010` to `C050` are `C01` to `C05`, `M010` to `M040` are `M01` to `M04`, `D001` is `D01` and `X001` is `X01`.
 
-### 0.3.5
+### 0.3.5 - 2026-12-06
 
 #### Added
 

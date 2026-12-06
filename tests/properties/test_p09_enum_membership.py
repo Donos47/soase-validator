@@ -50,12 +50,33 @@ def _expected(enum: EnumDef, text: str, version: GameVersion) -> bool:
     return any(m.name == text and gate_allows(m.version, version) for m in enum.values)
 
 
+def _header(version: GameVersion) -> str:
+    """Return a file header whose ruleset version is ``version``.
+
+    A ``TXT`` file uses the Rebellion 185 ruleset in newer projects, so newer
+    versions get a ``TXT2`` header with the matching ``SinsArchiveVersion``.
+
+    Args:
+        version: The project's Game Version.
+
+    Returns:
+        The header text, ending in a newline.
+    """
+    archive = {
+        GameVersion.REBELLION_193: 193,
+        GameVersion.REBELLION_194: 194,
+        GameVersion.REBELLION_198: 194,
+    }.get(version)
+    return "TXT\n" if archive is None else f"TXT2\nSinsArchiveVersion {archive}\n"
+
+
 def _validate(registry_files: dict[str, str], name: str, body: str, version: GameVersion):
-    """Parse a ``TXT`` file and validate it at ``version``."""
+    """Parse a file and validate it at ``version``."""
     registry = load_registry_from_texts(registry_files)
     assert registry.warnings == ()
     path = Path(name)
-    return validate(parse(f"TXT\n{body}", path), ValidationContext(registry, version, path))
+    text = _header(version) + body
+    return validate(parse(text, path), ValidationContext(registry, version, path))
 
 
 def _field_files(enum: EnumDef) -> dict[str, str]:
@@ -71,13 +92,15 @@ def _field_files(enum: EnumDef) -> dict[str, str]:
     }
 
 
-def _only(diags: list[Diagnostic], code: str, body_line: str, text: str) -> None:
+def _only(
+    diags: list[Diagnostic], code: str, body_line: str, text: str, version: GameVersion
+) -> None:
     """Assert exactly one error ``code`` sits on the quoted value ``text``."""
     assert [d.code for d in diags] == [code]
     (diag,) = diags
     assert diag.severity is Severity.ERROR
     start = body_line.index(f'"{text}"')
-    assert diag.range.start.line == 1
+    assert diag.range.start.line == _header(version).count("\n")
     assert diag.range.start.col == start
     assert diag.range.end.col == start + len(text) + 2
 
@@ -92,7 +115,7 @@ def test_member_accepted_iff_gate_allows(enum: EnumDef, version: GameVersion, da
     if _expected(enum, member, version):
         assert diags == []
     else:
-        _only(diags, V05.code, line, member)
+        _only(diags, V05.code, line, member, version)
 
 
 @settings(max_examples=100)
@@ -103,7 +126,7 @@ def test_non_member_is_rejected(enum: EnumDef, version: GameVersion, other: str)
         other += "_x"
     line = f'k "{other}"'
     diags = _validate(_field_files(enum), "a.foo", line + "\n", version)
-    _only(diags, V05.code, line, other)
+    _only(diags, V05.code, line, other, version)
 
 
 @settings(max_examples=100)
@@ -123,4 +146,4 @@ def test_entity_type_known_iff_member_allows_version(
     if _expected(enum, text, version):
         assert diags == []
     else:
-        _only(diags, V01.code, line, text)
+        _only(diags, V01.code, line, text, version)
