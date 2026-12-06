@@ -330,11 +330,11 @@ npm run test
 
 Newest first. Releases without a date are not yet published.
 
-### 0.3.5
+### 0.3.5 - 2026-12-06
 
 #### Added
 
-- Show a SoaSE file icon for every supported file type in the file explorer and editor tabs. File icon themes that define their own icon for an extension keep theirs.
+- Show a SoaSE file icon for every supported file type in the VS Code file explorer and editor tabs. File icon themes that define their own icon for an extension keep theirs.
 
 ### 0.3.4 - 2026-12-04
 

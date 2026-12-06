@@ -527,7 +527,7 @@ Planned, not yet available:
 
 Newest first. Releases without a date are not yet published.
 
-### 0.3.5
+### 0.3.5 - 2026-12-06
 
 #### Added
 
